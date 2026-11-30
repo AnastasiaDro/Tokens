@@ -4,7 +4,7 @@
     <string name="settings">Impostazioni</string>
     <string name="tokens_menu">Menu del tabellone</string>
     <string name="changeChips">Numero di gettoni</string>
-    <string name="clearChecked">Deseleziona</string>
+    <string name="clearChecked">Rimuovi tutte le spunte</string>
     <string name="aboutAppTV">""</string>
 
     <!-- Settings -->
@@ -19,7 +19,7 @@
     <string name="aboutAppTitle">Informazioni sull\'app</string>
     <string name="aboutAppText">Ciao a tutti!
         Mi chiamo Anastasia Drogunova. Lavoro come neuropsicologa e chinesiterapista ontogenetica con bambini con disturbo dello spettro autistico da circa 12 anni.
-        Uno dei miei sogni è creare app valide e utili per i miei studenti. Per questo ho iniziato a studiare lo sviluppo mobile. Nel 2020 sono diventata studentessa dell\'École 42 e ora lavoro come sviluppatrice Android professionista.
+        Uno dei miei sogni è creare app utili per i miei allievi. Per questo ho iniziato a studiare lo sviluppo mobile. Nel 2020 sono diventata studentessa dell\'École 42 e ora lavoro come sviluppatrice Android professionista.
         È un\'app semplice, ma spero che sia molto utile =)
         </string>
 
@@ -33,8 +33,8 @@
 
     <!-- Tokens -->
     <string name="token_description">Gettone</string>
-    <string name="token_checked">Selezionato</string>
-    <string name="token_unchecked">Non selezionato</string>
+    <string name="token_checked">Contrassegnato</string>
+    <string name="token_unchecked">Non contrassegnato</string>
     <string name="settings_tokens_color">Colore dei gettoni</string>
     <string name="select_button_text">Seleziona</string>
 
@@ -42,7 +42,7 @@
     <string name="settings_animation">Animazione di vittoria</string>
     <string name="settings_sound">Suono di vittoria</string>
 
-    <string name="reinforcement_image">Immagine di rinforzo</string>
+    <string name="reinforcement_image">Foto di rinforzo</string>
 
     <!-- Dialog -->
     <string name="select_color">Seleziona un colore</string>
