@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
@@ -50,6 +51,7 @@ import com.cerebus.tokens.core.ui.theme.TokensDimensions
 import com.cerebus.tokens.core.ui.theme.link
 import com.cerebus.tokens.feature.tokens_feature.R
 import presentation.state.StorageFailure
+import java.util.Calendar
 import com.cerebus.tokens.core.ui.R as CoreR
 
 @Composable
@@ -231,13 +233,16 @@ private fun AboutApp(onAction: (SettingsAction) -> Unit, verticalSpacing: Dp) {
                 }
             }
         }
-        Text(stringResource(R.string.aboutAppText))
+        val yearsOfExperience = Calendar.getInstance().get(Calendar.YEAR) - CAREER_START_YEAR
+        val experience = pluralStringResource(R.plurals.years_of_experience, yearsOfExperience, yearsOfExperience)
+        Text(stringResource(R.string.aboutAppText, experience))
     }
 }
 
 internal const val SETTINGS_COUNT_TAG = "settings-token-count"
 internal const val SETTINGS_COLOR_TAG = "settings-token-color"
 private const val TWO_PANE_MIN_WIDTH_DP = 600
+private const val CAREER_START_YEAR = 2013
 private const val PANE_WEIGHT = 1f
 private const val LABEL_WEIGHT = 1f
 private const val COLOR_PREVIEW_SIZE_DP = 20

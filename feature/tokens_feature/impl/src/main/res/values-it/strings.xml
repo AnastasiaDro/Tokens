@@ -18,7 +18,7 @@
     <!-- About app -->
     <string name="aboutAppTitle">Informazioni sull\'app</string>
     <string name="aboutAppText">Ciao a tutti!
-        Mi chiamo Anastasia Drogunova. Lavoro come neuropsicologa e chinesiterapista ontogenetica con bambini con disturbo dello spettro autistico da circa 12 anni.
+        Mi chiamo Anastasia Drogunova. Lavoro come neuropsicologa e chinesiterapista ontogenetica con bambini con disturbo dello spettro autistico da %1$s.
         Uno dei miei sogni è creare app utili per i miei allievi. Per questo ho iniziato a studiare lo sviluppo mobile. Nel 2020 sono diventata studentessa dell\'École 42 e ora lavoro come sviluppatrice Android professionista.
         È un\'app semplice, ma spero che sia molto utile =)
         </string>
@@ -53,4 +53,8 @@
     <string name="recent_colors">Colori recenti</string>
     <string name="no_recent_colors">nessun colore recente</string>
     <string name="close_color_dialog">Chiudi la selezione del colore</string>
+    <plurals name="years_of_experience">
+        <item quantity="one">%1$d anno</item>
+        <item quantity="other">%1$d anni</item>
+    </plurals>
 </resources>
