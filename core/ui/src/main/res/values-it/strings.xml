@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="photo_loading">Caricamento della foto…</string>
+    <string name="photo_unavailable">Foto non disponibile. Selezionala di nuovo.</string>
+    <string name="storage_loading">Caricamento dei dati salvati…</string>
+    <string name="storage_read_error">Impossibile leggere i dati salvati. Tocca per riprovare.</string>
+    <string name="storage_write_error">Impossibile salvare. Tocca per riprovare.</string>
+    <string name="storage_save_error">Impossibile salvare. Riprova.</string>
+    <string name="OK">OK</string>
+    <string name="cancel">Annulla</string>
+    <string name="change">Cambia</string>
+</resources>

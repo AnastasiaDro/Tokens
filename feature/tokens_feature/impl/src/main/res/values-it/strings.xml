@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Gettoni</string>
+    <string name="settings">Impostazioni</string>
+    <string name="tokens_menu">Menu del tabellone</string>
+    <string name="changeChips">Numero di gettoni</string>
+    <string name="clearChecked">Deseleziona</string>
+    <string name="aboutAppTV">""</string>
+
+    <!-- Settings -->
+    <string name="settings_saving">Salvataggio…</string>
+    <string name="decrease_tokens_count">Riduci il numero di gettoni</string>
+    <string name="increase_tokens_count">Aumenta il numero di gettoni</string>
+    <string name="quick_count_selection">Selezione rapida</string>
+    <string name="token_count_range">Puoi selezionare da %1$d a %2$d</string>
+    <string name="link_open_error">Nessuna app disponibile per aprire questo link.</string>
+
+    <!-- About app -->
+    <string name="aboutAppTitle">Informazioni sull\'app</string>
+    <string name="aboutAppText">Ciao a tutti!
+        Mi chiamo Anastasia Drogunova. Lavoro come neuropsicologa e chinesiterapista ontogenetica con bambini con disturbo dello spettro autistico da circa 12 anni.
+        Uno dei miei sogni è creare app valide e utili per i miei studenti. Per questo ho iniziato a studiare lo sviluppo mobile. Nel 2020 sono diventata studentessa dell\'École 42 e ora lavoro come sviluppatrice Android professionista.
+        È un\'app semplice, ma spero che sia molto utile =)
+        </string>
+
+    <string name="my_channel">Il mio canale YouTube</string>
+    <string name="my_fb">Il mio profilo Facebook</string>
+    <string name="about_therapy">Informazioni sulla chinesiterapia ontogenetica</string>
+
+    <string name="donate_description">Anche creare un\'applicazione così semplice richiede impegno e tempo. Puoi sostenermi con una donazione =)</string>
+    <string name="other_apps"><a href="https://hablotech.ru">Altre app</a></string>
+    <string name="youtube_link"><a href="https://www.youtube.com/channel/UCy-bYj7AH7QcmMxWWFklfkg">Il mio canale YouTube</a></string>
+
+    <!-- Tokens -->
+    <string name="token_description">Gettone</string>
+    <string name="token_checked">Selezionato</string>
+    <string name="token_unchecked">Non selezionato</string>
+    <string name="settings_tokens_color">Colore dei gettoni</string>
+    <string name="select_button_text">Seleziona</string>
+
+    <!-- Effects -->
+    <string name="settings_animation">Animazione di vittoria</string>
+    <string name="settings_sound">Suono di vittoria</string>
+
+    <string name="reinforcement_image">Immagine di rinforzo</string>
+
+    <!-- Dialog -->
+    <string name="select_color">Seleziona un colore</string>
+    <string name="selected_color_preview">Colore selezionato</string>
+    <string name="color_palette">Tavolozza dei colori</string>
+    <string name="color_brightness">Luminosità</string>
+    <string name="quick_color_selection">Selezione rapida</string>
+    <string name="recent_colors">Colori recenti</string>
+    <string name="no_recent_colors">nessun colore recente</string>
+    <string name="close_color_dialog">Chiudi la selezione del colore</string>
+</resources>

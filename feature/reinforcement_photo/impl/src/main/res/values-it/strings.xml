@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="photo_title">Foto di rinforzo</string>
+    <string name="photo_saving">Salvataggio della foto…</string>
+    <string name="make_a_photo">Scatta una foto</string>
+    <string name="from_gallery">Dalla galleria</string>
+    <string name="photo_source_unavailable">Impossibile aprire la fotocamera o il selettore di foto. Prova un\'altra sorgente.</string>
+    <string name="close_photo_dialog">Chiudi la selezione della foto</string>
+</resources>
