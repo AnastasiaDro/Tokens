@@ -5,7 +5,7 @@ pluginManagement {
         gradlePluginPortal()
     }
     plugins {
-        id("com.android.settings") version "9.4.1" apply false
+        id("com.android.settings") version "9.3.1" apply false
     }
 }
 
@@ -38,3 +38,4 @@ include(":feature:reinforcement_photo:impl")
 include(":core:ui")
 include(":core:logger")
 include(":data:reinforcement")
+include(":kmp-spike")

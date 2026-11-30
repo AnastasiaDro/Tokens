@@ -1,6 +1,7 @@
 [versions]
-agp = "9.4.1"
-kotlin = "2.2.10"
+agp = "9.3.1"
+kotlin = "2.4.21"
+composeMultiplatform = "1.12.2"
 navigation = "2.9.6"
 androidxCore = "1.17.0"
 appcompat = "1.7.1"
@@ -53,3 +54,6 @@ androidApplication = { id = "com.android.application", version.ref = "agp" }
 androidLibrary = { id = "com.android.library", version.ref = "agp" }
 kotlinJvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlinCompose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+androidMultiplatformLibrary = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
+composeMultiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
