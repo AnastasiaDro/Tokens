@@ -16,7 +16,7 @@
     <!-- About app -->
     <string name="aboutAppTitle">About app</string>
     <string name="aboutAppText">Hello everyone!
-        My name is Anastasia Drogunova. I am working as neiropsychologist and ontogenetic kinesitherapist with children with ASD about 12 years.
+        My name is Anastasia Drogunova. I am working as neiropsychologist and ontogenetic kinesitherapist with children with ASD for %1$s.
         One of my dreams is making good and useful apps for my students. That\'s why I started to learn mobileDev. I became an Ecole 42 student in 2020 and now I am working as a professional Android Developer.
         It is simple but very useful I hope =)
         </string>
@@ -50,4 +50,8 @@
     <string name="recent_colors">Recent colors</string>
     <string name="no_recent_colors">no colors yet</string>
     <string name="close_color_dialog">Close color selection</string>
+    <plurals name="years_of_experience">
+        <item quantity="one">%1$d year</item>
+        <item quantity="other">%1$d years</item>
+    </plurals>
 </resources>

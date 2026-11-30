@@ -10,9 +10,9 @@ android {
     defaultConfig {
         applicationId = "com.cerebus.tokens_new"
         minSdk = 28
-        targetSdk = 36
-        versionCode = 11
-        versionName = "3.2"
+        targetSdk = 37
+        versionCode = 12
+        versionName = "3.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
