@@ -31,6 +31,7 @@ import com.cerebus.tokens.feature.tokens_feature.api.TokensGraph
 import com.cerebus.tokens.feature.tokens_feature.api.TokensMediator
 import com.cerebus.tokens.feature.tokens_feature.api.TokensSettings
 import com.cerebus.tokens.reinforcement_photo.api.ReinforcementPhotoMediator
+import com.cerebus.tokens.kmp.spike.TokensSharedApp
 import org.koin.android.ext.android.inject
 
 class MainActivity : ComponentActivity() {
@@ -45,15 +46,17 @@ class MainActivity : ComponentActivity() {
         val systemBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = systemBarStyle, navigationBarStyle = systemBarStyle)
         setContent {
-            TokensTheme {
-                val controller = rememberNavController()
-                navController = controller
-                NavHost(controller, startDestination = TokensGraph,
-                    enterTransition = { EnterTransition.None }, exitTransition = { ExitTransition.None }) {
-                    tokensMediator.registerGraph(this, controller)
-                    photoMediator.registerGraph(this, controller)
+            TokensSharedApp {
+                TokensTheme {
+                    val controller = rememberNavController()
+                    navController = controller
+                    NavHost(controller, startDestination = TokensGraph,
+                        enterTransition = { EnterTransition.None }, exitTransition = { ExitTransition.None }) {
+                        tokensMediator.registerGraph(this, controller)
+                        photoMediator.registerGraph(this, controller)
+                    }
+                    TokensOrientationEffect(controller)
                 }
-                TokensOrientationEffect(controller)
             }
         }
     }
