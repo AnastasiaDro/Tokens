@@ -15,6 +15,7 @@ import presentation.tokens_screen.TokensObservation
 
 internal data class IosSettingsUiState(
     val count: Int? = null,
+    val color: Int? = null,
     val effects: EffectsSettings? = null,
     val loading: Boolean = true,
     val saving: Boolean = false,
@@ -33,6 +34,7 @@ internal data class IosSettingsUiState(
 internal sealed interface IosSettingsAction {
     data object BackClicked : IosSettingsAction
     data object SelectCountClicked : IosSettingsAction
+    data object SelectColorClicked : IosSettingsAction
     data class AnimationChanged(val enabled: Boolean) : IosSettingsAction
     data class SoundChanged(val enabled: Boolean) : IosSettingsAction
     data object RetryClicked : IosSettingsAction
@@ -45,6 +47,7 @@ internal sealed interface IosSettingsAction {
 internal object IosSettingsReducer {
     fun IosSettingsUiState.observed(observation: TokensObservation): IosSettingsUiState = copy(
         count = observation.snapshot?.board?.count ?: count,
+        color = observation.snapshot?.board?.color ?: color,
         effects = observation.snapshot?.effects ?: effects,
         loading = observation.loading,
         readFailure = observation.readFailure,
@@ -62,10 +65,12 @@ internal class IosSettingsNavigator {
     sealed interface Destination {
         data object Back : Destination
         data class SelectCount(val count: Int) : Destination
+        data object SelectColor : Destination
     }
 
     fun back() { binding?.navigate?.invoke(Destination.Back) }
     fun selectCount(count: Int) { binding?.navigate?.invoke(Destination.SelectCount(count)) }
+    fun selectColor() { binding?.navigate?.invoke(Destination.SelectColor) }
 
     fun bind(onNavigate: (Destination) -> Unit): Binding {
         val current = Binding(onNavigate) { if (binding === it) binding = null }
@@ -102,6 +107,7 @@ internal class IosSettingsViewModel(
             IosSettingsAction.SelectCountClicked -> if (state.value.editable) {
                 state.value.count?.let(navigator::selectCount)
             }
+            IosSettingsAction.SelectColorClicked -> if (state.value.editable) navigator.selectColor()
             is IosSettingsAction.AnimationChanged -> save(
                 { onAction(IosSettingsAction.AnimationChanged(action.enabled)) },
             ) { effects.setAnimation(action.enabled) }

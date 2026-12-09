@@ -24,6 +24,7 @@ internal object IosApp {
     private var foreground = false
     val screen = mutableStateOf(IosScreen.BOARD)
     val countDialog = mutableStateOf<Int?>(null)
+    val colorDialog = mutableStateOf(false)
     val repositories = IosRepositories(iosStorageDirectory(), scope)
     private val source = IosTokensSource(repositories, scope)
     private val settingsNavigator = IosSettingsNavigator()
@@ -63,6 +64,7 @@ internal object IosApp {
         when (destination) {
             IosSettingsNavigator.Destination.Back -> showBoard()
             is IosSettingsNavigator.Destination.SelectCount -> countDialog.value = destination.count
+            IosSettingsNavigator.Destination.SelectColor -> colorDialog.value = true
         }
     }
 
@@ -74,6 +76,9 @@ internal object IosApp {
             }
             countDialog.value?.let { initialCount ->
                 IosCountDialog(initialCount, repositories.tokens, scope) { countDialog.value = null }
+            }
+            if (colorDialog.value) {
+                IosColorDialog(repositories.tokens) { colorDialog.value = false }
             }
         }
     }

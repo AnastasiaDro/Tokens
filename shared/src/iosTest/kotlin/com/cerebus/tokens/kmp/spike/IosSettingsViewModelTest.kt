@@ -91,6 +91,14 @@ class IosSettingsViewModelTest {
             assertTrue(updated != null, "Saved count was not observed")
             viewModel.onAction(IosSettingsAction.SelectCountClicked)
             assertEquals(IosSettingsNavigator.Destination.SelectCount(TEST_COUNT), destination)
+
+            repositories.tokens.setColor(TEST_COLOR)
+            val recolored = withTimeoutOrNull(TEST_TIMEOUT_MS) {
+                viewModel.state.first { it.color == TEST_COLOR }
+            }
+            assertTrue(recolored != null, "Saved color was not observed")
+            viewModel.onAction(IosSettingsAction.SelectColorClicked)
+            assertEquals(IosSettingsNavigator.Destination.SelectColor, destination)
             binding.close()
         } finally {
             job.cancelAndJoin()
@@ -101,5 +109,6 @@ class IosSettingsViewModelTest {
     private companion object {
         const val TEST_TIMEOUT_MS = 5_000L
         const val TEST_COUNT = 12
+        val TEST_COLOR = 0xFF673AB7.toInt()
     }
 }

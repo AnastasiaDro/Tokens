@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -81,6 +83,21 @@ private fun IosSettingsScreen(state: IosSettingsUiState, onAction: (IosSettingsA
             }
         }
         HorizontalDivider(color = SharedTokensColors.Divider)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(SETTINGS_SPACING)) {
+            Text("Цвет жетонов", modifier = Modifier.weight(SETTINGS_LABEL_WEIGHT),
+                style = MaterialTheme.typography.bodyLarge)
+            state.color?.let {
+                Surface(Modifier.size(COLOR_PREVIEW_SIZE).testTag(SETTINGS_COLOR_TAG),
+                    shape = CircleShape, color = Color(it)) {}
+            }
+            TextButton(onClick = { onAction(IosSettingsAction.SelectColorClicked) },
+                enabled = state.editable) {
+                Text("Выбрать", style = MaterialTheme.typography.bodyLarge.copy(
+                    textDecoration = TextDecoration.Underline))
+            }
+        }
+        HorizontalDivider(color = SharedTokensColors.Divider)
         Surface(
             shape = RoundedCornerShape(SETTINGS_CORNER_RADIUS),
             color = SharedTokensColors.MenuSurface,
@@ -132,8 +149,10 @@ private fun SettingsSwitchRow(
 internal const val ANIMATION_SWITCH_TAG = "ios-settings-animation"
 internal const val SOUND_SWITCH_TAG = "ios-settings-sound"
 internal const val SETTINGS_COUNT_TAG = "ios-settings-count"
+internal const val SETTINGS_COLOR_TAG = "ios-settings-color"
 private val SETTINGS_PADDING = 16.dp
 private val SETTINGS_SPACING = 12.dp
 private val SETTINGS_ROW_PADDING = 12.dp
 private val SETTINGS_CORNER_RADIUS = 16.dp
+private val COLOR_PREVIEW_SIZE = 20.dp
 private const val SETTINGS_LABEL_WEIGHT = 1f
