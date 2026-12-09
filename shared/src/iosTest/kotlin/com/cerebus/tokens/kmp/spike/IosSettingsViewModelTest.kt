@@ -99,6 +99,10 @@ class IosSettingsViewModelTest {
             assertTrue(recolored != null, "Saved color was not observed")
             viewModel.onAction(IosSettingsAction.SelectColorClicked)
             assertEquals(IosSettingsNavigator.Destination.SelectColor, destination)
+            viewModel.onAction(IosSettingsAction.YoutubeClicked)
+            assertEquals(IosSettingsNavigator.Destination.Youtube, destination)
+            viewModel.onAction(IosSettingsAction.OtherAppsClicked)
+            assertEquals(IosSettingsNavigator.Destination.OtherApps, destination)
             binding.close()
         } finally {
             job.cancelAndJoin()

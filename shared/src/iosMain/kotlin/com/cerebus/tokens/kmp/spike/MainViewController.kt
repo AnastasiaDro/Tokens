@@ -9,6 +9,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import presentation.tokens_screen.TokensController
 import presentation.tokens_screen.TokensDestination
+import platform.Foundation.NSURL
+import platform.UIKit.UIApplication
 
 fun mainViewController() = IosApp.createViewController()
 
@@ -65,7 +67,13 @@ internal object IosApp {
             IosSettingsNavigator.Destination.Back -> showBoard()
             is IosSettingsNavigator.Destination.SelectCount -> countDialog.value = destination.count
             IosSettingsNavigator.Destination.SelectColor -> colorDialog.value = true
+            IosSettingsNavigator.Destination.Youtube -> openSettingsLink(YOUTUBE_URL)
+            IosSettingsNavigator.Destination.OtherApps -> openSettingsLink(OTHER_APPS_URL)
         }
+    }
+
+    private fun openSettingsLink(url: String) {
+        NSURL.URLWithString(url)?.let { UIApplication.sharedApplication.openURL(it) }
     }
 
     fun createViewController() = ComposeUIViewController {
@@ -83,3 +91,6 @@ internal object IosApp {
         }
     }
 }
+
+private const val YOUTUBE_URL = "https://www.youtube.com/channel/UCy-bYj7AH7QcmMxWWFklfkg"
+private const val OTHER_APPS_URL = "https://hablotech.ru"

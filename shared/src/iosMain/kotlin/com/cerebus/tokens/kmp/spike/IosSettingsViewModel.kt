@@ -35,6 +35,8 @@ internal sealed interface IosSettingsAction {
     data object BackClicked : IosSettingsAction
     data object SelectCountClicked : IosSettingsAction
     data object SelectColorClicked : IosSettingsAction
+    data object YoutubeClicked : IosSettingsAction
+    data object OtherAppsClicked : IosSettingsAction
     data class AnimationChanged(val enabled: Boolean) : IosSettingsAction
     data class SoundChanged(val enabled: Boolean) : IosSettingsAction
     data object RetryClicked : IosSettingsAction
@@ -66,11 +68,15 @@ internal class IosSettingsNavigator {
         data object Back : Destination
         data class SelectCount(val count: Int) : Destination
         data object SelectColor : Destination
+        data object Youtube : Destination
+        data object OtherApps : Destination
     }
 
     fun back() { binding?.navigate?.invoke(Destination.Back) }
     fun selectCount(count: Int) { binding?.navigate?.invoke(Destination.SelectCount(count)) }
     fun selectColor() { binding?.navigate?.invoke(Destination.SelectColor) }
+    fun youtube() { binding?.navigate?.invoke(Destination.Youtube) }
+    fun otherApps() { binding?.navigate?.invoke(Destination.OtherApps) }
 
     fun bind(onNavigate: (Destination) -> Unit): Binding {
         val current = Binding(onNavigate) { if (binding === it) binding = null }
@@ -108,6 +114,8 @@ internal class IosSettingsViewModel(
                 state.value.count?.let(navigator::selectCount)
             }
             IosSettingsAction.SelectColorClicked -> if (state.value.editable) navigator.selectColor()
+            IosSettingsAction.YoutubeClicked -> navigator.youtube()
+            IosSettingsAction.OtherAppsClicked -> navigator.otherApps()
             is IosSettingsAction.AnimationChanged -> save(
                 { onAction(IosSettingsAction.AnimationChanged(action.enabled)) },
             ) { effects.setAnimation(action.enabled) }

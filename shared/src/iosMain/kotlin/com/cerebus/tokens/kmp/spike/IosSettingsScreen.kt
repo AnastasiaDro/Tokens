@@ -1,7 +1,9 @@
 package com.cerebus.tokens.kmp.spike
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -11,8 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -27,11 +30,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.painterResource
+import platform.Foundation.NSDate
+import platform.Foundation.NSDateFormatter
 import presentation.state.StorageFailure
+import tokens.shared.generated.resources.Res
+import tokens.shared.generated.resources.author
 
 @Composable
 internal fun IosSettingsRoute(
@@ -49,16 +59,37 @@ internal fun IosSettingsRoute(
 
 @Composable
 private fun IosSettingsScreen(state: IosSettingsUiState, onAction: (IosSettingsAction) -> Unit) {
-    Column(
+    BoxWithConstraints(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
             .windowInsetsPadding(WindowInsets.safeDrawing).padding(SETTINGS_PADDING),
-        verticalArrangement = Arrangement.spacedBy(SETTINGS_SPACING),
     ) {
+        if (maxWidth >= TWO_COLUMN_MIN_WIDTH) {
+            Row(horizontalArrangement = Arrangement.spacedBy(SETTINGS_PADDING)) {
+                Column(Modifier.weight(PANE_WEIGHT).verticalScroll(rememberScrollState())) {
+                    SettingsControls(state, onAction)
+                }
+                Column(Modifier.weight(PANE_WEIGHT).verticalScroll(rememberScrollState())) {
+                    AboutApp(onAction)
+                }
+            }
+        } else {
+            Column(Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(SETTINGS_SPACING)) {
+                SettingsControls(state, onAction)
+                AboutApp(onAction)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsControls(state: IosSettingsUiState, onAction: (IosSettingsAction) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(SETTINGS_SPACING)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { onAction(IosSettingsAction.BackClicked) }, enabled = !state.saving) {
                 Text("‹ Назад")
             }
-            Text("Настройки", style = MaterialTheme.typography.titleMedium)
+            SectionTitle("Настройки", Modifier.weight(SETTINGS_LABEL_WEIGHT))
         }
         if (state.loading || state.error != null) {
             TextButton(onClick = { onAction(IosSettingsAction.RetryClicked) },
@@ -98,20 +129,63 @@ private fun IosSettingsScreen(state: IosSettingsUiState, onAction: (IosSettingsA
             }
         }
         HorizontalDivider(color = SharedTokensColors.Divider)
-        Surface(
-            shape = RoundedCornerShape(SETTINGS_CORNER_RADIUS),
-            color = SharedTokensColors.MenuSurface,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(Modifier.padding(horizontal = SETTINGS_ROW_PADDING)) {
-                SettingsSwitchRow("Анимация победы", state.effects?.animation, state.editable,
-                    { onAction(IosSettingsAction.AnimationChanged(it)) }, ANIMATION_SWITCH_TAG)
-                HorizontalDivider()
-                SettingsSwitchRow("Звук победы", state.effects?.sound, state.editable,
-                    { onAction(IosSettingsAction.SoundChanged(it)) }, SOUND_SWITCH_TAG)
+        SettingsSwitchRow("Анимация при победе", state.effects?.animation, state.editable,
+            { onAction(IosSettingsAction.AnimationChanged(it)) }, ANIMATION_SWITCH_TAG)
+        SettingsSwitchRow("Звук при победе", state.effects?.sound, state.editable,
+            { onAction(IosSettingsAction.SoundChanged(it)) }, SOUND_SWITCH_TAG)
+    }
+}
+
+@Composable
+private fun SectionTitle(text: String, modifier: Modifier = Modifier) {
+    Surface(modifier = modifier, color = MaterialTheme.colorScheme.background,
+        shape = MaterialTheme.shapes.medium) {
+        Text(text, Modifier.padding(SECTION_TITLE_PADDING), style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+@Composable
+private fun AboutApp(onAction: (IosSettingsAction) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(SETTINGS_SPACING)) {
+        SectionTitle("О приложении")
+        Row(verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(SETTINGS_SPACING)) {
+            Image(painterResource(Res.drawable.author), contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(AUTHOR_PHOTO_SIZE).clip(CircleShape))
+            Column {
+                TextButton(onClick = { onAction(IosSettingsAction.YoutubeClicked) }) {
+                    Text("Мой YouTube канал", style = MaterialTheme.typography.bodyLarge.copy(
+                        textDecoration = TextDecoration.Underline))
+                }
+                TextButton(onClick = { onAction(IosSettingsAction.OtherAppsClicked) }) {
+                    Text("Другие приложения", style = MaterialTheme.typography.bodyLarge.copy(
+                        textDecoration = TextDecoration.Underline))
+                }
             }
         }
+        Text(aboutText(), style = MaterialTheme.typography.bodyLarge)
     }
+}
+
+private fun aboutText(): String {
+    val year = NSDateFormatter().apply { dateFormat = YEAR_FORMAT }.stringFromDate(NSDate()).toIntOrNull()
+        ?: CURRENT_YEAR_FALLBACK
+    val experience = (year - CAREER_START_YEAR).coerceAtLeast(NO_EXPERIENCE_YEARS)
+    val years = experienceYearsLabel(experience)
+    return """Всем привет!
+Меня зовут Дрогунова Анастасия. Я - клинический нейро- и патопсихолог и онтогенетический кинезотерапевт. Работаю с детьми с аутизмом уже $years. У меня была мечта - создавать полезные приложения для моей работы. Поэтому я стала изучать мобильную разработку. В 2020-м году я поступила в Школу 21 (бесплатная школа программирования от Сбербанка), и теперь работаю Android-разработчиком. В выходные и по вечерам - продолжаю вести онлайн-занятия. Надеюсь, это простое приложение вам пригодится."""
+}
+
+private fun experienceYearsLabel(years: Int): String {
+    val lastDigit = years % TEN
+    val lastTwoDigits = years % HUNDRED
+    val ending = when {
+        lastDigit == ONE && lastTwoDigits != ELEVEN -> "год"
+        lastDigit in TWO..FOUR && lastTwoDigits !in TWELVE..FOURTEEN -> "года"
+        else -> "лет"
+    }
+    return "$years $ending"
 }
 
 @Composable
@@ -153,6 +227,21 @@ internal const val SETTINGS_COLOR_TAG = "ios-settings-color"
 private val SETTINGS_PADDING = 16.dp
 private val SETTINGS_SPACING = 12.dp
 private val SETTINGS_ROW_PADDING = 12.dp
-private val SETTINGS_CORNER_RADIUS = 16.dp
 private val COLOR_PREVIEW_SIZE = 20.dp
+private val SECTION_TITLE_PADDING = 8.dp
+private val AUTHOR_PHOTO_SIZE = 80.dp
+private val TWO_COLUMN_MIN_WIDTH = 600.dp
 private const val SETTINGS_LABEL_WEIGHT = 1f
+private const val PANE_WEIGHT = 1f
+private const val YEAR_FORMAT = "yyyy"
+private const val CAREER_START_YEAR = 2013
+private const val CURRENT_YEAR_FALLBACK = 2026
+private const val NO_EXPERIENCE_YEARS = 0
+private const val ONE = 1
+private const val TWO = 2
+private const val FOUR = 4
+private const val TEN = 10
+private const val ELEVEN = 11
+private const val TWELVE = 12
+private const val FOURTEEN = 14
+private const val HUNDRED = 100
