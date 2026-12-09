@@ -34,7 +34,7 @@ class JsonDocumentCodec<T>(
 }
 
 class OkioDocumentSerializer<T>(private val codec: JsonDocumentCodec<T>) : OkioSerializer<T> {
-    override val defaultValue: T get() = codec.defaultValue
+    override val defaultValue: T = codec.defaultValue
     override suspend fun readFrom(source: BufferedSource): T = codec.decode(source.readUtf8())
     override suspend fun writeTo(t: T, sink: BufferedSink) {
         sink.writeUtf8(codec.encode(t))

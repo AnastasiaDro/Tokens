@@ -18,7 +18,7 @@ internal class DocumentSerializer<T>(private val codec: JsonDocumentCodec<T>) : 
     constructor(codec: KSerializer<T>, defaults: () -> T, validate: (T) -> Boolean) :
         this(JsonDocumentCodec(codec, defaults, validate))
 
-    override val defaultValue: T get() = codec.defaultValue
+    override val defaultValue: T = codec.defaultValue
     override suspend fun readFrom(input: InputStream): T = codec.decode(input.readBytes().decodeToString())
     override suspend fun writeTo(t: T, output: OutputStream) {
         output.write(codec.encode(t).encodeToByteArray())
