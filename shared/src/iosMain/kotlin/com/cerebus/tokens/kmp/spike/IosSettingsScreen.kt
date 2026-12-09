@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -17,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -33,10 +35,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.painterResource
 import platform.Foundation.NSDate
 import platform.Foundation.NSDateFormatter
@@ -51,8 +57,15 @@ internal fun IosSettingsRoute(
 ) {
     val state by viewModel.state.collectAsState()
     val currentOnNavigate by rememberUpdatedState(onNavigate)
-    DisposableEffect(viewModel.navigator) {
-        val binding = viewModel.navigator.bind { currentOnNavigate(it) }
+    val uriHandler = LocalUriHandler.current
+    DisposableEffect(viewModel.navigator, uriHandler) {
+        val binding = viewModel.navigator.bind { destination ->
+            when (destination) {
+                IosSettingsNavigator.Destination.Youtube -> uriHandler.openUri(YOUTUBE_URL)
+                IosSettingsNavigator.Destination.OtherApps -> uriHandler.openUri(OTHER_APPS_URL)
+                else -> currentOnNavigate(destination)
+            }
+        }
         onDispose { binding.close() }
     }
     IosSettingsScreen(state, viewModel::onAction)
@@ -68,10 +81,11 @@ private fun IosSettingsScreen(state: IosSettingsUiState, onAction: (IosSettingsA
         val wideLayout = maxWidth >= TWO_COLUMN_MIN_WIDTH
         val controlSpacing = if (wideLayout) COMPACT_CONTROL_SPACING else REGULAR_CONTROL_SPACING
         val switchPadding = if (wideLayout) COMPACT_SWITCH_PADDING else controlSpacing
+        val titleStartPadding = if (wideLayout) NO_TITLE_PADDING else BACK_BUTTON_SIZE
         if (wideLayout) {
             Row(horizontalArrangement = Arrangement.spacedBy(SETTINGS_PANE_GAP)) {
                 Column(Modifier.weight(PANE_WEIGHT).verticalScroll(rememberScrollState())) {
-                    SettingsControls(state, onAction, controlSpacing, switchPadding)
+                    SettingsControls(state, onAction, controlSpacing, switchPadding, titleStartPadding)
                 }
                 Column(Modifier.weight(PANE_WEIGHT).verticalScroll(rememberScrollState())) {
                     AboutApp(onAction)
@@ -80,9 +94,16 @@ private fun IosSettingsScreen(state: IosSettingsUiState, onAction: (IosSettingsA
         } else {
             Column(Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(SETTINGS_SPACING)) {
-                SettingsControls(state, onAction, controlSpacing, switchPadding)
+                SettingsControls(state, onAction, controlSpacing, switchPadding, titleStartPadding)
                 AboutApp(onAction)
             }
+        }
+        IconButton(onClick = { onAction(IosSettingsAction.BackClicked) }, enabled = !state.saving,
+            modifier = Modifier.align(Alignment.TopStart)
+                .offset(x = if (wideLayout) -BACK_BUTTON_GUTTER else NO_TITLE_PADDING)
+                .size(BACK_BUTTON_SIZE).semantics { contentDescription = "Назад" }) {
+            Text("‹", color = MaterialTheme.colorScheme.primary,
+                fontSize = BACK_ICON_SIZE, lineHeight = BACK_ICON_SIZE)
         }
     }
 }
@@ -93,14 +114,10 @@ private fun SettingsControls(
     onAction: (IosSettingsAction) -> Unit,
     verticalSpacing: Dp,
     switchPadding: Dp,
+    titleStartPadding: Dp,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(verticalSpacing)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { onAction(IosSettingsAction.BackClicked) }, enabled = !state.saving) {
-                Text("‹ Назад")
-            }
-            SectionTitle("Настройки", Modifier.weight(SETTINGS_LABEL_WEIGHT), verticalSpacing)
-        }
+        SectionTitle("Настройки", Modifier.fillMaxWidth().padding(start = titleStartPadding), verticalSpacing)
         if (state.loading || state.error != null) {
             TextButton(onClick = { onAction(IosSettingsAction.RetryClicked) },
                 enabled = state.error != null && !state.saving) {
@@ -248,6 +265,10 @@ private val COLOR_PREVIEW_SIZE = 20.dp
 private val SECTION_TITLE_HORIZONTAL_PADDING = 8.dp
 private val AUTHOR_PHOTO_SIZE = 80.dp
 private val TWO_COLUMN_MIN_WIDTH = 600.dp
+private val BACK_BUTTON_SIZE = 48.dp
+private val BACK_BUTTON_GUTTER = 48.dp
+private val BACK_ICON_SIZE = 32.sp
+private val NO_TITLE_PADDING = 0.dp
 private const val SETTINGS_LABEL_WEIGHT = 1f
 private const val PANE_WEIGHT = 1f
 private const val YEAR_FORMAT = "yyyy"
@@ -262,3 +283,5 @@ private const val ELEVEN = 11
 private const val TWELVE = 12
 private const val FOURTEEN = 14
 private const val HUNDRED = 100
+private const val YOUTUBE_URL = "https://www.youtube.com/channel/UCy-bYj7AH7QcmMxWWFklfkg"
+private const val OTHER_APPS_URL = "https://hablotech.ru"
