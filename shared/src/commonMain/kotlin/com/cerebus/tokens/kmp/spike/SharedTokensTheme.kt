@@ -31,6 +31,7 @@ internal object SharedTokensColors {
     val Divider = Color(DIVIDER_ARGB)
     val MenuSurface = Color(MENU_SURFACE_ARGB)
     val MenuPressed = Color(MENU_PRESSED_ARGB)
+    val WarmActionContainer = Color(WARM_ACTION_CONTAINER_ARGB)
 
     private const val BACKGROUND_ARGB = 0xFFFFF8F4
     private const val PRIMARY_TEXT_ARGB = 0xFF1A1A1A
@@ -43,6 +44,7 @@ internal object SharedTokensColors {
     private const val DIVIDER_ARGB = 0xFFE5E7EB
     private const val MENU_SURFACE_ARGB = 0xFFFFFFFF
     private const val MENU_PRESSED_ARGB = 0xFFFCE8DF
+    private const val WARM_ACTION_CONTAINER_ARGB = 0xFFFFF1E8
 }
 
 private val SharedLightColors = lightColorScheme(

@@ -1,12 +1,10 @@
 package com.cerebus.tokens.kmp.spike
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,15 +16,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,7 +31,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -56,12 +50,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
-import domain.repository.MAX_TOKEN_COUNT
-import domain.repository.MIN_TOKEN_COUNT
 import domain.repository.TokenBoardRepository
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 import presentation.state.StorageFailure
 import presentation.tokens_screen.SharedTokenBoard
 import presentation.tokens_screen.TokensCommand
@@ -114,7 +104,7 @@ internal fun IosTokensScreen(
         }
     }
     countDialog.value?.let { initialCount ->
-        CountDialog(initialCount, tokens, scope) { countDialog.value = null }
+        IosCountDialog(initialCount, tokens, scope) { countDialog.value = null }
     }
 }
 
@@ -222,60 +212,7 @@ private class IosMenuPositionProvider(
     }
 }
 
-@Composable
-private fun CountDialog(
-    initialCount: Int,
-    tokens: TokenBoardRepository,
-    scope: CoroutineScope,
-    dismiss: () -> Unit,
-) {
-    var draft by remember(initialCount) { mutableIntStateOf(initialCount) }
-    var saving by remember { mutableStateOf(false) }
-    var failed by remember { mutableStateOf(false) }
-    AlertDialog(
-        onDismissRequest = { if (!saving) dismiss() },
-        title = { Text("Количество жетонов") },
-        text = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Row(verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(CONTROL_GAP)) {
-                    OutlinedButton(onClick = { draft-- }, enabled = !saving && draft > MIN_TOKEN_COUNT) {
-                        Text("−")
-                    }
-                    Text(draft.toString(), style = MaterialTheme.typography.headlineMedium)
-                    OutlinedButton(onClick = { draft++ }, enabled = !saving && draft < MAX_TOKEN_COUNT) {
-                        Text("+")
-                    }
-                }
-                if (failed) Text("Не удалось сохранить. Попробуйте ещё раз")
-            }
-        },
-        confirmButton = {
-            Button(onClick = {
-                saving = true
-                failed = false
-                scope.launch {
-                    try {
-                        tokens.resize(draft)
-                        dismiss()
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (_: Exception) {
-                        failed = true
-                    } finally {
-                        saving = false
-                    }
-                }
-            }, enabled = !saving && draft != initialCount) { Text("Сохранить") }
-        },
-        dismissButton = {
-            TextButton(onClick = dismiss, enabled = !saving) { Text("Отмена") }
-        },
-    )
-}
-
 private val SCREEN_PADDING = 16.dp
-private val CONTROL_GAP = 8.dp
 private val TOKEN_DIAMETER = 68.dp
 private val TOKEN_GAP = 8.dp
 private val MINIMUM_TOUCH_TARGET = 48.dp
