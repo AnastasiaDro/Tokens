@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.androidMultiplatformLibrary)
     alias(libs.plugins.composeMultiplatform)
+    alias(libs.plugins.kotlinSerialization)
     alias(libs.plugins.kotlinCompose)
 }
 
@@ -25,6 +26,8 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(libs.coroutinesCore)
+            api(libs.datastoreOkio)
+            api(libs.serializationJson)
             implementation(compose.runtime)
             implementation(compose.foundation)
             implementation(compose.material3)
@@ -32,8 +35,6 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
-            implementation(libs.datastoreOkio)
-            implementation(libs.serializationJson)
         }
     }
 }
