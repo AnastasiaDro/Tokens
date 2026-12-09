@@ -3,16 +3,12 @@ package presentation.tokens_screen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -25,7 +21,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
@@ -293,45 +288,25 @@ internal fun TokenBoard(
     modifier: Modifier = Modifier,
     plannedGeometry: TokenBoardGeometry? = null,
 ) {
-    val currentClear by rememberUpdatedState(onClear)
-    val preferredDiameter = dimensionResource(R.dimen.token_width)
-    Layout(
-        modifier = modifier.clipToBounds().testTag(TOKEN_BOARD_TAG).pointerInput(enabled) {
-            if (!enabled) return@pointerInput
-            var drag = NO_DRAG
-            detectHorizontalDragGestures(
-                onDragStart = { drag = NO_DRAG },
-                onHorizontalDrag = { _, amount -> drag += amount },
-                onDragEnd = { if (drag < -size.width / CLEAR_SWIPE_DIVISOR) currentClear() },
-                onDragCancel = { drag = NO_DRAG },
-            )
-        },
-        content = {
-            tokens.forEach { token ->
-                key(token.id) {
-                    Token(token, { onTokenClick(token.id) }, Modifier.testTag(tokenTag(token.id)), enabled)
-                }
-            }
-        },
-    ) { measurables, constraints ->
-        val geometry = plannedGeometry ?: tokenBoardGeometry(constraints.maxWidth, constraints.maxHeight, tokens.size,
-            preferredDiameter.roundToPx(), TokensDimensions.SmallSpacing.roundToPx(),
-            TokensDimensions.MinimumTouchTarget.roundToPx())
-        val children = measurables.map { it.measure(Constraints.fixed(geometry.diameter, geometry.diameter)) }
-        layout(constraints.maxWidth, constraints.maxHeight) {
-            children.forEachIndexed { index, child ->
-                val row = index / geometry.columns
-                val column = index % geometry.columns
-                val itemsInRow = minOf(geometry.columns, children.size - row * geometry.columns)
-                val x = (constraints.maxWidth - geometry.rowWidth(itemsInRow)) / CENTER_DIVISOR +
-                    column * (geometry.diameter + geometry.horizontalGap)
-                val y = (constraints.maxHeight - geometry.height) / CENTER_DIVISOR +
-                    row * (geometry.diameter + geometry.gap)
-                child.placeRelative(x, y)
-            }
-        }
-    }
+    SharedTokenBoard(
+        tokens = tokens,
+        enabled = enabled,
+        onTokenClick = onTokenClick,
+        onClear = onClear,
+        baseColor = androidx.compose.ui.res.colorResource(R.color.baseColor),
+        preferredDiameter = dimensionResource(R.dimen.token_width),
+        preferredGap = TokensDimensions.SmallSpacing,
+        minimumTouchTarget = TokensDimensions.MinimumTouchTarget,
+        description = stringResource(R.string.token_description),
+        checkedDescription = stringResource(R.string.token_checked),
+        uncheckedDescription = stringResource(R.string.token_unchecked),
+        modifier = modifier,
+        plannedGeometry = plannedGeometry,
+    )
 }
+
+internal fun tokenTag(id: String) = sharedTokenTag(id)
+internal const val TOKEN_BOARD_TAG = SHARED_TOKEN_BOARD_TAG
 
 @Composable
 private fun ReinforcementPhoto(uri: String?, onClick: () -> Unit, modifier: Modifier) {
@@ -341,8 +316,6 @@ private fun ReinforcementPhoto(uri: String?, onClick: () -> Unit, modifier: Modi
     }
 }
 
-internal fun tokenTag(id: String) = "board-token-$id"
-internal const val TOKEN_BOARD_TAG = "token-board"
 internal const val REINFORCEMENT_TAG = "board-reinforcement"
 internal const val TOKEN_MENU_ICON_TAG = "board-menu-icon"
 internal const val TOKEN_MENU_POPUP_TAG = "board-menu-popup"
@@ -357,7 +330,5 @@ private const val TABLET_MIN_WIDTH_DP = 600
 private const val WIDE_WINDOW_MIN_WIDTH_DP = 840
 private const val WIDE_WINDOW_MIN_HEIGHT_DP = 480
 private const val NO_SIZE = 0
-private const val NO_DRAG = 0f
-private const val CLEAR_SWIPE_DIVISOR = 3f
 private const val CENTER_DIVISOR = 2
 private const val STATUS_HEIGHT_DIVISOR = 4

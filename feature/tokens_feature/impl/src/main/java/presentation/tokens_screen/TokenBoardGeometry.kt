@@ -1,15 +1,19 @@
 package presentation.tokens_screen
 
-internal data class TokenBoardGeometry(
-    val columns: Int,
-    val rows: Int,
-    val diameter: Int,
-    val gap: Int,
-    val horizontalGap: Int = gap,
-) {
-    fun rowWidth(items: Int): Int = items * diameter + (items - SINGLE_ITEM).coerceAtLeast(NO_SIZE) * horizontalGap
-    val height: Int get() = rows * diameter + (rows - SINGLE_ITEM).coerceAtLeast(NO_SIZE) * gap
-}
+internal fun tokenBoardGeometry(
+    width: Int,
+    height: Int,
+    count: Int,
+    preferredDiameter: Int,
+    preferredGap: Int,
+    minimumDiameter: Int,
+    wideLayout: Boolean = false,
+): TokenBoardGeometry = calculateTokenBoardGeometry(
+    width, height, count, preferredDiameter, preferredGap, minimumDiameter, wideLayout,
+)
+
+internal const val PHONE_BOARD_COLUMNS = SHARED_PHONE_BOARD_COLUMNS
+internal const val WIDE_BOARD_COLUMNS = SHARED_WIDE_BOARD_COLUMNS
 
 internal data class BoardContentGeometry(
     val boardWidth: Int,
@@ -30,29 +34,6 @@ internal fun BoardContentGeometry.overlapsTopEndControl(width: Int, height: Int,
     val photoRight = if (photoBelow || this.photoTop != null) (width + photoSize) / CENTER_DIVISOR else width
     val photoOverlaps = photoSize > NO_SIZE && photoTop < controlSize && photoRight > controlLeft
     return tokensOverlap || photoOverlaps
-}
-
-/** All dimensions are pixels. Prefer the requested grid; use another only when touch targets become too small. */
-internal fun tokenBoardGeometry(
-    width: Int,
-    height: Int,
-    count: Int,
-    preferredDiameter: Int,
-    preferredGap: Int,
-    minimumDiameter: Int,
-    wideLayout: Boolean = false,
-): TokenBoardGeometry {
-    if (count <= NO_SIZE) return TokenBoardGeometry(SINGLE_ITEM, NO_SIZE, NO_SIZE, NO_SIZE)
-    val preferredColumns = minOf(count, if (wideLayout) WIDE_BOARD_COLUMNS else PHONE_BOARD_COLUMNS)
-    val preferred = geometryForColumns(width, height, count, preferredColumns, preferredDiameter, preferredGap, minimumDiameter)
-    if (preferred.diameter >= minimumDiameter) return preferred
-
-    // Space for tokens takes priority over gaps and a fixed row count in a constrained window.
-    val best = (SINGLE_ITEM..count).map { columns ->
-        geometryForColumns(width, height, count, columns, preferredDiameter, NO_SIZE, minimumDiameter)
-    }.maxWith(compareBy<TokenBoardGeometry> { it.diameter }
-        .thenBy { -kotlin.math.abs(it.columns - preferredColumns) })
-    return geometryForColumns(width, height, count, best.columns, preferredDiameter, preferredGap, best.diameter)
 }
 
 internal fun boardContentGeometry(
@@ -99,33 +80,6 @@ internal fun boardContentGeometry(
     return BoardContentGeometry(boardWidth, boardHeight, tokens, photo, below)
 }
 
-private fun geometryForColumns(
-    width: Int, height: Int, count: Int, columns: Int,
-    preferredDiameter: Int, preferredGap: Int, minimumDiameter: Int,
-): TokenBoardGeometry {
-    if (count <= NO_SIZE) return TokenBoardGeometry(SINGLE_ITEM, NO_SIZE, NO_SIZE, NO_SIZE)
-    val rows = ((count + columns - SINGLE_ITEM) / columns).coerceAtLeast(SINGLE_ITEM)
-    val rawDiameter = minOf(width / columns, height / rows, preferredDiameter).coerceAtLeast(NO_SIZE)
-    val floor = minOf(minimumDiameter, rawDiameter)
-    val horizontalGap = if (columns > SINGLE_ITEM) (width - columns * floor) / (columns - SINGLE_ITEM) else preferredGap
-    val verticalGap = if (rows > SINGLE_ITEM) (height - rows * floor) / (rows - SINGLE_ITEM) else preferredGap
-    val gap = minOf(preferredGap, horizontalGap, verticalGap).coerceAtLeast(NO_SIZE)
-    val diameter = minOf(
-        (width - (columns - SINGLE_ITEM) * gap) / columns,
-        (height - (rows - SINGLE_ITEM) * gap) / rows,
-        preferredDiameter,
-    ).coerceAtLeast(NO_SIZE)
-    // Use spare width to separate circles by their radius without shrinking them or adding rows.
-    val remainingHorizontalGap = if (columns > SINGLE_ITEM) {
-        (width - columns * diameter) / (columns - SINGLE_ITEM)
-    } else NO_SIZE
-    val expandedHorizontalGap = minOf(diameter / RADIUS_DIVISOR, remainingHorizontalGap).coerceAtLeast(gap)
-    return TokenBoardGeometry(columns, rows, diameter, gap, expandedHorizontalGap)
-}
-
-internal const val PHONE_BOARD_COLUMNS = 5
-internal const val WIDE_BOARD_COLUMNS = 10
-private const val SINGLE_ITEM = 1
 private const val NO_SIZE = 0
 private const val PHOTO_MAIN_AXIS_DIVISOR = 4
 private const val PHOTO_CROSS_AXIS_DIVISOR = 2
