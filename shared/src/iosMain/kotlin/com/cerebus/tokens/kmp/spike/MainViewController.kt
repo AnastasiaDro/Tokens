@@ -29,6 +29,7 @@ internal object IosApp {
     private val source = IosTokensSource(repositories, scope)
     private val settingsNavigator = IosSettingsNavigator()
     private val settingsViewModel = IosSettingsViewModel(source, repositories.effects, settingsNavigator, scope)
+    private val sound = IosWinSoundPlayer()
     val controller = TokensController(
         repositories.tokens,
         source.state,
@@ -53,6 +54,7 @@ internal object IosApp {
     fun onStop() {
         foreground = false
         controller.onStop()
+        sound.stop()
     }
 
     private fun showBoard() {
@@ -73,7 +75,7 @@ internal object IosApp {
     fun createViewController() = ComposeUIViewController {
         TokensSharedApp {
             when (screen.value) {
-                IosScreen.BOARD -> IosTokensScreen(controller)
+                IosScreen.BOARD -> IosTokensScreen(controller, sound)
                 IosScreen.SETTINGS -> IosSettingsRoute(settingsViewModel, ::navigateSettings)
             }
             countDialog.value?.let { initialCount ->

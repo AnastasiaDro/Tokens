@@ -28,8 +28,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.RippleConfiguration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -53,14 +56,26 @@ import presentation.state.StorageFailure
 import presentation.tokens_screen.SharedTokenBoard
 import presentation.tokens_screen.TokensCommand
 import presentation.tokens_screen.TokensController
+import presentation.tokens_screen.WinEffectsState
 
 @Composable
 internal fun IosTokensScreen(
     controller: TokensController,
+    sound: IosWinSoundPlayer,
 ) {
     val state by controller.state.collectAsState()
     val board = state.board
     val ready = !state.loading && board != null && state.error != StorageFailure.READ
+    val effects = state.effects
+    var lastCelebration by remember { mutableLongStateOf(WinEffectsState.NO_CELEBRATION_ID) }
+    LaunchedEffect(effects.celebrationId, effects.isSoundPlaying) {
+        if (effects.celebrationId != lastCelebration) {
+            lastCelebration = effects.celebrationId
+            if (effects.isSoundPlaying) sound.play()
+        }
+        if (!effects.isSoundPlaying) sound.stop()
+    }
+    DisposableEffect(sound) { onDispose { sound.stop() } }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(SCREEN_PADDING)) {
             if (state.loading || state.error != null) {
@@ -96,6 +111,7 @@ internal fun IosTokensScreen(
             .padding(SCREEN_PADDING)) {
             IosBoardMenu(ready, controller::onAction)
         }
+        IosWinCelebration(effects, Modifier.matchParentSize())
     }
 }
 
