@@ -8,7 +8,10 @@ import domain.models.Token
 import domain.models.TokenColorSettings
 import domain.models.MAX_RECENT_COLORS
 import domain.models.recentColorsAfterConfirmation
-import domain.models.resizeTokenProgress
+import domain.models.toggled
+import domain.models.checked
+import domain.models.resized
+import domain.models.cleared
 import domain.repository.TokenBoard
 import domain.repository.TokenBoardRepository
 import domain.repository.TokenChange
@@ -32,17 +35,17 @@ class DataStoreTokenBoardRepository internal constructor(
         TokenColorSettings(it.color, it.recentColors.distinct().take(MAX_RECENT_COLORS))
     }.distinctUntilChanged()
 
-    override suspend fun toggle(id: String) = mark(id) { !it }
-    override suspend fun setChecked(id: String, checked: Boolean) = mark(id) { checked }
+    override suspend fun toggle(id: String) = mark { toggled(id) }
+    override suspend fun setChecked(id: String, checked: Boolean) = mark { checked(id, checked) }
 
-    private suspend fun mark(id: String, transform: (Boolean) -> Boolean): TokenChange {
+    private suspend fun mark(transform: TokenBoard.() -> TokenChange): TokenChange {
         var changed = false
         var completed = false
         val saved = store.updateData { current ->
-            val next = current.tokens.map { if (it.id == id) it.copy(checked = transform(it.checked)) else it }
-            changed = next != current.tokens
-            completed = changed && !current.tokens.all { it.checked } && next.all { it.checked }
-            if (changed) current.copy(tokens = next, revision = current.revision + REVISION_STEP) else current
+            val result = current.toBoard().transform()
+            changed = result.changed
+            completed = result.completedByUser
+            current.withBoard(result.board)
         }
         return TokenChange(saved.toBoard(), changed, completed)
     }
@@ -50,12 +53,8 @@ class DataStoreTokenBoardRepository internal constructor(
     override suspend fun resize(count: Int) {
         require(count in MIN_TOKENS..MAX_TOKENS)
         store.updateData { current ->
-            if (count == current.tokens.size) current else {
-                val marks = resizeTokenProgress(current.tokens.map { it.checked }, count)
-                current.copy(tokens = marks.mapIndexed { index, checked ->
-                    current.tokens.getOrNull(index)?.copy(checked = checked) ?: StoredToken(checked = checked)
-                }, revision = current.revision + REVISION_STEP)
-            }
+            val newIds = List((count - current.tokens.size).coerceAtLeast(NO_MARKS)) { StoredToken().id }
+            current.withBoard(current.toBoard().resized(count, newIds))
         }
     }
 
@@ -71,12 +70,14 @@ class DataStoreTokenBoardRepository internal constructor(
     }
 
     override suspend fun clear() {
-        store.updateData { current ->
-            if (current.tokens.none { it.checked }) current else current.copy(
-                tokens = current.tokens.map { it.copy(checked = false) }, revision = current.revision + REVISION_STEP,
-            )
-        }
+        store.updateData { current -> current.withBoard(current.toBoard().cleared()) }
     }
+
+    private fun TokensDocument.withBoard(board: TokenBoard): TokensDocument =
+        if (board.revision == revision) this else copy(
+            tokens = board.tokens.map { StoredToken(id = it.id, checked = it.isChecked) },
+            revision = board.revision,
+        )
 
     private fun TokensDocument.toBoard() = TokenBoard(tokens.map { Token(it.checked, color, it.id) }, color, revision)
 }
