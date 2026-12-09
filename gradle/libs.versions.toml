@@ -19,6 +19,7 @@ datastore = "1.2.1"
 serialization = "1.9.0"
 
 [libraries]
+datastoreOkio = { module = "androidx.datastore:datastore-core-okio", version.ref = "datastore" }
 datastore = { module = "androidx.datastore:datastore", version.ref = "datastore" }
 serializationJson = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 androidxCoreKtx = { module = "androidx.core:core-ktx", version.ref = "androidxCore" }

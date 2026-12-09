@@ -133,7 +133,52 @@ class JsonStoresTest {
         } finally { job.cancelAndJoin() }
     }
 
+    @Test fun invalidIdsAndNegativeRevisionAreRejectedWithoutReplacingFile() = runBlocking {
+        val documents = listOf(
+            TokensDocument(migrated = true, tokens = listOf(StoredToken(id = " "))),
+            TokensDocument(migrated = true, tokens = listOf(StoredToken(id = "same"), StoredToken(id = "same"))),
+            TokensDocument(migrated = true, revision = INVALID_REVISION),
+        )
+        for (document in documents) {
+            val content = Json.encodeToString(TokensDocument.serializer(), document)
+            val file = folder.newFile().apply { writeText(content) }
+            val job = SupervisorJob()
+            try {
+                val store = tokensStore(file, { error("Must not migrate") }, CoroutineScope(job + Dispatchers.IO))
+                try { store.data.first(); fail("Invalid document must fail") }
+                catch (_: CorruptionException) { assertEquals(content, file.readText()) }
+            } finally { job.cancelAndJoin() }
+        }
+    }
+
+    @Test fun unknownFieldsAreIgnored() = runBlocking {
+        val expected = TokensDocument(migrated = true)
+        val content = Json.encodeToString(TokensDocument.serializer(), expected)
+            .replaceFirst("{", "{\"futureField\":true,")
+        val file = folder.newFile().apply { writeText(content) }
+        val job = SupervisorJob()
+        try {
+            val store = tokensStore(file, { error("Must not migrate") }, CoroutineScope(job + Dispatchers.IO))
+            assertEquals(expected, store.data.first())
+        } finally { job.cancelAndJoin() }
+    }
+
+    @Test fun corruptEffectsAreRejectedWithoutReplacingFile() = runBlocking {
+        val future = Json.encodeToString(EffectsDocument.serializer(), EffectsDocument(version = FUTURE_VERSION))
+        for (content in listOf("{broken", "{}", future)) {
+            val file = folder.newFile().apply { writeText(content) }
+            val job = SupervisorJob()
+            try {
+                val store = effectsStore(file, { error("Must not migrate") }, CoroutineScope(job + Dispatchers.IO))
+                try { store.data.first(); fail("Invalid effects must fail") }
+                catch (_: CorruptionException) { assertEquals(content, file.readText()) }
+            } finally { job.cancelAndJoin() }
+        }
+    }
+
     private companion object {
+        const val INVALID_REVISION = -1L
+        const val FUTURE_VERSION = 999
         const val BOARD_SIZE = 3
         const val CORRUPT_COUNT = 9
         const val CUSTOM_COLOR = -65536

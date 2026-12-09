@@ -32,6 +32,8 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
+            implementation(libs.datastoreOkio)
+            implementation(libs.serializationJson)
         }
     }
 }
