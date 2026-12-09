@@ -59,11 +59,21 @@ internal object IosApp {
         if (foreground) controller.onStart()
     }
 
+    private fun navigateSettings(destination: IosSettingsNavigator.Destination) {
+        when (destination) {
+            IosSettingsNavigator.Destination.Back -> showBoard()
+            is IosSettingsNavigator.Destination.SelectCount -> countDialog.value = destination.count
+        }
+    }
+
     fun createViewController() = ComposeUIViewController {
         TokensSharedApp {
             when (screen.value) {
-                IosScreen.BOARD -> IosTokensScreen(controller, repositories.tokens, scope, countDialog)
-                IosScreen.SETTINGS -> IosSettingsRoute(settingsViewModel, ::showBoard)
+                IosScreen.BOARD -> IosTokensScreen(controller)
+                IosScreen.SETTINGS -> IosSettingsRoute(settingsViewModel, ::navigateSettings)
+            }
+            countDialog.value?.let { initialCount ->
+                IosCountDialog(initialCount, repositories.tokens, scope) { countDialog.value = null }
             }
         }
     }

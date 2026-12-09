@@ -14,13 +14,14 @@ import presentation.state.StorageFailure
 import presentation.tokens_screen.TokensObservation
 
 internal data class IosSettingsUiState(
+    val count: Int? = null,
     val effects: EffectsSettings? = null,
     val loading: Boolean = true,
     val saving: Boolean = false,
     val readFailure: Boolean = false,
     val writeFailure: Boolean = false,
 ) {
-    val editable: Boolean get() = !loading && !saving && effects != null && !readFailure
+    val editable: Boolean get() = !loading && !saving && count != null && effects != null && !readFailure
     val error: StorageFailure?
         get() = when {
             readFailure -> StorageFailure.READ
@@ -31,6 +32,7 @@ internal data class IosSettingsUiState(
 
 internal sealed interface IosSettingsAction {
     data object BackClicked : IosSettingsAction
+    data object SelectCountClicked : IosSettingsAction
     data class AnimationChanged(val enabled: Boolean) : IosSettingsAction
     data class SoundChanged(val enabled: Boolean) : IosSettingsAction
     data object RetryClicked : IosSettingsAction
@@ -42,6 +44,7 @@ internal sealed interface IosSettingsAction {
 
 internal object IosSettingsReducer {
     fun IosSettingsUiState.observed(observation: TokensObservation): IosSettingsUiState = copy(
+        count = observation.snapshot?.board?.count ?: count,
         effects = observation.snapshot?.effects ?: effects,
         loading = observation.loading,
         readFailure = observation.readFailure,
@@ -56,16 +59,22 @@ internal object IosSettingsReducer {
 internal class IosSettingsNavigator {
     private var binding: Binding? = null
 
-    fun back() { binding?.navigate?.invoke() }
+    sealed interface Destination {
+        data object Back : Destination
+        data class SelectCount(val count: Int) : Destination
+    }
 
-    fun bind(onBack: () -> Unit): Binding {
-        val current = Binding(onBack) { if (binding === it) binding = null }
+    fun back() { binding?.navigate?.invoke(Destination.Back) }
+    fun selectCount(count: Int) { binding?.navigate?.invoke(Destination.SelectCount(count)) }
+
+    fun bind(onNavigate: (Destination) -> Unit): Binding {
+        val current = Binding(onNavigate) { if (binding === it) binding = null }
         binding = current
         return current
     }
 
     class Binding internal constructor(
-        internal val navigate: () -> Unit,
+        internal val navigate: (Destination) -> Unit,
         private val unbind: (Binding) -> Unit,
     ) {
         fun close() = unbind(this)
@@ -90,6 +99,9 @@ internal class IosSettingsViewModel(
     fun onAction(action: IosSettingsAction) {
         when (action) {
             IosSettingsAction.BackClicked -> if (!state.value.saving) navigator.back()
+            IosSettingsAction.SelectCountClicked -> if (state.value.editable) {
+                state.value.count?.let(navigator::selectCount)
+            }
             is IosSettingsAction.AnimationChanged -> save(
                 { onAction(IosSettingsAction.AnimationChanged(action.enabled)) },
             ) { effects.setAnimation(action.enabled) }

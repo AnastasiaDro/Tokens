@@ -27,15 +27,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import presentation.state.StorageFailure
 
 @Composable
-internal fun IosSettingsRoute(viewModel: IosSettingsViewModel, onBack: () -> Unit) {
+internal fun IosSettingsRoute(
+    viewModel: IosSettingsViewModel,
+    onNavigate: (IosSettingsNavigator.Destination) -> Unit,
+) {
     val state by viewModel.state.collectAsState()
-    val currentOnBack by rememberUpdatedState(onBack)
+    val currentOnNavigate by rememberUpdatedState(onNavigate)
     DisposableEffect(viewModel.navigator) {
-        val binding = viewModel.navigator.bind { currentOnBack() }
+        val binding = viewModel.navigator.bind { currentOnNavigate(it) }
         onDispose { binding.close() }
     }
     IosSettingsScreen(state, viewModel::onAction)
@@ -64,6 +68,19 @@ private fun IosSettingsScreen(state: IosSettingsUiState, onAction: (IosSettingsA
                 })
             }
         }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(SETTINGS_SPACING)) {
+            Text("Кол-во жетонов", modifier = Modifier.weight(SETTINGS_LABEL_WEIGHT),
+                style = MaterialTheme.typography.bodyLarge)
+            Text(state.count?.toString().orEmpty(), modifier = Modifier.testTag(SETTINGS_COUNT_TAG),
+                style = MaterialTheme.typography.bodyLarge)
+            TextButton(onClick = { onAction(IosSettingsAction.SelectCountClicked) },
+                enabled = state.editable) {
+                Text("Изменить", style = MaterialTheme.typography.bodyLarge.copy(
+                    textDecoration = TextDecoration.Underline))
+            }
+        }
+        HorizontalDivider(color = SharedTokensColors.Divider)
         Surface(
             shape = RoundedCornerShape(SETTINGS_CORNER_RADIUS),
             color = SharedTokensColors.MenuSurface,
@@ -114,6 +131,7 @@ private fun SettingsSwitchRow(
 
 internal const val ANIMATION_SWITCH_TAG = "ios-settings-animation"
 internal const val SOUND_SWITCH_TAG = "ios-settings-sound"
+internal const val SETTINGS_COUNT_TAG = "ios-settings-count"
 private val SETTINGS_PADDING = 16.dp
 private val SETTINGS_SPACING = 12.dp
 private val SETTINGS_ROW_PADDING = 12.dp

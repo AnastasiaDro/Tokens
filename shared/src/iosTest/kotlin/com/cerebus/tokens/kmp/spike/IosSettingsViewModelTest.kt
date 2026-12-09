@@ -56,18 +56,50 @@ class IosSettingsViewModelTest {
 
     @Test fun disposingOldNavigatorBindingKeepsCurrentOne() {
         val navigator = IosSettingsNavigator()
-        var destination = ""
-        val old = navigator.bind { destination = "old" }
-        val current = navigator.bind { destination = "current" }
+        var destination: IosSettingsNavigator.Destination? = null
+        val old = navigator.bind { destination = it }
+        val current = navigator.bind { destination = it }
         old.close()
-        navigator.back()
-        assertEquals("current", destination)
+        navigator.selectCount(TEST_COUNT)
+        assertEquals(IosSettingsNavigator.Destination.SelectCount(TEST_COUNT), destination)
         current.close()
         navigator.back()
-        assertEquals("current", destination)
+        assertEquals(IosSettingsNavigator.Destination.SelectCount(TEST_COUNT), destination)
+    }
+
+    @Test fun countActionUsesCurrentBoardCountAndObservesSavedChange() = runBlocking {
+        val directory = (NSTemporaryDirectory() + "tokens-settings-count-test-" + NSUUID().UUIDString).toPath()
+        val job = SupervisorJob()
+        try {
+            val scope = CoroutineScope(job + Dispatchers.Default)
+            val repositories = IosRepositories(directory, scope)
+            val source = IosTokensSource(repositories, scope)
+            val navigator = IosSettingsNavigator()
+            val viewModel = IosSettingsViewModel(source, repositories.effects, navigator, scope)
+            val initial = withTimeoutOrNull(TEST_TIMEOUT_MS) { viewModel.state.first { it.editable } }
+            assertTrue(initial != null, "Settings did not load")
+            var destination: IosSettingsNavigator.Destination? = null
+            val binding = navigator.bind { destination = it }
+
+            viewModel.onAction(IosSettingsAction.SelectCountClicked)
+            assertEquals(IosSettingsNavigator.Destination.SelectCount(initial.count!!), destination)
+
+            repositories.tokens.resize(TEST_COUNT)
+            val updated = withTimeoutOrNull(TEST_TIMEOUT_MS) {
+                viewModel.state.first { it.count == TEST_COUNT }
+            }
+            assertTrue(updated != null, "Saved count was not observed")
+            viewModel.onAction(IosSettingsAction.SelectCountClicked)
+            assertEquals(IosSettingsNavigator.Destination.SelectCount(TEST_COUNT), destination)
+            binding.close()
+        } finally {
+            job.cancelAndJoin()
+            FileSystem.SYSTEM.deleteRecursively(directory, mustExist = false)
+        }
     }
 
     private companion object {
         const val TEST_TIMEOUT_MS = 5_000L
+        const val TEST_COUNT = 12
     }
 }

@@ -28,7 +28,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.RippleConfiguration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,8 +49,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
-import domain.repository.TokenBoardRepository
-import kotlinx.coroutines.CoroutineScope
 import presentation.state.StorageFailure
 import presentation.tokens_screen.SharedTokenBoard
 import presentation.tokens_screen.TokensCommand
@@ -60,9 +57,6 @@ import presentation.tokens_screen.TokensController
 @Composable
 internal fun IosTokensScreen(
     controller: TokensController,
-    tokens: TokenBoardRepository,
-    scope: CoroutineScope,
-    countDialog: MutableState<Int?>,
 ) {
     val state by controller.state.collectAsState()
     val board = state.board
@@ -102,9 +96,6 @@ internal fun IosTokensScreen(
             .padding(SCREEN_PADDING)) {
             IosBoardMenu(ready, controller::onAction)
         }
-    }
-    countDialog.value?.let { initialCount ->
-        IosCountDialog(initialCount, tokens, scope) { countDialog.value = null }
     }
 }
 
