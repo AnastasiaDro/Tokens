@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.painterResource
 import platform.Foundation.NSDate
@@ -61,12 +62,16 @@ internal fun IosSettingsRoute(
 private fun IosSettingsScreen(state: IosSettingsUiState, onAction: (IosSettingsAction) -> Unit) {
     BoxWithConstraints(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
-            .windowInsetsPadding(WindowInsets.safeDrawing).padding(SETTINGS_PADDING),
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .padding(horizontal = SETTINGS_HORIZONTAL_PADDING, vertical = SETTINGS_VERTICAL_PADDING),
     ) {
-        if (maxWidth >= TWO_COLUMN_MIN_WIDTH) {
-            Row(horizontalArrangement = Arrangement.spacedBy(SETTINGS_PADDING)) {
+        val wideLayout = maxWidth >= TWO_COLUMN_MIN_WIDTH
+        val controlSpacing = if (wideLayout) COMPACT_CONTROL_SPACING else REGULAR_CONTROL_SPACING
+        val switchPadding = if (wideLayout) COMPACT_SWITCH_PADDING else controlSpacing
+        if (wideLayout) {
+            Row(horizontalArrangement = Arrangement.spacedBy(SETTINGS_PANE_GAP)) {
                 Column(Modifier.weight(PANE_WEIGHT).verticalScroll(rememberScrollState())) {
-                    SettingsControls(state, onAction)
+                    SettingsControls(state, onAction, controlSpacing, switchPadding)
                 }
                 Column(Modifier.weight(PANE_WEIGHT).verticalScroll(rememberScrollState())) {
                     AboutApp(onAction)
@@ -75,7 +80,7 @@ private fun IosSettingsScreen(state: IosSettingsUiState, onAction: (IosSettingsA
         } else {
             Column(Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(SETTINGS_SPACING)) {
-                SettingsControls(state, onAction)
+                SettingsControls(state, onAction, controlSpacing, switchPadding)
                 AboutApp(onAction)
             }
         }
@@ -83,13 +88,18 @@ private fun IosSettingsScreen(state: IosSettingsUiState, onAction: (IosSettingsA
 }
 
 @Composable
-private fun SettingsControls(state: IosSettingsUiState, onAction: (IosSettingsAction) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(SETTINGS_SPACING)) {
+private fun SettingsControls(
+    state: IosSettingsUiState,
+    onAction: (IosSettingsAction) -> Unit,
+    verticalSpacing: Dp,
+    switchPadding: Dp,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(verticalSpacing)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { onAction(IosSettingsAction.BackClicked) }, enabled = !state.saving) {
                 Text("‹ Назад")
             }
-            SectionTitle("Настройки", Modifier.weight(SETTINGS_LABEL_WEIGHT))
+            SectionTitle("Настройки", Modifier.weight(SETTINGS_LABEL_WEIGHT), verticalSpacing)
         }
         if (state.loading || state.error != null) {
             TextButton(onClick = { onAction(IosSettingsAction.RetryClicked) },
@@ -102,7 +112,7 @@ private fun SettingsControls(state: IosSettingsUiState, onAction: (IosSettingsAc
             }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(SETTINGS_SPACING)) {
+            horizontalArrangement = Arrangement.spacedBy(CONTROL_HORIZONTAL_SPACING)) {
             Text("Кол-во жетонов", modifier = Modifier.weight(SETTINGS_LABEL_WEIGHT),
                 style = MaterialTheme.typography.bodyLarge)
             Text(state.count?.toString().orEmpty(), modifier = Modifier.testTag(SETTINGS_COUNT_TAG),
@@ -115,7 +125,7 @@ private fun SettingsControls(state: IosSettingsUiState, onAction: (IosSettingsAc
         }
         HorizontalDivider(color = SharedTokensColors.Divider)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(SETTINGS_SPACING)) {
+            horizontalArrangement = Arrangement.spacedBy(CONTROL_HORIZONTAL_SPACING)) {
             Text("Цвет жетонов", modifier = Modifier.weight(SETTINGS_LABEL_WEIGHT),
                 style = MaterialTheme.typography.bodyLarge)
             state.color?.let {
@@ -130,17 +140,18 @@ private fun SettingsControls(state: IosSettingsUiState, onAction: (IosSettingsAc
         }
         HorizontalDivider(color = SharedTokensColors.Divider)
         SettingsSwitchRow("Анимация при победе", state.effects?.animation, state.editable,
-            { onAction(IosSettingsAction.AnimationChanged(it)) }, ANIMATION_SWITCH_TAG)
+            { onAction(IosSettingsAction.AnimationChanged(it)) }, ANIMATION_SWITCH_TAG, switchPadding)
         SettingsSwitchRow("Звук при победе", state.effects?.sound, state.editable,
-            { onAction(IosSettingsAction.SoundChanged(it)) }, SOUND_SWITCH_TAG)
+            { onAction(IosSettingsAction.SoundChanged(it)) }, SOUND_SWITCH_TAG, switchPadding)
     }
 }
 
 @Composable
-private fun SectionTitle(text: String, modifier: Modifier = Modifier) {
+private fun SectionTitle(text: String, modifier: Modifier = Modifier, verticalSpacing: Dp = REGULAR_CONTROL_SPACING) {
     Surface(modifier = modifier, color = MaterialTheme.colorScheme.background,
         shape = MaterialTheme.shapes.medium) {
-        Text(text, Modifier.padding(SECTION_TITLE_PADDING), style = MaterialTheme.typography.titleMedium)
+        Text(text, Modifier.padding(horizontal = SECTION_TITLE_HORIZONTAL_PADDING, vertical = verticalSpacing),
+            style = MaterialTheme.typography.titleMedium)
     }
 }
 
@@ -195,10 +206,11 @@ private fun SettingsSwitchRow(
     enabled: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     tag: String,
+    verticalSpacing: Dp,
 ) {
-    Row(Modifier.fillMaxWidth().padding(vertical = SETTINGS_ROW_PADDING),
+    Row(Modifier.fillMaxWidth().padding(vertical = verticalSpacing),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(SETTINGS_SPACING)) {
+        horizontalArrangement = Arrangement.spacedBy(CONTROL_HORIZONTAL_SPACING)) {
         Text(title, modifier = Modifier.weight(SETTINGS_LABEL_WEIGHT),
             style = MaterialTheme.typography.bodyLarge)
         Switch(checked = checked == true, onCheckedChange = onCheckedChange,
@@ -224,11 +236,16 @@ internal const val ANIMATION_SWITCH_TAG = "ios-settings-animation"
 internal const val SOUND_SWITCH_TAG = "ios-settings-sound"
 internal const val SETTINGS_COUNT_TAG = "ios-settings-count"
 internal const val SETTINGS_COLOR_TAG = "ios-settings-color"
-private val SETTINGS_PADDING = 16.dp
+private val SETTINGS_HORIZONTAL_PADDING = 12.dp
+private val SETTINGS_VERTICAL_PADDING = 4.dp
+private val SETTINGS_PANE_GAP = 12.dp
 private val SETTINGS_SPACING = 12.dp
-private val SETTINGS_ROW_PADDING = 12.dp
+private val COMPACT_CONTROL_SPACING = 4.dp
+private val COMPACT_SWITCH_PADDING = 0.dp
+private val REGULAR_CONTROL_SPACING = 8.dp
+private val CONTROL_HORIZONTAL_SPACING = 8.dp
 private val COLOR_PREVIEW_SIZE = 20.dp
-private val SECTION_TITLE_PADDING = 8.dp
+private val SECTION_TITLE_HORIZONTAL_PADDING = 8.dp
 private val AUTHOR_PHOTO_SIZE = 80.dp
 private val TWO_COLUMN_MIN_WIDTH = 600.dp
 private const val SETTINGS_LABEL_WEIGHT = 1f
