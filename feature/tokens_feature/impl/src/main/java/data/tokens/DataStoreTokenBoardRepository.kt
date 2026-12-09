@@ -1,8 +1,6 @@
 package data.tokens
 
-import android.content.Context
 import androidx.datastore.core.DataStore
-import androidx.datastore.dataStoreFile
 import data.persistence.*
 import domain.models.Token
 import domain.models.TokenColorSettings
@@ -15,21 +13,12 @@ import domain.models.cleared
 import domain.repository.TokenBoard
 import domain.repository.TokenBoardRepository
 import domain.repository.TokenChange
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 class DataStoreTokenBoardRepository internal constructor(
     private val store: DataStore<TokensDocument>,
 ) : TokenBoardRepository {
-    constructor(context: Context) : this(tokensStore(
-        context.applicationContext.dataStoreFile("tokens.json"),
-        { context.applicationContext.getSharedPreferences("TokensPreferences", Context.MODE_PRIVATE).all },
-        CoroutineScope(SupervisorJob() + Dispatchers.IO),
-    ))
-
     override val board = store.data.map { it.toBoard() }.distinctUntilChanged()
     override val colorSettings = store.data.map {
         TokenColorSettings(it.color, it.recentColors.distinct().take(MAX_RECENT_COLORS))

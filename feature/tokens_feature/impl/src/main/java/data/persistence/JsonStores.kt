@@ -1,5 +1,9 @@
 package data.persistence
 
+import android.content.Context
+import androidx.datastore.dataStoreFile
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
@@ -44,3 +48,15 @@ internal fun effectsStore(file: File, legacy: () -> Map<String, *>, scope: Corou
         scope = scope,
         produceFile = { file },
     )
+
+internal fun tokensStore(context: Context): DataStore<TokensDocument> = tokensStore(
+    context.applicationContext.dataStoreFile("tokens.json"),
+    { context.applicationContext.getSharedPreferences("TokensPreferences", Context.MODE_PRIVATE).all },
+    CoroutineScope(SupervisorJob() + Dispatchers.IO),
+)
+
+internal fun effectsStore(context: Context): DataStore<EffectsDocument> = effectsStore(
+    context.applicationContext.dataStoreFile("effects.json"),
+    { context.applicationContext.getSharedPreferences("WinEffectsPreferences", Context.MODE_PRIVATE).all },
+    CoroutineScope(SupervisorJob() + Dispatchers.IO),
+)
