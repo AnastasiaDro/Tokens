@@ -1,29 +1,21 @@
 package presentation.tokens_screen
 
+import com.cerebus.tokens.data.reinforcement.ReinforcementSettings
 import presentation.state.SettingsSnapshot
 import presentation.state.SettingsSnapshotState
 import presentation.state.toState
+import presentation.tokens_screen.TokensReducer.boardLoaded
+import presentation.tokens_screen.TokensReducer.boardObserved
 
-/** Pure state transformations; actions and side effects are handled by the ViewModel. */
-object TokensReducer {
-    fun TokensUiState.snapshotObserved(source: SettingsSnapshotState): TokensUiState {
-        val loaded = source.snapshot?.let { snapshotLoaded(it) } ?: this
-        return loaded.copy(loading = source.loading, readFailure = source.readFailure)
-    }
+fun TokensUiState.snapshotObserved(source: SettingsSnapshotState): TokensUiState =
+    boardObserved(
+        board = source.snapshot?.board?.toState(),
+        reinforcement = source.snapshot?.reinforcement?.toUiState(),
+        loading = source.loading,
+        readFailure = source.readFailure,
+    )
 
-    fun TokensUiState.loadingStarted(): TokensUiState = copy(loading = true)
+fun TokensUiState.snapshotLoaded(snapshot: SettingsSnapshot): TokensUiState =
+    boardLoaded(snapshot.board.toState(), snapshot.reinforcement.toUiState())
 
-    fun TokensUiState.snapshotLoaded(snapshot: SettingsSnapshot): TokensUiState =
-        copy(board = snapshot.board.toState(), reinforcement = snapshot.reinforcement,
-            loading = false, readFailure = false)
-
-    fun TokensUiState.readFailed(): TokensUiState = copy(loading = false, readFailure = true)
-
-    fun TokensUiState.writeStarted(): TokensUiState = copy(saving = true, writeFailure = false)
-
-    fun TokensUiState.writeSucceeded(): TokensUiState = copy(saving = false, writeFailure = false)
-
-    fun TokensUiState.writeFailed(): TokensUiState = copy(saving = false, writeFailure = true)
-
-    fun TokensUiState.effectsChanged(effects: WinEffectsState): TokensUiState = copy(effects = effects)
-}
+private fun ReinforcementSettings.toUiState() = ReinforcementUiState(enabled, photoUri)

@@ -11,8 +11,8 @@ import presentation.state.toState
 import presentation.tokens_screen.TokensReducer.effectsChanged
 import presentation.tokens_screen.TokensReducer.loadingStarted
 import presentation.tokens_screen.TokensReducer.readFailed
-import presentation.tokens_screen.TokensReducer.snapshotLoaded
-import presentation.tokens_screen.TokensReducer.snapshotObserved
+import presentation.tokens_screen.snapshotLoaded
+import presentation.tokens_screen.snapshotObserved
 import presentation.tokens_screen.TokensReducer.writeFailed
 import presentation.tokens_screen.TokensReducer.writeStarted
 import presentation.tokens_screen.TokensReducer.writeSucceeded
@@ -20,13 +20,13 @@ import presentation.tokens_screen.TokensReducer.writeSucceeded
 class TokensReducerTest {
     private val board = FakeBoardRepository().values.value
     private val snapshot = SettingsSnapshot(board, EffectsSettings(), ReinforcementSettings(enabled = true))
-    private val ready = TokensUiState(board = board.toState(), reinforcement = snapshot.reinforcement, loading = false)
+    private val ready = TokensUiState(board = board.toState(), reinforcement = ReinforcementUiState(true, null), loading = false)
 
     @Test fun loadedSnapshotDoesNotMutateOriginalAndKeepsWriteFailure() {
         val original = TokensUiState(readFailure = true, writeFailure = true)
         val result = original.snapshotLoaded(snapshot)
         assertEquals(board.toState(), result.board)
-        assertEquals(snapshot.reinforcement, result.reinforcement)
+        assertEquals(ReinforcementUiState(true, null), result.reinforcement)
         assertFalse(result.loading)
         assertFalse(result.readFailure)
         assertTrue(result.writeFailure)

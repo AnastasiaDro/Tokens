@@ -15,7 +15,7 @@ import presentation.settings_screen.*
 import presentation.settings_screen.SettingsReducer.snapshotLoaded
 import presentation.settings_screen.SettingsReducer.writeFailed
 import presentation.tokens_screen.*
-import presentation.tokens_screen.TokensReducer.snapshotLoaded
+import presentation.tokens_screen.snapshotLoaded
 import presentation.tokens_screen.TokensReducer.writeFailed
 import presentation.state.*
 

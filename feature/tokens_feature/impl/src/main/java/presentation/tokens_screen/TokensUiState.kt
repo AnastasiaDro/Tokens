@@ -1,24 +1,7 @@
 package presentation.tokens_screen
 
-import com.cerebus.tokens.data.reinforcement.ReinforcementSettings
-import presentation.state.*
-
-data class TokensUiState(
-    val board: BoardState? = null,
-    val reinforcement: ReinforcementSettings? = null,
-    val effects: WinEffectsState = WinEffectsState(false, false),
-    val loading: Boolean = true,
-    val saving: Boolean = false,
-    val readFailure: Boolean = false,
-    val writeFailure: Boolean = false,
-) {
-    val error: StorageFailure?
-        get() = when {
-            readFailure -> StorageFailure.READ
-            writeFailure -> StorageFailure.WRITE
-            else -> null
-        }
-}
+import presentation.state.SettingsSnapshot
+import presentation.state.SettingsSnapshotState
 
 sealed interface TokensAction {
     data class TokenClicked(val id: String) : TokensAction

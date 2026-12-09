@@ -11,8 +11,8 @@ import presentation.state.*
 import presentation.tokens_screen.TokensReducer.effectsChanged
 import presentation.tokens_screen.TokensReducer.loadingStarted
 import presentation.tokens_screen.TokensReducer.readFailed
-import presentation.tokens_screen.TokensReducer.snapshotLoaded
-import presentation.tokens_screen.TokensReducer.snapshotObserved
+import presentation.tokens_screen.snapshotLoaded
+import presentation.tokens_screen.snapshotObserved
 import presentation.tokens_screen.TokensReducer.writeFailed
 import presentation.tokens_screen.TokensReducer.writeStarted
 import presentation.tokens_screen.TokensReducer.writeSucceeded

@@ -24,7 +24,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.cerebus.tokens.core.ui.theme.TokensTheme
 import com.cerebus.tokens.core.ui.theme.TokensColors
 import com.cerebus.tokens.core.ui.theme.TokensDimensions
-import com.cerebus.tokens.data.reinforcement.ReinforcementSettings
 import com.cerebus.tokens.feature.tokens_feature.R
 import domain.repository.MAX_TOKEN_COUNT
 import org.junit.Assert.*
@@ -125,7 +124,7 @@ class TokensScreenTest {
         compose.onNodeWithTag(TOKEN_BOARD_TAG).performTouchInput { swipeLeft() }
         compose.runOnIdle {
             assertEquals(listOf(TokensAction.TokenClicked(id), TokensAction.ClearClicked), actions)
-            assertTrue(state.board.tokens.none { it.checked })
+            assertTrue(state.board!!.tokens.none { it.checked })
         }
     }
 
@@ -192,7 +191,7 @@ class TokensScreenTest {
                 TokensTheme {
                     Box(Modifier.size((BOARD_WIDTH + DESIGN_PADDING + MENU_VISIBLE_END_PADDING).dp, SCREEN_HEIGHT.dp)
                         .consumeWindowInsets(WindowInsets.systemBars)) {
-                        TokensScreen(ready().copy(reinforcement = ReinforcementSettings(enabled = enabled.value)),
+                        TokensScreen(ready().copy(reinforcement = ReinforcementUiState(enabled.value, null)),
                             { photos += it })
                     }
                 }
@@ -214,7 +213,7 @@ class TokensScreenTest {
                         .consumeWindowInsets(WindowInsets.safeDrawing)) {
                         TokensScreen(ready().copy(
                             board = BoardState(tokens().take(count.value), COLOR, REVISION),
-                            reinforcement = ReinforcementSettings(enabled = showPhoto.value)),
+                            reinforcement = ReinforcementUiState(showPhoto.value, null)),
                             {})
                     }
                 }
@@ -251,7 +250,7 @@ class TokensScreenTest {
             CompositionLocalProvider(LocalDensity provides Density(TEST_DENSITY)) {
                 TokensTheme {
                     Box(Modifier.size(window.value).testTag(WINDOW_TAG)) {
-                        TokensScreen(ready().copy(reinforcement = ReinforcementSettings(enabled = true)),
+                        TokensScreen(ready().copy(reinforcement = ReinforcementUiState(true, null)),
                             {}, safeDrawingInsets = WindowInsets(
                                 left = safeEdges.value.first.dp, right = safeEdges.value.second.dp,
                                 top = TOP_SAFE_INSET.dp, bottom = BOTTOM_SAFE_INSET.dp))
@@ -308,7 +307,7 @@ class TokensScreenTest {
             CompositionLocalProvider(LocalDensity provides Density(TEST_DENSITY)) {
                 TokensTheme {
                     Box(Modifier.size(window.value).testTag(WINDOW_TAG)) {
-                        TokensScreen(ready().copy(reinforcement = ReinforcementSettings(enabled = true)),
+                        TokensScreen(ready().copy(reinforcement = ReinforcementUiState(true, null)),
                             {}, safeDrawingInsets = WindowInsets(NO_SAFE_INSET))
                     }
                 }
@@ -340,7 +339,7 @@ class TokensScreenTest {
                     Box(Modifier.size(LOW_LANDSCAPE_WINDOW).testTag(WINDOW_TAG)) {
                         TokensScreen(ready().copy(
                             board = BoardState(tokens().take(SINGLE_SIZE), COLOR, REVISION),
-                            reinforcement = ReinforcementSettings(enabled = true)),
+                            reinforcement = ReinforcementUiState(true, null)),
                             {}, safeDrawingInsets = WindowInsets(NO_SAFE_INSET))
                     }
                 }
@@ -362,7 +361,7 @@ class TokensScreenTest {
             CompositionLocalProvider(LocalDensity provides Density(TEST_DENSITY, LARGE_FONT)) {
                 TokensTheme { Box(Modifier.size(window.value).consumeWindowInsets(WindowInsets.systemBars)) {
                     TokensScreen(ready().copy(board = BoardState(tokens().take(count.value), COLOR, REVISION),
-                        reinforcement = ReinforcementSettings(enabled = photo.value)), {})
+                        reinforcement = ReinforcementUiState(photo.value, null)), {})
                 } }
             }
         }
@@ -423,7 +422,7 @@ class TokensScreenTest {
         compose.setContent {
             CompositionLocalProvider(LocalDensity provides Density(TEST_DENSITY, LARGE_FONT)) {
                 TokensTheme { Box(Modifier.size(TIGHT_WINDOW).consumeWindowInsets(WindowInsets.systemBars)) {
-                    TokensScreen(ready().copy(writeFailure = true, reinforcement = ReinforcementSettings(enabled = true)),
+                    TokensScreen(ready().copy(writeFailure = true, reinforcement = ReinforcementUiState(true, null)),
                         { photos += it })
                 } }
             }
