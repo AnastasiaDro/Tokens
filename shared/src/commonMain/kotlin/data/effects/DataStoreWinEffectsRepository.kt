@@ -7,7 +7,7 @@ import domain.repository.WinEffectsRepository
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-class DataStoreWinEffectsRepository internal constructor(
+class DataStoreWinEffectsRepository(
     private val store: DataStore<EffectsDocument>,
 ) : WinEffectsRepository {
     override val settings = store.data.map { EffectsSettings(it.animation, it.sound) }.distinctUntilChanged()

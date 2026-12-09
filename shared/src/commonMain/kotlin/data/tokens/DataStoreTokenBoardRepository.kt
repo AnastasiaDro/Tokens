@@ -16,7 +16,7 @@ import domain.repository.TokenChange
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-class DataStoreTokenBoardRepository internal constructor(
+class DataStoreTokenBoardRepository(
     private val store: DataStore<TokensDocument>,
 ) : TokenBoardRepository {
     override val board = store.data.map { it.toBoard() }.distinctUntilChanged()
