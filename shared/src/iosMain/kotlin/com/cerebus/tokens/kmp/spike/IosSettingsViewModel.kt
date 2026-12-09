@@ -1,0 +1,133 @@
+package com.cerebus.tokens.kmp.spike
+
+import domain.repository.EffectsSettings
+import domain.repository.WinEffectsRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import presentation.state.StorageFailure
+import presentation.tokens_screen.TokensObservation
+
+internal data class IosSettingsUiState(
+    val effects: EffectsSettings? = null,
+    val loading: Boolean = true,
+    val saving: Boolean = false,
+    val readFailure: Boolean = false,
+    val writeFailure: Boolean = false,
+) {
+    val editable: Boolean get() = !loading && !saving && effects != null && !readFailure
+    val error: StorageFailure?
+        get() = when {
+            readFailure -> StorageFailure.READ
+            writeFailure -> StorageFailure.WRITE
+            else -> null
+        }
+}
+
+internal sealed interface IosSettingsAction {
+    data object BackClicked : IosSettingsAction
+    data class AnimationChanged(val enabled: Boolean) : IosSettingsAction
+    data class SoundChanged(val enabled: Boolean) : IosSettingsAction
+    data object RetryClicked : IosSettingsAction
+    data class Observed(val observation: TokensObservation) : IosSettingsAction
+    data object WriteStarted : IosSettingsAction
+    data object WriteSucceeded : IosSettingsAction
+    data object WriteFailed : IosSettingsAction
+}
+
+internal object IosSettingsReducer {
+    fun IosSettingsUiState.observed(observation: TokensObservation): IosSettingsUiState = copy(
+        effects = observation.snapshot?.effects ?: effects,
+        loading = observation.loading,
+        readFailure = observation.readFailure,
+    )
+
+    fun IosSettingsUiState.writeStarted(): IosSettingsUiState = copy(saving = true, writeFailure = false)
+    fun IosSettingsUiState.writeSucceeded(): IosSettingsUiState = copy(saving = false)
+    fun IosSettingsUiState.writeFailed(): IosSettingsUiState = copy(saving = false, writeFailure = true)
+}
+
+/** Bound only while the settings route is on screen. */
+internal class IosSettingsNavigator {
+    private var binding: Binding? = null
+
+    fun back() { binding?.navigate?.invoke() }
+
+    fun bind(onBack: () -> Unit): Binding {
+        val current = Binding(onBack) { if (binding === it) binding = null }
+        binding = current
+        return current
+    }
+
+    class Binding internal constructor(
+        internal val navigate: () -> Unit,
+        private val unbind: (Binding) -> Unit,
+    ) {
+        fun close() = unbind(this)
+    }
+}
+
+internal class IosSettingsViewModel(
+    private val source: IosTokensSource,
+    private val effects: WinEffectsRepository,
+    val navigator: IosSettingsNavigator,
+    private val scope: CoroutineScope,
+) {
+    private val mutableState = MutableStateFlow(with(IosSettingsReducer) {
+        IosSettingsUiState().observed(source.state.value)
+    })
+    val state = mutableState.asStateFlow()
+    private val writes = Mutex()
+    private var retryWrite: (() -> Unit)? = null
+
+    init { scope.launch { source.state.collect { onAction(IosSettingsAction.Observed(it)) } } }
+
+    fun onAction(action: IosSettingsAction) {
+        when (action) {
+            IosSettingsAction.BackClicked -> if (!state.value.saving) navigator.back()
+            is IosSettingsAction.AnimationChanged -> save(
+                { onAction(IosSettingsAction.AnimationChanged(action.enabled)) },
+            ) { effects.setAnimation(action.enabled) }
+            is IosSettingsAction.SoundChanged -> save(
+                { onAction(IosSettingsAction.SoundChanged(action.enabled)) },
+            ) { effects.setSound(action.enabled) }
+            IosSettingsAction.RetryClicked -> when (state.value.error) {
+                StorageFailure.READ -> source.retry()
+                StorageFailure.WRITE -> retryWrite?.invoke()
+                null -> Unit
+            }
+            is IosSettingsAction.Observed -> updateState { with(IosSettingsReducer) { observed(action.observation) } }
+            IosSettingsAction.WriteStarted -> updateState { with(IosSettingsReducer) { writeStarted() } }
+            IosSettingsAction.WriteSucceeded -> updateState { with(IosSettingsReducer) { writeSucceeded() } }
+            IosSettingsAction.WriteFailed -> updateState { with(IosSettingsReducer) { writeFailed() } }
+        }
+    }
+
+    private fun save(retry: () -> Unit, write: suspend () -> Unit) {
+        if (!state.value.editable) return
+        onAction(IosSettingsAction.WriteStarted)
+        scope.launch {
+            writes.withLock {
+                retryWrite = null
+                try {
+                    write()
+                    onAction(IosSettingsAction.WriteSucceeded)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    retryWrite = retry
+                    onAction(IosSettingsAction.WriteFailed)
+                }
+            }
+        }
+    }
+
+    private fun updateState(reduce: IosSettingsUiState.() -> IosSettingsUiState) {
+        mutableState.update { it.reduce() }
+    }
+}
