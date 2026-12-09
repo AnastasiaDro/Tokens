@@ -24,6 +24,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            implementation(libs.coroutinesCore)
             implementation(compose.runtime)
             implementation(compose.foundation)
             implementation(compose.material3)
