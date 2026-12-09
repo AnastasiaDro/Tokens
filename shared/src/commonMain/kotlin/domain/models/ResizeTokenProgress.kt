@@ -1,7 +1,7 @@
 package domain.models
 
 /** Resizes a board without completing an unfinished board as a side effect. */
-internal fun resizeTokenProgress(current: List<Boolean>, newCount: Int): List<Boolean> {
+fun resizeTokenProgress(current: List<Boolean>, newCount: Int): List<Boolean> {
     require(newCount >= MIN_TOKEN_COUNT)
     if (newCount >= current.size) {
         return current + List(newCount - current.size) { false }

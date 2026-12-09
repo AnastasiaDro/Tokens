@@ -1,5 +1,5 @@
 import SwiftUI
-import TokensSpike
+import TokensShared
 
 @main
 struct TokensApp: App {

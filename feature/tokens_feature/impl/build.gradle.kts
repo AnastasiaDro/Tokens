@@ -75,6 +75,7 @@ dependencies {
 
     // domain
     implementation(project(":core:ui"))
+    implementation(project(":shared"))
     implementation(project(":core:logger"))
     implementation(project(":data:reinforcement"))
 

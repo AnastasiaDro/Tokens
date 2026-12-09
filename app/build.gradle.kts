@@ -41,7 +41,7 @@ dependencies {
     implementation(platform(libs.composeBom))
     implementation(libs.composeUi)
     implementation(project(":core:ui"))
-    implementation(project(":kmp-spike"))
+    implementation(project(":shared"))
     androidTestImplementation(platform(libs.composeBom))
     androidTestImplementation(libs.composeUiTestJunit4)
     implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar"))))

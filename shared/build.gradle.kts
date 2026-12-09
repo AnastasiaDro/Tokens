@@ -7,7 +7,7 @@ plugins {
 
 kotlin {
     android {
-        namespace = "com.cerebus.tokens.kmp.spike"
+        namespace = "com.cerebus.tokens.shared"
         minSdk = 28
         compilerOptions {
             jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
@@ -17,7 +17,7 @@ kotlin {
 
     listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
         target.binaries.framework {
-            baseName = "TokensSpike"
+            baseName = "TokensShared"
             isStatic = true
         }
     }

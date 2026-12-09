@@ -1,7 +1,7 @@
 package domain.models
 
-import org.junit.Assert.*
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 class ResizeTokenProgressTest {
     @Test fun `all board patterns and sizes preserve the resize invariants`() {
@@ -17,7 +17,7 @@ class ResizeTokenProgressTest {
                         else -> minOf(checked, newSize - MIN_UNCHECKED_TOKENS)
                     }
                     assertEquals(newSize, result.size)
-                    assertEquals("$original -> $newSize", expected, result.count { it })
+                    assertEquals(expected, result.count { it }, "$original -> $newSize")
                     if (newSize >= oldSize) assertEquals(original, result.take(oldSize))
                     assertEquals(original, List(oldSize) { mask and (TOKEN_BIT shl it) != EMPTY_MASK })
                 }

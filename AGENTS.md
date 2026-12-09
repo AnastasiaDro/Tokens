@@ -78,6 +78,7 @@
 - [reinforcement_photo impl](feature/reinforcement_photo/impl/AGENTS.md) — выбор и съёмка фото.
 - [reinforcement data](data/reinforcement/AGENTS.md) — хранение выбранного фото и настройки подкрепления.
 - [core UI](core/ui/AGENTS.md) — общие UI-утилиты.
+- [shared](shared/AGENTS.md) — общий KMP-код и правила изменения прогресса жетонов.
 - [logger](core/logger/AGENTS.md) — контракт и реализация логирования.
 
 При разделении модулей переносить соответствующие правила в новые `api`/`impl`, обновлять ссылки и удалять устаревшие инструкции вместе со старым модулем.
