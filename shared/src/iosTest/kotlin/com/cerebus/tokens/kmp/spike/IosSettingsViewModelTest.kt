@@ -26,7 +26,8 @@ class IosSettingsViewModelTest {
             val scope = CoroutineScope(firstJob + Dispatchers.Default)
             val repositories = IosRepositories(directory, scope)
             val source = IosTokensSource(repositories, scope)
-            val viewModel = IosSettingsViewModel(source, repositories.effects, IosSettingsNavigator(), scope)
+            val viewModel = IosSettingsViewModel(source, repositories.effects, repositories.reinforcement,
+                IosSettingsNavigator(), scope)
             val loaded = withTimeoutOrNull(TEST_TIMEOUT_MS) { viewModel.state.first { it.editable } }
             assertTrue(loaded != null, "Settings did not load: ${viewModel.state.value}")
 
@@ -41,12 +42,18 @@ class IosSettingsViewModelTest {
             }
             assertTrue(soundSaved != null, "Sound change was not observed")
             assertFalse(requireNotNull(soundSaved).writeFailure)
+            viewModel.onAction(IosSettingsAction.ReinforcementChanged(true))
+            val photoSaved = withTimeoutOrNull(TEST_TIMEOUT_MS) {
+                viewModel.state.first { it.reinforcement?.enabled == true && !it.saving }
+            }
+            assertTrue(photoSaved != null, "Photo setting change was not observed")
             firstJob.cancelAndJoin()
 
             val reopened = IosRepositories(directory, CoroutineScope(secondJob + Dispatchers.Default))
             val effects = reopened.effects.settings.first()
             assertFalse(effects.animation)
             assertFalse(effects.sound)
+            assertTrue(reopened.reinforcement.settings.first().enabled)
         } finally {
             firstJob.cancelAndJoin()
             secondJob.cancelAndJoin()
@@ -75,7 +82,8 @@ class IosSettingsViewModelTest {
             val repositories = IosRepositories(directory, scope)
             val source = IosTokensSource(repositories, scope)
             val navigator = IosSettingsNavigator()
-            val viewModel = IosSettingsViewModel(source, repositories.effects, navigator, scope)
+            val viewModel = IosSettingsViewModel(source, repositories.effects, repositories.reinforcement,
+                navigator, scope)
             val initial = withTimeoutOrNull(TEST_TIMEOUT_MS) { viewModel.state.first { it.editable } }
             assertTrue(initial != null, "Settings did not load")
             var destination: IosSettingsNavigator.Destination? = null

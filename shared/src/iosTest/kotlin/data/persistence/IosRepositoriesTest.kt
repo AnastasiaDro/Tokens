@@ -24,6 +24,31 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 class IosRepositoriesTest {
+    @Test fun reinforcementSettingsSurviveReopening() = runBlocking {
+        val directory = temporaryDirectory()
+        val firstJob = SupervisorJob()
+        val secondJob = SupervisorJob()
+        try {
+            val first = IosRepositories(directory, CoroutineScope(firstJob + Dispatchers.Default))
+            first.reinforcement.setPhotoName(PHOTO_NAME)
+            first.reinforcement.setEnabled(true)
+            val saved = first.reinforcement.settings.first()
+            assertTrue(saved.enabled)
+            assertTrue(saved.photoUri?.endsWith(PHOTO_NAME) == true)
+            first.reinforcement.setEnabled(false)
+            firstJob.cancelAndJoin()
+
+            val reopened = IosRepositories(directory, CoroutineScope(secondJob + Dispatchers.Default))
+            val restored = reopened.reinforcement.settings.first()
+            assertFalse(restored.enabled)
+            assertEquals(saved.photoUri, restored.photoUri)
+        } finally {
+            firstJob.cancelAndJoin()
+            secondJob.cancelAndJoin()
+            FileSystem.SYSTEM.deleteRecursively(directory, mustExist = false)
+        }
+    }
+
     @Test fun progressAndIndependentEffectsSurviveReopening() = runBlocking {
         val directory = temporaryDirectory()
         val firstJob = SupervisorJob()
@@ -125,5 +150,6 @@ class IosRepositoriesTest {
         const val COLOR = -65536
         const val SINGLE_TOKEN = 1
         const val CORRUPT_JSON = "{broken"
+        const val PHOTO_NAME = "selected-photo.jpg"
     }
 }

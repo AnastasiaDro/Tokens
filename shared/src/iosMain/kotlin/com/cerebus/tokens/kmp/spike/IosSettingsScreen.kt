@@ -160,6 +160,8 @@ private fun SettingsControls(
             { onAction(IosSettingsAction.AnimationChanged(it)) }, ANIMATION_SWITCH_TAG, switchPadding)
         SettingsSwitchRow("Звук при победе", state.effects?.sound, state.editable,
             { onAction(IosSettingsAction.SoundChanged(it)) }, SOUND_SWITCH_TAG, switchPadding)
+        SettingsSwitchRow("Фото поощрения", state.reinforcement?.enabled, state.editable,
+            { onAction(IosSettingsAction.ReinforcementChanged(it)) }, PHOTO_SWITCH_TAG, switchPadding)
     }
 }
 
@@ -251,6 +253,7 @@ private fun SettingsSwitchRow(
 
 internal const val ANIMATION_SWITCH_TAG = "ios-settings-animation"
 internal const val SOUND_SWITCH_TAG = "ios-settings-sound"
+internal const val PHOTO_SWITCH_TAG = "ios-settings-photo"
 internal const val SETTINGS_COUNT_TAG = "ios-settings-count"
 internal const val SETTINGS_COLOR_TAG = "ios-settings-color"
 private val SETTINGS_HORIZONTAL_PADDING = 12.dp

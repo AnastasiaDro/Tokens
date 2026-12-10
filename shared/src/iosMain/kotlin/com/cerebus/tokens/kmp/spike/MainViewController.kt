@@ -28,7 +28,8 @@ internal object IosApp {
     val repositories = IosRepositories(iosStorageDirectory(), scope)
     private val source = IosTokensSource(repositories, scope)
     private val settingsNavigator = IosSettingsNavigator()
-    private val settingsViewModel = IosSettingsViewModel(source, repositories.effects, settingsNavigator, scope)
+    private val settingsViewModel = IosSettingsViewModel(source, repositories.effects,
+        repositories.reinforcement, settingsNavigator, scope)
     private val sound = IosWinSoundPlayer()
     val controller = TokensController(
         repositories.tokens,

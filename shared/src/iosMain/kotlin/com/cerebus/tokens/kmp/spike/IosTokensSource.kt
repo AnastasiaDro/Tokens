@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import presentation.tokens_screen.ReinforcementUiState
 import presentation.tokens_screen.TokensObservation
 import presentation.tokens_screen.TokensSnapshot
 
@@ -25,8 +24,9 @@ internal class IosTokensSource(repositories: IosRepositories, private val scope:
         scope.launch {
             for (request in requests) {
                 try {
-                    combine(repositories.tokens.board, repositories.effects.settings) { board, effects ->
-                        TokensObservation(TokensSnapshot(board, effects, ReinforcementUiState(false, null)), loading = false)
+                    combine(repositories.tokens.board, repositories.effects.settings,
+                        repositories.reinforcement.settings) { board, effects, reinforcement ->
+                        TokensObservation(TokensSnapshot(board, effects, reinforcement), loading = false)
                     }.collect { mutableState.value = it }
                 } catch (cancelled: CancellationException) {
                     throw cancelled

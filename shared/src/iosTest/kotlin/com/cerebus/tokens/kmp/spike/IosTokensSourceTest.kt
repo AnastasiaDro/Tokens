@@ -44,6 +44,11 @@ class IosTokensSourceTest {
             }
             assertTrue(saved != null, "Controller did not publish the saved click")
             assertFalse(requireNotNull(saved).writeFailure)
+            repositories.reinforcement.setEnabled(true)
+            val photoEnabled = withTimeoutOrNull(TEST_TIMEOUT_MS) {
+                source.state.first { it.snapshot?.reinforcement?.enabled == true }
+            }
+            assertTrue(photoEnabled != null, "Source did not observe the photo setting")
             firstJob.cancelAndJoin()
 
             val reopened = IosRepositories(directory, CoroutineScope(secondJob + Dispatchers.Default))

@@ -36,6 +36,12 @@ internal class IosRepositories(
         }),
         scope = scope,
     ))
+    val reinforcement = IosReinforcementRepository(DataStoreFactory.create(
+        storage = CommittedWriteStorage(OkioStorage(fileSystem, OkioDocumentSerializer(reinforcementDocumentCodec())) {
+            directory / REINFORCEMENT_FILE_NAME
+        }),
+        scope = scope,
+    ), directory)
 }
 
 @OptIn(ExperimentalForeignApi::class)
@@ -52,4 +58,5 @@ internal fun iosStorageDirectory(): Path {
 
 internal const val TOKENS_FILE_NAME = "tokens.json"
 internal const val EFFECTS_FILE_NAME = "effects.json"
+internal const val REINFORCEMENT_FILE_NAME = "reinforcement.json"
 private const val STORAGE_DIRECTORY_NAME = "Tokens"

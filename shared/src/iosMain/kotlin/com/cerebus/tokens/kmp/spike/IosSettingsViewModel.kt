@@ -1,5 +1,6 @@
 package com.cerebus.tokens.kmp.spike
 
+import data.persistence.IosReinforcementRepository
 import domain.repository.EffectsSettings
 import domain.repository.WinEffectsRepository
 import kotlinx.coroutines.CancellationException
@@ -12,17 +13,20 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import presentation.state.StorageFailure
 import presentation.tokens_screen.TokensObservation
+import presentation.tokens_screen.ReinforcementUiState
 
 internal data class IosSettingsUiState(
     val count: Int? = null,
     val color: Int? = null,
     val effects: EffectsSettings? = null,
+    val reinforcement: ReinforcementUiState? = null,
     val loading: Boolean = true,
     val saving: Boolean = false,
     val readFailure: Boolean = false,
     val writeFailure: Boolean = false,
 ) {
-    val editable: Boolean get() = !loading && !saving && count != null && effects != null && !readFailure
+    val editable: Boolean get() = !loading && !saving && count != null && effects != null &&
+        reinforcement != null && !readFailure
     val error: StorageFailure?
         get() = when {
             readFailure -> StorageFailure.READ
@@ -39,6 +43,7 @@ internal sealed interface IosSettingsAction {
     data object OtherAppsClicked : IosSettingsAction
     data class AnimationChanged(val enabled: Boolean) : IosSettingsAction
     data class SoundChanged(val enabled: Boolean) : IosSettingsAction
+    data class ReinforcementChanged(val enabled: Boolean) : IosSettingsAction
     data object RetryClicked : IosSettingsAction
     data class Observed(val observation: TokensObservation) : IosSettingsAction
     data object WriteStarted : IosSettingsAction
@@ -51,6 +56,7 @@ internal object IosSettingsReducer {
         count = observation.snapshot?.board?.count ?: count,
         color = observation.snapshot?.board?.color ?: color,
         effects = observation.snapshot?.effects ?: effects,
+        reinforcement = observation.snapshot?.reinforcement ?: reinforcement,
         loading = observation.loading,
         readFailure = observation.readFailure,
     )
@@ -95,6 +101,7 @@ internal class IosSettingsNavigator {
 internal class IosSettingsViewModel(
     private val source: IosTokensSource,
     private val effects: WinEffectsRepository,
+    private val reinforcement: IosReinforcementRepository,
     val navigator: IosSettingsNavigator,
     private val scope: CoroutineScope,
 ) {
@@ -122,6 +129,9 @@ internal class IosSettingsViewModel(
             is IosSettingsAction.SoundChanged -> save(
                 { onAction(IosSettingsAction.SoundChanged(action.enabled)) },
             ) { effects.setSound(action.enabled) }
+            is IosSettingsAction.ReinforcementChanged -> save(
+                { onAction(IosSettingsAction.ReinforcementChanged(action.enabled)) },
+            ) { reinforcement.setEnabled(action.enabled) }
             IosSettingsAction.RetryClicked -> when (state.value.error) {
                 StorageFailure.READ -> source.retry()
                 StorageFailure.WRITE -> retryWrite?.invoke()
