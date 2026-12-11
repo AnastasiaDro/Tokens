@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Impostazioni</string>
+    <string name="back">Indietro</string>
+    <string name="board_menu">Menu del tabellone</string>
+    <string name="tokens_count">Numero di gettoni</string>
+    <string name="clear_tokens">Rimuovi tutte le spunte</string>
+    <string name="reinforcement_photo">Foto di rinforzo</string>
+    <string name="token_description">Gettone</string>
+    <string name="token_checked">Contrassegnato</string>
+    <string name="token_unchecked">Non contrassegnato</string>
+    <string name="tokens_read_retry">Impossibile caricare i gettoni. Riprova</string>
+    <string name="settings_read_retry">Impossibile caricare le impostazioni. Riprova</string>
+    <string name="save_retry">Impossibile salvare. Riprova</string>
+    <string name="tokens_loading">Caricamento dei gettoni</string>
+    <string name="settings_loading">Caricamento delle impostazioni</string>
+    <string name="change">Modifica</string>
+    <string name="select">Seleziona</string>
+    <string name="tokens_color">Colore dei gettoni</string>
+    <string name="win_animation">Animazione di vittoria</string>
+    <string name="win_sound">Suono di vittoria</string>
+    <string name="about_title">Informazioni sull’app</string>
+    <string name="youtube_channel">Il mio canale YouTube</string>
+    <string name="other_apps">Altre app</string>
+    <string name="about_description">Ciao a tutti!\nMi chiamo Anastasia Drogunova. Sono una neuropsicologa clinica e chinesiterapista ontogenetica. Lavoro con bambini con autismo da %1$s. Sognavo di creare applicazioni utili per il mio lavoro, così ho iniziato a studiare lo sviluppo mobile. Nel 2020 sono entrata nella Scuola 21, una scuola di programmazione gratuita, e ora lavoro come sviluppatrice Android. Continuo a insegnare online la sera e nei fine settimana. Spero che questa semplice app vi sia utile.</string>
+    <plurals name="experience_years">
+        <item quantity="one">%1$d anno</item>
+        <item quantity="other">%1$d anni</item>
+    </plurals>
+    <string name="cancel">Annulla</string>
+    <string name="close">Chiudi</string>
+    <string name="save_error">Impossibile salvare. Riprova.</string>
+    <string name="quick_selection">Selezione rapida</string>
+    <string name="count_range">Puoi selezionare da %1$d a %2$d</string>
+    <string name="color_title">Seleziona un colore</string>
+    <string name="colors_read_retry">Impossibile caricare i colori. Riprova</string>
+    <string name="colors_loading">Caricamento dei colori</string>
+    <string name="brightness">Luminosità</string>
+    <string name="recent_colors">Colori recenti</string>
+    <string name="no_recent_colors">Nessun colore recente</string>
+    <string name="photo_read_retry">Impossibile caricare la foto. Riprova</string>
+    <string name="photo_save_retry">Impossibile salvare la foto. Riprova</string>
+    <string name="from_gallery">Dalla galleria</string>
+    <string name="take_photo">Scatta una foto</string>
+    <string name="photo_unavailable">Foto non disponibile</string>
+</resources>

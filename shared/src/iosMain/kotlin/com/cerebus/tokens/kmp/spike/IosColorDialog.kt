@@ -51,6 +51,8 @@ import domain.models.TokenColorSettings
 import domain.repository.TokenBoardRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
+import tokens.shared.generated.resources.*
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -99,7 +101,7 @@ internal fun IosColorDialog(tokens: TokenBoardRepository, dismiss: () -> Unit) {
             ) {
                 Column(Modifier.padding(DIALOG_PADDING),
                     verticalArrangement = Arrangement.spacedBy(CONTROL_SPACING)) {
-                    Text("Выбор цвета", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(Res.string.color_title), style = MaterialTheme.typography.titleMedium)
                     if (draft != null && settings != null && !readFailed) {
                         if (twoColumns) {
                             Row(Modifier.weight(CONTENT_WEIGHT),
@@ -127,13 +129,15 @@ internal fun IosColorDialog(tokens: TokenBoardRepository, dismiss: () -> Unit) {
                         Box(Modifier.weight(CONTENT_WEIGHT), contentAlignment = Alignment.Center) {
                             if (readFailed) {
                                 TextButton(onClick = { readAttempt++ }) {
-                                    Text("Не удалось прочитать цвета. Повторить")
+                                    Text(stringResource(Res.string.colors_read_retry))
                                 }
-                            } else Text("Загрузка цветов")
+                            } else Text(stringResource(Res.string.colors_loading))
                         }
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        TextButton(onClick = dismiss, enabled = !saving) { Text("Отмена") }
+                        TextButton(onClick = dismiss, enabled = !saving) {
+                            Text(stringResource(Res.string.cancel))
+                        }
                         Button(onClick = {
                             val selectedColor = draft ?: return@Button
                             saving = true
@@ -150,7 +154,7 @@ internal fun IosColorDialog(tokens: TokenBoardRepository, dismiss: () -> Unit) {
                                     saving = false
                                 }
                             }
-                        }, enabled = editable) { Text("Выбрать") }
+                        }, enabled = editable) { Text(stringResource(Res.string.select)) }
                     }
                 }
             }
@@ -203,18 +207,18 @@ private fun ColorControls(
 ) {
     val hsv = remember(color) { colorToHsv(color) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(CONTROL_SPACING)) {
-        Text("Яркость", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(Res.string.brightness), style = MaterialTheme.typography.titleSmall)
         Slider(value = hsv.value, onValueChange = {
             onColorChange(Color.hsv(hsv.hue, hsv.saturation, it).toArgb())
         }, enabled = enabled, modifier = Modifier.testTag(IOS_COLOR_BRIGHTNESS_TAG))
-        Text("Недавние цвета", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(Res.string.recent_colors), style = MaterialTheme.typography.titleSmall)
         if (settings.recentColors.isEmpty()) {
-            Text("Пока нет", style = MaterialTheme.typography.bodyMedium,
+            Text(stringResource(Res.string.no_recent_colors), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else ColorSwatches(settings.recentColors, color, enabled, onColorChange)
-        Text("Быстрый выбор", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(Res.string.quick_selection), style = MaterialTheme.typography.titleSmall)
         ColorSwatches(QUICK_COLORS, color, enabled, onColorChange)
-        if (writeFailed) Text("Не удалось сохранить. Попробуйте ещё раз.",
+        if (writeFailed) Text(stringResource(Res.string.save_error),
             color = MaterialTheme.colorScheme.error)
     }
 }

@@ -53,11 +53,24 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import org.jetbrains.compose.resources.stringResource
 import presentation.state.StorageFailure
 import presentation.tokens_screen.SharedTokenBoard
 import presentation.tokens_screen.TokensCommand
 import presentation.tokens_screen.TokensController
 import presentation.tokens_screen.WinEffectsState
+import tokens.shared.generated.resources.Res
+import tokens.shared.generated.resources.board_menu
+import tokens.shared.generated.resources.clear_tokens
+import tokens.shared.generated.resources.reinforcement_photo
+import tokens.shared.generated.resources.save_retry
+import tokens.shared.generated.resources.settings_title
+import tokens.shared.generated.resources.token_checked
+import tokens.shared.generated.resources.token_description
+import tokens.shared.generated.resources.token_unchecked
+import tokens.shared.generated.resources.tokens_count
+import tokens.shared.generated.resources.tokens_loading
+import tokens.shared.generated.resources.tokens_read_retry
 
 @Composable
 internal fun IosTokensScreen(
@@ -68,6 +81,10 @@ internal fun IosTokensScreen(
     val board = state.board
     val ready = !state.loading && board != null && state.error != StorageFailure.READ
     val showPhoto = state.reinforcement?.enabled == true
+    val tokenDescription = stringResource(Res.string.token_description)
+    val checkedDescription = stringResource(Res.string.token_checked)
+    val uncheckedDescription = stringResource(Res.string.token_unchecked)
+    val photoDescription = stringResource(Res.string.reinforcement_photo)
     val effects = state.effects
     var lastCelebration by remember { mutableLongStateOf(WinEffectsState.NO_CELEBRATION_ID) }
     LaunchedEffect(effects.celebrationId, effects.isSoundPlaying) {
@@ -84,9 +101,9 @@ internal fun IosTokensScreen(
                 TextButton(onClick = { controller.onAction(TokensCommand.RetryClicked) },
                     enabled = state.error != null && !state.saving) {
                     Text(when (state.error) {
-                        StorageFailure.READ -> "Не удалось прочитать жетоны. Повторить"
-                        StorageFailure.WRITE -> "Не удалось сохранить. Повторить"
-                        null -> "Загрузка жетонов"
+                        StorageFailure.READ -> stringResource(Res.string.tokens_read_retry)
+                        StorageFailure.WRITE -> stringResource(Res.string.save_retry)
+                        null -> stringResource(Res.string.tokens_loading)
                     })
                 }
             }
@@ -118,9 +135,9 @@ internal fun IosTokensScreen(
                         preferredDiameter = TOKEN_DIAMETER,
                         preferredGap = TOKEN_GAP,
                         minimumTouchTarget = MINIMUM_TOUCH_TARGET,
-                        description = "Жетон",
-                        checkedDescription = "Отмечен",
-                        uncheckedDescription = "Не отмечен",
+                        description = tokenDescription,
+                        checkedDescription = checkedDescription,
+                        uncheckedDescription = uncheckedDescription,
                         modifier = with(density) { Modifier.size(plan.boardWidth.toDp(), plan.boardHeight.toDp()) },
                         plannedGeometry = plan.tokens,
                     )
@@ -129,7 +146,7 @@ internal fun IosTokensScreen(
                             modifier = Modifier.align(if (plan.photoBelow) Alignment.BottomCenter else Alignment.CenterEnd)
                                 .size(with(density) { plan.photoSize.toDp() })
                                 .testTag(IOS_REINFORCEMENT_TAG)
-                                .semantics { contentDescription = "Фото поощрения" },
+                                .semantics { contentDescription = photoDescription },
                             shape = RoundedCornerShape(PHOTO_CORNER_RADIUS),
                             color = MaterialTheme.colorScheme.surfaceVariant) {
                             IosPhotoPreview(state.reinforcement?.photoUri, Modifier.fillMaxSize())
@@ -154,6 +171,7 @@ private fun IosBoardMenu(
     onAction: (TokensCommand) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val menuDescription = stringResource(Res.string.board_menu)
     val density = LocalDensity.current
     val positionProvider = remember(density) {
         IosMenuPositionProvider(
@@ -168,7 +186,7 @@ private fun IosBoardMenu(
             color = MaterialTheme.colorScheme.background,
             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(MENU_TOUCH_TARGET).testTag(IOS_MENU_BUTTON_TAG)
-                .semantics { contentDescription = "Меню жетонов" },
+                .semantics { contentDescription = menuDescription },
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Text("⋮", fontSize = MENU_ICON_SIZE, lineHeight = MENU_ICON_SIZE)
@@ -190,21 +208,21 @@ private fun IosBoardMenu(
                         shadowElevation = MENU_POPUP_ELEVATION,
                     ) {
                         Column(Modifier.padding(vertical = MENU_VERTICAL_PADDING)) {
-                            IosMenuItem("Кол-во жетонов", enabled = boardEnabled) {
+                            IosMenuItem(stringResource(Res.string.tokens_count), enabled = boardEnabled) {
                                 expanded = false
                                 onAction(TokensCommand.SelectCountClicked)
                             }
-                            IosMenuItem("Очистить", enabled = boardEnabled) {
+                            IosMenuItem(stringResource(Res.string.clear_tokens), enabled = boardEnabled) {
                                 expanded = false
                                 onAction(TokensCommand.ClearClicked)
                             }
                             HorizontalDivider(Modifier.padding(horizontal = MENU_DIVIDER_PADDING),
                                 thickness = MENU_DIVIDER_THICKNESS, color = SharedTokensColors.Divider)
-                            IosMenuItem("Настройки") {
+                            IosMenuItem(stringResource(Res.string.settings_title)) {
                                 expanded = false
                                 onAction(TokensCommand.SettingsClicked)
                             }
-                            if (showPhoto) IosMenuItem("Фото поощрения") {
+                            if (showPhoto) IosMenuItem(stringResource(Res.string.reinforcement_photo)) {
                                 expanded = false
                                 onAction(TokensCommand.PhotoClicked)
                             }

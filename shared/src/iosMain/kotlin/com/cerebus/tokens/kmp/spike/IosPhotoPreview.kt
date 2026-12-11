@@ -18,10 +18,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okio.FileSystem
 import okio.Path.Companion.toPath
+import org.jetbrains.compose.resources.stringResource
+import tokens.shared.generated.resources.Res
+import tokens.shared.generated.resources.photo_unavailable
+import tokens.shared.generated.resources.reinforcement_photo
 import org.jetbrains.skia.Image as SkiaImage
 
 @Composable
 internal fun IosPhotoPreview(path: String?, modifier: Modifier = Modifier) {
+    val photoDescription = stringResource(Res.string.reinforcement_photo)
     key(path) {
         val state by produceState<PhotoPreviewState>(
             if (path == null) PhotoPreviewState.Empty else PhotoPreviewState.Loading,
@@ -31,9 +36,9 @@ internal fun IosPhotoPreview(path: String?, modifier: Modifier = Modifier) {
         }
         Box(modifier, contentAlignment = Alignment.Center) {
             when (val photo = state) {
-                is PhotoPreviewState.Ready -> Image(photo.bitmap, "Фото поощрения",
+                is PhotoPreviewState.Ready -> Image(photo.bitmap, photoDescription,
                     Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                PhotoPreviewState.Unavailable -> Text("Фото недоступно",
+                PhotoPreviewState.Unavailable -> Text(stringResource(Res.string.photo_unavailable),
                     style = MaterialTheme.typography.labelLarge)
                 PhotoPreviewState.Empty, PhotoPreviewState.Loading -> Text("＋",
                     style = MaterialTheme.typography.labelLarge)

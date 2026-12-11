@@ -59,6 +59,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
+import tokens.shared.generated.resources.*
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -87,7 +89,7 @@ internal fun IosCountDialog(
                 modifier = Modifier.padding(DIALOG_CONTENT_PADDING),
                 verticalArrangement = Arrangement.spacedBy(DIALOG_ITEM_SPACING),
             ) {
-                Text("Кол-во жетонов", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(Res.string.tokens_count), style = MaterialTheme.typography.titleMedium)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(DIALOG_ROW_SPACING),
@@ -97,12 +99,12 @@ internal fun IosCountDialog(
                     QuickCountSelection(draft, !saving, { draft = it }, Modifier.weight(CONTENT_WEIGHT))
                 }
                 if (failed) {
-                    Text("Не удалось сохранить. Попробуйте ещё раз.",
+                    Text(stringResource(Res.string.save_error),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodyMedium)
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    DialogAction("Отмена", !saving, dismiss)
+                    DialogAction(stringResource(Res.string.cancel), !saving, dismiss)
                     DialogAction("OK", !saving) {
                         saving = true
                         failed = false
@@ -241,14 +243,14 @@ private fun QuickCountSelection(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier, verticalArrangement = Arrangement.Center) {
-        Text("Быстрый выбор", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(Res.string.quick_selection), style = MaterialTheme.typography.titleSmall)
         Row(Modifier.fillMaxWidth().padding(top = QUICK_SELECTION_TOP_PADDING),
             horizontalArrangement = Arrangement.SpaceBetween) {
             TOKEN_COUNT_PRESETS.forEach { count ->
                 CountPreset(count, selectedCount == count, enabled) { onCountChange(count) }
             }
         }
-        Text("Можно выбрать от $MIN_TOKEN_COUNT до $MAX_TOKEN_COUNT",
+        Text(stringResource(Res.string.count_range, MIN_TOKEN_COUNT, MAX_TOKEN_COUNT),
             modifier = Modifier.padding(top = QUICK_SELECTION_CAPTION_PADDING),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall)

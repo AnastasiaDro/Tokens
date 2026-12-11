@@ -44,11 +44,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 import platform.Foundation.NSDate
 import platform.Foundation.NSDateFormatter
 import presentation.state.StorageFailure
-import tokens.shared.generated.resources.Res
-import tokens.shared.generated.resources.author
+import tokens.shared.generated.resources.*
 
 @Composable
 internal fun IosSettingsRoute(
@@ -73,6 +74,7 @@ internal fun IosSettingsRoute(
 
 @Composable
 private fun IosSettingsScreen(state: IosSettingsUiState, onAction: (IosSettingsAction) -> Unit) {
+    val backDescription = stringResource(Res.string.back)
     BoxWithConstraints(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
             .windowInsetsPadding(WindowInsets.safeDrawing)
@@ -101,7 +103,7 @@ private fun IosSettingsScreen(state: IosSettingsUiState, onAction: (IosSettingsA
         IconButton(onClick = { onAction(IosSettingsAction.BackClicked) }, enabled = !state.saving,
             modifier = Modifier.align(Alignment.TopStart)
                 .offset(x = if (wideLayout) -BACK_BUTTON_GUTTER else NO_TITLE_PADDING)
-                .size(BACK_BUTTON_SIZE).semantics { contentDescription = "Назад" }) {
+                .size(BACK_BUTTON_SIZE).semantics { contentDescription = backDescription }) {
             Text("‹", color = MaterialTheme.colorScheme.primary,
                 fontSize = BACK_ICON_SIZE, lineHeight = BACK_ICON_SIZE)
         }
@@ -117,33 +119,34 @@ private fun SettingsControls(
     titleStartPadding: Dp,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(verticalSpacing)) {
-        SectionTitle("Настройки", Modifier.fillMaxWidth().padding(start = titleStartPadding), verticalSpacing)
+        SectionTitle(stringResource(Res.string.settings_title),
+            Modifier.fillMaxWidth().padding(start = titleStartPadding), verticalSpacing)
         if (state.loading || state.error != null) {
             TextButton(onClick = { onAction(IosSettingsAction.RetryClicked) },
                 enabled = state.error != null && !state.saving) {
                 Text(when (state.error) {
-                    StorageFailure.READ -> "Не удалось прочитать настройки. Повторить"
-                    StorageFailure.WRITE -> "Не удалось сохранить. Повторить"
-                    null -> "Загрузка настроек"
+                    StorageFailure.READ -> stringResource(Res.string.settings_read_retry)
+                    StorageFailure.WRITE -> stringResource(Res.string.save_retry)
+                    null -> stringResource(Res.string.settings_loading)
                 })
             }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(CONTROL_HORIZONTAL_SPACING)) {
-            Text("Кол-во жетонов", modifier = Modifier.weight(SETTINGS_LABEL_WEIGHT),
+            Text(stringResource(Res.string.tokens_count), modifier = Modifier.weight(SETTINGS_LABEL_WEIGHT),
                 style = MaterialTheme.typography.bodyLarge)
             Text(state.count?.toString().orEmpty(), modifier = Modifier.testTag(SETTINGS_COUNT_TAG),
                 style = MaterialTheme.typography.bodyLarge)
             TextButton(onClick = { onAction(IosSettingsAction.SelectCountClicked) },
                 enabled = state.editable) {
-                Text("Изменить", style = MaterialTheme.typography.bodyLarge.copy(
+                Text(stringResource(Res.string.change), style = MaterialTheme.typography.bodyLarge.copy(
                     textDecoration = TextDecoration.Underline))
             }
         }
         HorizontalDivider(color = SharedTokensColors.Divider)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(CONTROL_HORIZONTAL_SPACING)) {
-            Text("Цвет жетонов", modifier = Modifier.weight(SETTINGS_LABEL_WEIGHT),
+            Text(stringResource(Res.string.tokens_color), modifier = Modifier.weight(SETTINGS_LABEL_WEIGHT),
                 style = MaterialTheme.typography.bodyLarge)
             state.color?.let {
                 Surface(Modifier.size(COLOR_PREVIEW_SIZE).testTag(SETTINGS_COLOR_TAG),
@@ -151,16 +154,16 @@ private fun SettingsControls(
             }
             TextButton(onClick = { onAction(IosSettingsAction.SelectColorClicked) },
                 enabled = state.editable) {
-                Text("Выбрать", style = MaterialTheme.typography.bodyLarge.copy(
+                Text(stringResource(Res.string.select), style = MaterialTheme.typography.bodyLarge.copy(
                     textDecoration = TextDecoration.Underline))
             }
         }
         HorizontalDivider(color = SharedTokensColors.Divider)
-        SettingsSwitchRow("Анимация при победе", state.effects?.animation, state.editable,
+        SettingsSwitchRow(stringResource(Res.string.win_animation), state.effects?.animation, state.editable,
             { onAction(IosSettingsAction.AnimationChanged(it)) }, ANIMATION_SWITCH_TAG, switchPadding)
-        SettingsSwitchRow("Звук при победе", state.effects?.sound, state.editable,
+        SettingsSwitchRow(stringResource(Res.string.win_sound), state.effects?.sound, state.editable,
             { onAction(IosSettingsAction.SoundChanged(it)) }, SOUND_SWITCH_TAG, switchPadding)
-        SettingsSwitchRow("Фото поощрения", state.reinforcement?.enabled, state.editable,
+        SettingsSwitchRow(stringResource(Res.string.reinforcement_photo), state.reinforcement?.enabled, state.editable,
             { onAction(IosSettingsAction.ReinforcementChanged(it)) }, PHOTO_SWITCH_TAG, switchPadding)
     }
 }
@@ -177,7 +180,7 @@ private fun SectionTitle(text: String, modifier: Modifier = Modifier, verticalSp
 @Composable
 private fun AboutApp(onAction: (IosSettingsAction) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(SETTINGS_SPACING)) {
-        SectionTitle("О приложении")
+        SectionTitle(stringResource(Res.string.about_title))
         Row(verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(SETTINGS_SPACING)) {
             Image(painterResource(Res.drawable.author), contentDescription = null,
@@ -185,11 +188,11 @@ private fun AboutApp(onAction: (IosSettingsAction) -> Unit) {
                 modifier = Modifier.size(AUTHOR_PHOTO_SIZE).clip(CircleShape))
             Column {
                 TextButton(onClick = { onAction(IosSettingsAction.YoutubeClicked) }) {
-                    Text("Мой YouTube канал", style = MaterialTheme.typography.bodyLarge.copy(
+                    Text(stringResource(Res.string.youtube_channel), style = MaterialTheme.typography.bodyLarge.copy(
                         textDecoration = TextDecoration.Underline))
                 }
                 TextButton(onClick = { onAction(IosSettingsAction.OtherAppsClicked) }) {
-                    Text("Другие приложения", style = MaterialTheme.typography.bodyLarge.copy(
+                    Text(stringResource(Res.string.other_apps), style = MaterialTheme.typography.bodyLarge.copy(
                         textDecoration = TextDecoration.Underline))
                 }
             }
@@ -198,24 +201,13 @@ private fun AboutApp(onAction: (IosSettingsAction) -> Unit) {
     }
 }
 
+@Composable
 private fun aboutText(): String {
     val year = NSDateFormatter().apply { dateFormat = YEAR_FORMAT }.stringFromDate(NSDate()).toIntOrNull()
         ?: CURRENT_YEAR_FALLBACK
     val experience = (year - CAREER_START_YEAR).coerceAtLeast(NO_EXPERIENCE_YEARS)
-    val years = experienceYearsLabel(experience)
-    return """Всем привет!
-Меня зовут Дрогунова Анастасия. Я - клинический нейро- и патопсихолог и онтогенетический кинезотерапевт. Работаю с детьми с аутизмом уже $years. У меня была мечта - создавать полезные приложения для моей работы. Поэтому я стала изучать мобильную разработку. В 2020-м году я поступила в Школу 21 (бесплатная школа программирования от Сбербанка), и теперь работаю Android-разработчиком. В выходные и по вечерам - продолжаю вести онлайн-занятия. Надеюсь, это простое приложение вам пригодится."""
-}
-
-private fun experienceYearsLabel(years: Int): String {
-    val lastDigit = years % TEN
-    val lastTwoDigits = years % HUNDRED
-    val ending = when {
-        lastDigit == ONE && lastTwoDigits != ELEVEN -> "год"
-        lastDigit in TWO..FOUR && lastTwoDigits !in TWELVE..FOURTEEN -> "года"
-        else -> "лет"
-    }
-    return "$years $ending"
+    val years = pluralStringResource(Res.plurals.experience_years, experience, experience)
+    return stringResource(Res.string.about_description, years)
 }
 
 @Composable
@@ -278,13 +270,5 @@ private const val YEAR_FORMAT = "yyyy"
 private const val CAREER_START_YEAR = 2013
 private const val CURRENT_YEAR_FALLBACK = 2026
 private const val NO_EXPERIENCE_YEARS = 0
-private const val ONE = 1
-private const val TWO = 2
-private const val FOUR = 4
-private const val TEN = 10
-private const val ELEVEN = 11
-private const val TWELVE = 12
-private const val FOURTEEN = 14
-private const val HUNDRED = 100
 private const val YOUTUBE_URL = "https://www.youtube.com/channel/UCy-bYj7AH7QcmMxWWFklfkg"
 private const val OTHER_APPS_URL = "https://hablotech.ru"

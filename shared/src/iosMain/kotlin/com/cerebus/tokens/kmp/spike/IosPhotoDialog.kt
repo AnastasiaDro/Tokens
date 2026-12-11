@@ -30,6 +30,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import org.jetbrains.compose.resources.stringResource
+import tokens.shared.generated.resources.*
 
 @Composable
 internal fun IosPhotoRoute(
@@ -71,9 +73,10 @@ private fun IosPhotoDialog(state: IosPhotoUiState, onAction: (IosPhotoAction) ->
                 Column(Modifier.padding(DIALOG_PADDING)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically) {
-                        Text("Фото поощрения", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(Res.string.reinforcement_photo),
+                            style = MaterialTheme.typography.titleMedium)
                         TextButton(onClick = { onAction(IosPhotoAction.CloseClicked) }, enabled = !state.saving) {
-                            Text("Закрыть")
+                            Text(stringResource(Res.string.close))
                         }
                     }
                     if (compactLayout) {
@@ -113,18 +116,18 @@ private fun PhotoActions(state: IosPhotoUiState, onAction: (IosPhotoAction) -> U
         verticalArrangement = Arrangement.spacedBy(DIALOG_ITEM_SPACING)) {
         if (state.readFailure || state.writeFailure) {
             TextButton(onClick = { onAction(IosPhotoAction.RetryClicked) }, enabled = !state.saving) {
-                Text(if (state.readFailure) "Не удалось прочитать фото. Повторить"
-                    else "Не удалось сохранить фото. Повторить")
+                Text(stringResource(if (state.readFailure) Res.string.photo_read_retry
+                    else Res.string.photo_save_retry))
             }
         }
         Button(onClick = { onAction(IosPhotoAction.GalleryClicked) },
             enabled = state.canSelect, modifier = widthModifier) {
-            Text("Из галереи")
+            Text(stringResource(Res.string.from_gallery))
         }
         Button(onClick = { onAction(IosPhotoAction.CameraClicked) },
             enabled = state.canSelect && state.cameraAvailable,
             modifier = widthModifier) {
-            Text("Сделать фото")
+            Text(stringResource(Res.string.take_photo))
         }
     }
 }

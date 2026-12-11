@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Settings</string>
+    <string name="back">Back</string>
+    <string name="board_menu">Board menu</string>
+    <string name="tokens_count">Number of tokens</string>
+    <string name="clear_tokens">Clear</string>
+    <string name="reinforcement_photo">Reinforcement photo</string>
+    <string name="token_description">Token</string>
+    <string name="token_checked">Marked</string>
+    <string name="token_unchecked">Unmarked</string>
+    <string name="tokens_read_retry">Could not load tokens. Retry</string>
+    <string name="settings_read_retry">Could not load settings. Retry</string>
+    <string name="save_retry">Could not save. Retry</string>
+    <string name="tokens_loading">Loading tokens</string>
+    <string name="settings_loading">Loading settings</string>
+    <string name="change">Change</string>
+    <string name="select">Select</string>
+    <string name="tokens_color">Token color</string>
+    <string name="win_animation">Win animation</string>
+    <string name="win_sound">Win sound</string>
+    <string name="about_title">About app</string>
+    <string name="youtube_channel">My YouTube channel</string>
+    <string name="other_apps">Other apps</string>
+    <string name="about_description">Hello everyone!\nMy name is Anastasia Drogunova. I am a clinical neuropsychologist and ontogenetic kinesitherapist. I have worked with children with autism for %1$s. I dreamed of making useful apps for my work, so I started learning mobile development. In 2020 I joined School 21, a free programming school, and now I work as an Android developer. I continue to teach online on evenings and weekends. I hope this simple app is useful to you.</string>
+    <plurals name="experience_years">
+        <item quantity="one">%1$d year</item>
+        <item quantity="other">%1$d years</item>
+    </plurals>
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="save_error">Could not save. Try again.</string>
+    <string name="quick_selection">Quick selection</string>
+    <string name="count_range">You can select from %1$d to %2$d</string>
+    <string name="color_title">Select a color</string>
+    <string name="colors_read_retry">Could not load colors. Retry</string>
+    <string name="colors_loading">Loading colors</string>
+    <string name="brightness">Brightness</string>
+    <string name="recent_colors">Recent colors</string>
+    <string name="no_recent_colors">No colors yet</string>
+    <string name="photo_read_retry">Could not load photo. Retry</string>
+    <string name="photo_save_retry">Could not save photo. Retry</string>
+    <string name="from_gallery">From gallery</string>
+    <string name="take_photo">Take photo</string>
+    <string name="photo_unavailable">Photo unavailable</string>
+</resources>
