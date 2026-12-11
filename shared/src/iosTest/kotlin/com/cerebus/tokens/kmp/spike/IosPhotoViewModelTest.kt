@@ -9,6 +9,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import okio.FileSystem
+import okio.ForwardingFileSystem
+import okio.IOException
+import okio.Path
 import okio.Path.Companion.toPath
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSUUID
@@ -70,8 +73,71 @@ class IosPhotoViewModelTest {
         }
     }
 
+    @Test fun failedSettingWriteRemovesOnlyNewPhotoAndRetrySavesIt() = runBlocking {
+        val directory = (NSTemporaryDirectory() + "tokens-photo-failure-test-" + NSUUID().UUIDString).toPath()
+        val job = SupervisorJob()
+        val storeFileSystem = FailingWritesFileSystem()
+        try {
+            val scope = CoroutineScope(job + Dispatchers.Default)
+            val repositories = IosRepositories(directory, scope, storeFileSystem)
+            val source = IosTokensSource(repositories, scope)
+            val navigator = IosPhotoNavigator()
+            val viewModel = IosPhotoViewModel(source, repositories.reinforcement, navigator, scope,
+                cameraAvailable = false)
+            assertTrue(withTimeoutOrNull(TEST_TIMEOUT_MS) { viewModel.state.first { it.canSelect } } != null)
+            var destination: IosPhotoNavigator.Destination? = null
+            val binding = navigator.bind { destination = it }
+
+            viewModel.onAction(IosPhotoAction.ImageSelected(PHOTO_BYTES))
+            val original = withTimeoutOrNull(TEST_TIMEOUT_MS) {
+                viewModel.state.first { it.photoPath != null && !it.saving }
+            }
+            assertTrue(original != null)
+            val originalPath = requireNotNull(original.photoPath).toPath()
+            val photoDirectory = repositories.reinforcement.photoDirectory()
+            destination = null
+
+            storeFileSystem.failWrites = true
+            viewModel.onAction(IosPhotoAction.ImageSelected(REPLACEMENT_BYTES))
+            val failed = withTimeoutOrNull(TEST_TIMEOUT_MS) {
+                viewModel.state.first { it.writeFailure && !it.saving }
+            }
+            assertTrue(failed != null)
+            assertEquals(originalPath.toString(), failed.photoPath)
+            assertEquals(originalPath.toString(), repositories.reinforcement.settings.first().photoUri)
+            assertContentEquals(PHOTO_BYTES, FileSystem.SYSTEM.read(originalPath) { readByteArray() })
+            assertEquals(listOf(originalPath), FileSystem.SYSTEM.list(photoDirectory))
+            assertEquals(null, destination)
+
+            storeFileSystem.failWrites = false
+            viewModel.onAction(IosPhotoAction.RetryClicked)
+            val retried = withTimeoutOrNull(TEST_TIMEOUT_MS) {
+                viewModel.state.first { it.photoPath != null && it.photoPath != original.photoPath && !it.saving }
+            }
+            assertTrue(retried != null)
+            val newPath = requireNotNull(retried.photoPath).toPath()
+            assertContentEquals(REPLACEMENT_BYTES, FileSystem.SYSTEM.read(newPath) { readByteArray() })
+            assertContentEquals(PHOTO_BYTES, FileSystem.SYSTEM.read(originalPath) { readByteArray() })
+            assertEquals(newPath.toString(), repositories.reinforcement.settings.first().photoUri)
+            assertEquals(IosPhotoNavigator.Destination.Close, destination)
+            binding.close()
+        } finally {
+            job.cancelAndJoin()
+            FileSystem.SYSTEM.deleteRecursively(directory, mustExist = false)
+        }
+    }
+
+    private class FailingWritesFileSystem : ForwardingFileSystem(FileSystem.SYSTEM) {
+        var failWrites = false
+        override fun atomicMove(source: Path, target: Path) {
+            if (failWrites) throw IOException("Expected photo-setting write failure")
+            super.atomicMove(source, target)
+        }
+    }
+
     private companion object {
         const val TEST_TIMEOUT_MS = 5_000L
         val PHOTO_BYTES = byteArrayOf(1, 2, 3)
+        val REPLACEMENT_BYTES = byteArrayOf(4, 5, 6)
     }
 }

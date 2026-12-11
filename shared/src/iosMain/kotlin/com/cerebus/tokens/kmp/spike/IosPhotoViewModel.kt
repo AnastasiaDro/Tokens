@@ -3,11 +3,15 @@ package com.cerebus.tokens.kmp.spike
 import data.persistence.IosReinforcementRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import okio.FileSystem
+import okio.Path
 import platform.Foundation.NSUUID
 import presentation.tokens_screen.TokensObservation
 
@@ -112,20 +116,43 @@ internal class IosPhotoViewModel(
         retryImage = bytes
         onAction(IosPhotoAction.WriteStarted)
         scope.launch {
+            var pendingPath: Path? = null
             try {
                 val directory = reinforcement.photoDirectory()
                 fileSystem.createDirectories(directory)
                 val name = NSUUID().UUIDString + PHOTO_EXTENSION
-                fileSystem.write(directory / name) { write(bytes) }
+                val path = directory / name
+                pendingPath = path
+                fileSystem.write(path) { write(bytes) }
                 reinforcement.setPhotoName(name)
-                retryImage = null
-                onAction(IosPhotoAction.WriteSucceeded)
-                navigator.close()
             } catch (cancelled: CancellationException) {
+                withContext(NonCancellable) { discardUncommitted(pendingPath) }
                 throw cancelled
             } catch (_: Exception) {
+                discardUncommitted(pendingPath)
                 onAction(IosPhotoAction.WriteFailed)
+                return@launch
             }
+            retryImage = null
+            onAction(IosPhotoAction.WriteSucceeded)
+            navigator.close()
+        }
+    }
+
+    private suspend fun discardUncommitted(path: Path?) {
+        if (path == null) return
+        val savedPath = try {
+            reinforcement.settings.first().photoUri
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            return
+        }
+        if (savedPath == path.toString()) return
+        try {
+            fileSystem.delete(path, mustExist = false)
+        } catch (_: Exception) {
+            // Keep the save error visible even if best-effort cleanup fails.
         }
     }
 
