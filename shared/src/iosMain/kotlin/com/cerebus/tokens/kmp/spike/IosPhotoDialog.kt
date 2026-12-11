@@ -1,7 +1,6 @@
 package com.cerebus.tokens.kmp.spike
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,6 +26,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -61,6 +61,7 @@ private fun IosPhotoDialog(state: IosPhotoUiState, onAction: (IosPhotoAction) ->
     Dialog(onDismissRequest = { onAction(IosPhotoAction.CloseClicked) },
         properties = DialogProperties(usePlatformDefaultWidth = false)) {
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            val compactLayout = maxHeight < COMPACT_HEIGHT_THRESHOLD
             Surface(Modifier.fillMaxWidth(DIALOG_WIDTH_FRACTION).widthIn(max = DIALOG_MAX_WIDTH)
                 .heightIn(max = maxHeight * DIALOG_HEIGHT_FRACTION)
                 .testTag(IOS_PHOTO_DIALOG_TAG),
@@ -74,31 +75,54 @@ private fun IosPhotoDialog(state: IosPhotoUiState, onAction: (IosPhotoAction) ->
                             Text("Закрыть")
                         }
                     }
-                    Column(Modifier.verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(DIALOG_ITEM_SPACING),
-                        horizontalAlignment = Alignment.CenterHorizontally) {
-                        Surface(shape = RoundedCornerShape(PREVIEW_CORNER_RADIUS),
-                            color = MaterialTheme.colorScheme.surfaceVariant) {
-                            IosPhotoPreview(state.photoPath, Modifier.size(PREVIEW_SIZE))
+                    if (compactLayout) {
+                        Row(Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(DIALOG_ITEM_SPACING),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            PhotoPreview(state.photoPath, COMPACT_PREVIEW_SIZE)
+                            PhotoActions(state, onAction, Modifier.weight(ACTIONS_WEIGHT))
                         }
-                        if (state.readFailure || state.writeFailure) {
-                            TextButton(onClick = { onAction(IosPhotoAction.RetryClicked) }, enabled = !state.saving) {
-                                Text(if (state.readFailure) "Не удалось прочитать фото. Повторить"
-                                    else "Не удалось сохранить фото. Повторить")
-                            }
-                        }
-                        Button(onClick = { onAction(IosPhotoAction.GalleryClicked) },
-                            enabled = state.canSelect, modifier = Modifier.fillMaxWidth()) {
-                            Text("Из галереи")
-                        }
-                        Button(onClick = { onAction(IosPhotoAction.CameraClicked) },
-                            enabled = state.canSelect && state.cameraAvailable,
-                            modifier = Modifier.fillMaxWidth()) {
-                            Text("Сделать фото")
+                    } else {
+                        Column(Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(DIALOG_ITEM_SPACING)) {
+                            PhotoPreview(state.photoPath, PREVIEW_SIZE)
+                            PhotoActions(state, onAction, Modifier.fillMaxWidth())
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun PhotoPreview(photoPath: String?, size: Dp) {
+    Surface(shape = RoundedCornerShape(PREVIEW_CORNER_RADIUS),
+        color = MaterialTheme.colorScheme.surfaceVariant) {
+        IosPhotoPreview(photoPath, Modifier.size(size))
+    }
+}
+
+@Composable
+private fun PhotoActions(state: IosPhotoUiState, onAction: (IosPhotoAction) -> Unit,
+    modifier: Modifier) {
+    Column(modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(DIALOG_ITEM_SPACING)) {
+        if (state.readFailure || state.writeFailure) {
+            TextButton(onClick = { onAction(IosPhotoAction.RetryClicked) }, enabled = !state.saving) {
+                Text(if (state.readFailure) "Не удалось прочитать фото. Повторить"
+                    else "Не удалось сохранить фото. Повторить")
+            }
+        }
+        Button(onClick = { onAction(IosPhotoAction.GalleryClicked) },
+            enabled = state.canSelect, modifier = Modifier.fillMaxWidth()) {
+            Text("Из галереи")
+        }
+        Button(onClick = { onAction(IosPhotoAction.CameraClicked) },
+            enabled = state.canSelect && state.cameraAvailable,
+            modifier = Modifier.fillMaxWidth()) {
+            Text("Сделать фото")
         }
     }
 }
@@ -108,7 +132,10 @@ private val DIALOG_MAX_WIDTH = 360.dp
 private val DIALOG_PADDING = 16.dp
 private val DIALOG_ITEM_SPACING = 12.dp
 private val PREVIEW_SIZE = 120.dp
+private val COMPACT_PREVIEW_SIZE = 96.dp
+private val COMPACT_HEIGHT_THRESHOLD = 400.dp
 private val DIALOG_CORNER_RADIUS = 16.dp
 private val PREVIEW_CORNER_RADIUS = 12.dp
 private const val DIALOG_WIDTH_FRACTION = 0.8f
 private const val DIALOG_HEIGHT_FRACTION = 0.9f
+private const val ACTIONS_WEIGHT = 1f
