@@ -1,0 +1,58 @@
+package com.cerebus.tokens.kmp.spike
+
+import data.persistence.IosRepositories
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
+import okio.FileSystem
+import okio.Path.Companion.toPath
+import platform.Foundation.NSTemporaryDirectory
+import platform.Foundation.NSUUID
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class IosPhotoViewModelTest {
+    @Test fun selectedPhotoIsSavedAndObserved() = runBlocking {
+        val directory = (NSTemporaryDirectory() + "tokens-photo-test-" + NSUUID().UUIDString).toPath()
+        val job = SupervisorJob()
+        try {
+            val scope = CoroutineScope(job + Dispatchers.Default)
+            val repositories = IosRepositories(directory, scope)
+            val source = IosTokensSource(repositories, scope)
+            val navigator = IosPhotoNavigator()
+            val viewModel = IosPhotoViewModel(source, repositories.reinforcement, navigator, scope)
+            val ready = withTimeoutOrNull(TEST_TIMEOUT_MS) { viewModel.state.first { it.canSelect } }
+            assertTrue(ready != null)
+
+            var destination: IosPhotoNavigator.Destination? = null
+            val binding = navigator.bind { destination = it }
+            viewModel.onAction(IosPhotoAction.GalleryClicked)
+            assertEquals(IosPhotoNavigator.Destination.Gallery, destination)
+
+            viewModel.onAction(IosPhotoAction.ImageSelected(PHOTO_BYTES))
+            val saved = withTimeoutOrNull(TEST_TIMEOUT_MS) {
+                viewModel.state.first { it.photoPath != null && !it.saving }
+            }
+            assertTrue(saved != null, "Photo was not saved: ${viewModel.state.value}")
+            assertEquals(IosPhotoNavigator.Destination.Close, destination)
+            val path = requireNotNull(saved.photoPath).toPath()
+            assertContentEquals(PHOTO_BYTES, FileSystem.SYSTEM.read(path) { readByteArray() })
+            assertEquals(path.toString(), repositories.reinforcement.settings.first().photoUri)
+            binding.close()
+        } finally {
+            job.cancelAndJoin()
+            FileSystem.SYSTEM.deleteRecursively(directory, mustExist = false)
+        }
+    }
+
+    private companion object {
+        const val TEST_TIMEOUT_MS = 5_000L
+        val PHOTO_BYTES = byteArrayOf(1, 2, 3)
+    }
+}

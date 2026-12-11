@@ -25,12 +25,16 @@ internal object IosApp {
     val screen = mutableStateOf(IosScreen.BOARD)
     val countDialog = mutableStateOf<Int?>(null)
     val colorDialog = mutableStateOf(false)
+    val photoDialog = mutableStateOf(false)
     val repositories = IosRepositories(iosStorageDirectory(), scope)
     private val source = IosTokensSource(repositories, scope)
     private val settingsNavigator = IosSettingsNavigator()
     private val settingsViewModel = IosSettingsViewModel(source, repositories.effects,
         repositories.reinforcement, settingsNavigator, scope)
     private val sound = IosWinSoundPlayer()
+    private val photoPicker = IosPhotoPicker()
+    private val photoViewModel = IosPhotoViewModel(source, repositories.reinforcement,
+        IosPhotoNavigator(), scope)
     val controller = TokensController(
         repositories.tokens,
         source.state,
@@ -41,7 +45,7 @@ internal object IosApp {
             when (destination) {
                 is TokensDestination.SelectCount -> countDialog.value = destination.count
                 TokensDestination.Settings -> screen.value = IosScreen.SETTINGS
-                TokensDestination.Photo -> Unit
+                TokensDestination.Photo -> photoDialog.value = true
             }
         },
         scope,
@@ -84,6 +88,9 @@ internal object IosApp {
             }
             if (colorDialog.value) {
                 IosColorDialog(repositories.tokens) { colorDialog.value = false }
+            }
+            if (photoDialog.value) {
+                IosPhotoRoute(photoViewModel, photoPicker) { photoDialog.value = false }
             }
         }
     }

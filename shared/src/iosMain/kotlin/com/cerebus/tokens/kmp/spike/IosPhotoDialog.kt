@@ -1,0 +1,94 @@
+package com.cerebus.tokens.kmp.spike
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+
+@Composable
+internal fun IosPhotoRoute(
+    viewModel: IosPhotoViewModel,
+    picker: IosPhotoPicker,
+    onClose: () -> Unit,
+) {
+    val state by viewModel.state.collectAsState()
+    val currentOnClose by rememberUpdatedState(onClose)
+    DisposableEffect(viewModel.navigator, picker) {
+        val binding = viewModel.navigator.bind { destination ->
+            when (destination) {
+                IosPhotoNavigator.Destination.Gallery -> picker.open { bytes ->
+                    viewModel.onAction(IosPhotoAction.ImageSelected(bytes))
+                }
+                IosPhotoNavigator.Destination.Close -> currentOnClose()
+            }
+        }
+        onDispose { binding.close() }
+    }
+    IosPhotoDialog(state, viewModel::onAction)
+}
+
+@Composable
+private fun IosPhotoDialog(state: IosPhotoUiState, onAction: (IosPhotoAction) -> Unit) {
+    Dialog(onDismissRequest = { onAction(IosPhotoAction.CloseClicked) },
+        properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.fillMaxWidth(DIALOG_WIDTH_FRACTION).widthIn(max = DIALOG_MAX_WIDTH)
+            .testTag(IOS_PHOTO_DIALOG_TAG),
+            shape = RoundedCornerShape(DIALOG_CORNER_RADIUS),
+            color = MaterialTheme.colorScheme.background) {
+            Column(Modifier.padding(DIALOG_PADDING),
+                verticalArrangement = Arrangement.spacedBy(DIALOG_ITEM_SPACING),
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("Фото поощрения", style = MaterialTheme.typography.titleMedium)
+                Surface(shape = RoundedCornerShape(PREVIEW_CORNER_RADIUS),
+                    color = MaterialTheme.colorScheme.surfaceVariant) {
+                    IosPhotoPreview(state.photoPath, Modifier.size(PREVIEW_SIZE))
+                }
+                if (state.readFailure || state.writeFailure) {
+                    TextButton(onClick = { onAction(IosPhotoAction.RetryClicked) }, enabled = !state.saving) {
+                        Text(if (state.readFailure) "Не удалось прочитать фото. Повторить"
+                            else "Не удалось сохранить фото. Повторить")
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { onAction(IosPhotoAction.CloseClicked) }, enabled = !state.saving) {
+                        Text("Отмена")
+                    }
+                    Button(onClick = { onAction(IosPhotoAction.GalleryClicked) },
+                        enabled = state.canSelect) {
+                        Text("Из галереи")
+                    }
+                }
+            }
+        }
+    }
+}
+
+internal const val IOS_PHOTO_DIALOG_TAG = "ios-photo-dialog"
+private val DIALOG_MAX_WIDTH = 360.dp
+private val DIALOG_PADDING = 16.dp
+private val DIALOG_ITEM_SPACING = 12.dp
+private val PREVIEW_SIZE = 150.dp
+private val DIALOG_CORNER_RADIUS = 16.dp
+private val PREVIEW_CORNER_RADIUS = 12.dp
+private const val DIALOG_WIDTH_FRACTION = 0.8f

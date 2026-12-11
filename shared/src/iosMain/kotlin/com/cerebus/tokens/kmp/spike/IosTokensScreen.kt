@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -66,6 +67,7 @@ internal fun IosTokensScreen(
     val state by controller.state.collectAsState()
     val board = state.board
     val ready = !state.loading && board != null && state.error != StorageFailure.READ
+    val showPhoto = state.reinforcement?.enabled == true
     val effects = state.effects
     var lastCelebration by remember { mutableLongStateOf(WinEffectsState.NO_CELEBRATION_ID) }
     LaunchedEffect(effects.celebrationId, effects.isSoundPlaying) {
@@ -90,6 +92,11 @@ internal fun IosTokensScreen(
             }
             BoxWithConstraints(Modifier.fillMaxWidth().weight(BOARD_WEIGHT)) {
                 val wideLayout = maxWidth >= WIDE_WINDOW_MIN_WIDTH && maxHeight >= WIDE_WINDOW_MIN_HEIGHT
+                val photoSize = if (showPhoto) minOf(PHOTO_MAX_SIZE,
+                    maxWidth / PHOTO_WIDTH_DIVISOR,
+                    (maxHeight - MENU_TOUCH_TARGET - SCREEN_PADDING).coerceAtLeast(NO_SIZE_DP))
+                    else NO_SIZE_DP
+                val boardWidth = if (photoSize > NO_SIZE_DP) maxWidth - photoSize - PHOTO_GAP else maxWidth
                 SharedTokenBoard(
                     tokens = board?.tokens.orEmpty(),
                     enabled = ready,
@@ -102,14 +109,24 @@ internal fun IosTokensScreen(
                     description = "Жетон",
                     checkedDescription = "Отмечен",
                     uncheckedDescription = "Не отмечен",
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.width(boardWidth).fillMaxHeight(),
                     wideLayout = wideLayout,
                 )
+                if (photoSize > NO_SIZE_DP) {
+                    Surface(onClick = { controller.onAction(TokensCommand.PhotoClicked) },
+                        modifier = Modifier.align(Alignment.CenterEnd).size(photoSize)
+                            .testTag(IOS_REINFORCEMENT_TAG)
+                            .semantics { contentDescription = "Фото поощрения" },
+                        shape = RoundedCornerShape(PHOTO_CORNER_RADIUS),
+                        color = MaterialTheme.colorScheme.surfaceVariant) {
+                        IosPhotoPreview(state.reinforcement?.photoUri, Modifier.fillMaxSize())
+                    }
+                }
             }
         }
         Box(Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(SCREEN_PADDING)) {
-            IosBoardMenu(ready, controller::onAction)
+            IosBoardMenu(ready, showPhoto, controller::onAction)
         }
         IosWinCelebration(effects, Modifier.matchParentSize())
     }
@@ -119,6 +136,7 @@ internal fun IosTokensScreen(
 @Composable
 private fun IosBoardMenu(
     boardEnabled: Boolean,
+    showPhoto: Boolean,
     onAction: (TokensCommand) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -171,6 +189,10 @@ private fun IosBoardMenu(
                             IosMenuItem("Настройки") {
                                 expanded = false
                                 onAction(TokensCommand.SettingsClicked)
+                            }
+                            if (showPhoto) IosMenuItem("Фото поощрения") {
+                                expanded = false
+                                onAction(TokensCommand.PhotoClicked)
                             }
                         }
                     }
@@ -236,8 +258,14 @@ private val MENU_ANCHOR_GAP = 8.dp
 private val MENU_VERTICAL_PADDING = 4.dp
 private val MENU_DIVIDER_THICKNESS = 1.dp
 private val MENU_ICON_SIZE = 24.sp
+private val PHOTO_MAX_SIZE = 150.dp
+private val PHOTO_GAP = 8.dp
+private val PHOTO_CORNER_RADIUS = 12.dp
+private val NO_SIZE_DP = 0.dp
+private const val PHOTO_WIDTH_DIVISOR = 4
 private const val NO_SIZE = 0
 private const val BASE_COLOR_ARGB = 0xFF808080
 private const val BOARD_WEIGHT = 1f
 internal const val IOS_MENU_BUTTON_TAG = "ios-board-menu-button"
 internal const val IOS_MENU_POPUP_TAG = "ios-board-menu-popup"
+internal const val IOS_REINFORCEMENT_TAG = "ios-board-reinforcement"
