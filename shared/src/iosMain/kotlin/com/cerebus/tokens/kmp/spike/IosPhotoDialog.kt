@@ -62,7 +62,8 @@ private fun IosPhotoDialog(state: IosPhotoUiState, onAction: (IosPhotoAction) ->
         properties = DialogProperties(usePlatformDefaultWidth = false)) {
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             val compactLayout = maxHeight < COMPACT_HEIGHT_THRESHOLD
-            Surface(Modifier.fillMaxWidth(DIALOG_WIDTH_FRACTION).widthIn(max = DIALOG_MAX_WIDTH)
+            Surface(Modifier.widthIn(max = if (compactLayout) COMPACT_DIALOG_MAX_WIDTH else DIALOG_MAX_WIDTH)
+                .fillMaxWidth()
                 .heightIn(max = maxHeight * DIALOG_HEIGHT_FRACTION)
                 .testTag(IOS_PHOTO_DIALOG_TAG),
                 shape = RoundedCornerShape(DIALOG_CORNER_RADIUS),
@@ -80,14 +81,14 @@ private fun IosPhotoDialog(state: IosPhotoUiState, onAction: (IosPhotoAction) ->
                             horizontalArrangement = Arrangement.spacedBy(DIALOG_ITEM_SPACING),
                             verticalAlignment = Alignment.CenterVertically) {
                             PhotoPreview(state.photoPath, COMPACT_PREVIEW_SIZE)
-                            PhotoActions(state, onAction, Modifier.weight(ACTIONS_WEIGHT))
+                            PhotoActions(state, onAction, fillWidth = false)
                         }
                     } else {
                         Column(Modifier.fillMaxWidth(),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(DIALOG_ITEM_SPACING)) {
                             PhotoPreview(state.photoPath, PREVIEW_SIZE)
-                            PhotoActions(state, onAction, Modifier.fillMaxWidth())
+                            PhotoActions(state, onAction, fillWidth = true)
                         }
                     }
                 }
@@ -106,8 +107,9 @@ private fun PhotoPreview(photoPath: String?, size: Dp) {
 
 @Composable
 private fun PhotoActions(state: IosPhotoUiState, onAction: (IosPhotoAction) -> Unit,
-    modifier: Modifier) {
-    Column(modifier.verticalScroll(rememberScrollState()),
+    fillWidth: Boolean) {
+    val widthModifier = if (fillWidth) Modifier.fillMaxWidth() else Modifier
+    Column(widthModifier.verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(DIALOG_ITEM_SPACING)) {
         if (state.readFailure || state.writeFailure) {
             TextButton(onClick = { onAction(IosPhotoAction.RetryClicked) }, enabled = !state.saving) {
@@ -116,12 +118,12 @@ private fun PhotoActions(state: IosPhotoUiState, onAction: (IosPhotoAction) -> U
             }
         }
         Button(onClick = { onAction(IosPhotoAction.GalleryClicked) },
-            enabled = state.canSelect, modifier = Modifier.fillMaxWidth()) {
+            enabled = state.canSelect, modifier = widthModifier) {
             Text("Из галереи")
         }
         Button(onClick = { onAction(IosPhotoAction.CameraClicked) },
             enabled = state.canSelect && state.cameraAvailable,
-            modifier = Modifier.fillMaxWidth()) {
+            modifier = widthModifier) {
             Text("Сделать фото")
         }
     }
@@ -129,13 +131,12 @@ private fun PhotoActions(state: IosPhotoUiState, onAction: (IosPhotoAction) -> U
 
 internal const val IOS_PHOTO_DIALOG_TAG = "ios-photo-dialog"
 private val DIALOG_MAX_WIDTH = 360.dp
+private val COMPACT_DIALOG_MAX_WIDTH = 300.dp
 private val DIALOG_PADDING = 16.dp
 private val DIALOG_ITEM_SPACING = 12.dp
 private val PREVIEW_SIZE = 120.dp
-private val COMPACT_PREVIEW_SIZE = 96.dp
+private val COMPACT_PREVIEW_SIZE = 80.dp
 private val COMPACT_HEIGHT_THRESHOLD = 480.dp
 private val DIALOG_CORNER_RADIUS = 16.dp
 private val PREVIEW_CORNER_RADIUS = 12.dp
-private const val DIALOG_WIDTH_FRACTION = 0.8f
 private const val DIALOG_HEIGHT_FRACTION = 0.9f
-private const val ACTIONS_WEIGHT = 1f
