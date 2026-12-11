@@ -86,9 +86,12 @@ internal fun IosColorDialog(tokens: TokenBoardRepository, dismiss: () -> Unit) {
         properties = DialogProperties(usePlatformDefaultWidth = false)) {
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             val dialogHeight = minOf(maxHeight, DIALOG_MAX_HEIGHT) * DIALOG_SIZE_FRACTION
-            val twoColumns = maxWidth >= TWO_COLUMN_MIN_WIDTH
+            val dialogMaxWidth = if (maxHeight < COMPACT_HEIGHT_THRESHOLD) COMPACT_DIALOG_MAX_WIDTH
+                else DIALOG_MAX_WIDTH
+            val dialogWidth = minOf(maxWidth, dialogMaxWidth) * DIALOG_SIZE_FRACTION
+            val twoColumns = dialogWidth >= TWO_COLUMN_MIN_WIDTH
             Surface(
-                modifier = Modifier.fillMaxWidth(DIALOG_SIZE_FRACTION).widthIn(max = DIALOG_MAX_WIDTH)
+                modifier = Modifier.widthIn(max = dialogMaxWidth).fillMaxWidth(DIALOG_SIZE_FRACTION)
                     .height(dialogHeight)
                     .testTag(IOS_COLOR_DIALOG_TAG),
                 shape = RoundedCornerShape(DIALOG_CORNER_RADIUS),
@@ -282,6 +285,8 @@ private const val HALF_TURN_DEGREES = 180f
 private const val FULL_TURN_DEGREES = 360f
 private val DIALOG_MAX_HEIGHT = 440.dp
 private val DIALOG_MAX_WIDTH = 720.dp
+private val COMPACT_DIALOG_MAX_WIDTH = 600.dp
+private val COMPACT_HEIGHT_THRESHOLD = 480.dp
 private val DIALOG_CORNER_RADIUS = 24.dp
 private val DIALOG_PADDING = 12.dp
 private val CONTROL_SPACING = 8.dp
