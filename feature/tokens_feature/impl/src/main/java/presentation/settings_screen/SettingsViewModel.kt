@@ -4,15 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.cerebus.tokens.data.reinforcement.ReinforcementRepository
 import domain.repository.WinEffectsRepository
-import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.*
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import presentation.state.*
-import presentation.settings_screen.SettingsReducer.loadingStarted
-import presentation.settings_screen.SettingsReducer.readFailed
-import presentation.settings_screen.SettingsReducer.snapshotLoaded
-import presentation.settings_screen.SettingsReducer.snapshotObserved
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import presentation.state.SettingsSnapshotSource
+import presentation.settings_screen.SettingsReducer.observed
 import presentation.settings_screen.SettingsReducer.writeFailed
 import presentation.settings_screen.SettingsReducer.writeStarted
 import presentation.settings_screen.SettingsReducer.writeSucceeded
@@ -23,81 +20,45 @@ class SettingsViewModel(
     private val reinforcement: ReinforcementRepository,
     internal val navigator: SettingsNavigator,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(SettingsUiState().snapshotObserved(source.state.value))
+    private val mutableState = MutableStateFlow(with(SettingsReducer) {
+        SettingsUiState().observed(source.state.value.toSettingsObservation())
+    })
     val state = mutableState.asStateFlow()
-    private var retryWriteAfterRead = false
-    private val writes = Mutex()
-    private var retryWrite: (suspend () -> Unit)? = null
-
-    init { viewModelScope.launch { source.state.collect(::onSnapshot) } }
+    private val controller = SettingsController(
+        state = state,
+        observations = source.state.map { it.toSettingsObservation() },
+        applyObservation = { observation -> updateState { with(SettingsReducer) { observed(observation) } } },
+        tryStartWrite = ::tryStartWrite,
+        onWriteSucceeded = { updateState { with(SettingsReducer) { writeSucceeded() } } },
+        onWriteFailed = { updateState { with(SettingsReducer) { writeFailed() } } },
+        retryRead = { source.retry(); source.state.value.toSettingsObservation() },
+        effects = effects,
+        setReinforcementEnabled = reinforcement::setEnabled,
+        scope = viewModelScope,
+    )
     fun onAction(action: SettingsAction) {
         when (action) {
             SettingsAction.SelectCountClicked -> if (state.value.editable) {
                 state.value.tokens?.let { navigator.selectCount(it.count) }
             }
             SettingsAction.SelectColorClicked -> if (state.value.editable) navigator.selectColor()
-            is SettingsAction.AnimationChanged -> if (state.value.editable) save { effects.setAnimation(action.enabled) }
-            is SettingsAction.SoundChanged -> if (state.value.editable) save { effects.setSound(action.enabled) }
-            is SettingsAction.ReinforcementChanged -> if (state.value.editable) save { reinforcement.setEnabled(action.enabled) }
-            SettingsAction.RetryClicked -> if (state.value.error != null && !state.value.loading) retry()
+            is SettingsAction.AnimationChanged -> controller.setAnimation(action.enabled)
+            is SettingsAction.SoundChanged -> controller.setSound(action.enabled)
+            is SettingsAction.ReinforcementChanged -> controller.setReinforcement(action.enabled)
+            SettingsAction.RetryClicked -> controller.retry()
             SettingsAction.YoutubeClicked -> navigator.youtube()
             SettingsAction.OtherAppsClicked -> navigator.otherApps()
-            is SettingsAction.Observed -> updateState { snapshotObserved(action.source) }
-            SettingsAction.Loading -> updateState { loadingStarted() }
-            is SettingsAction.Loaded -> updateState { snapshotLoaded(action.snapshot) }
-            SettingsAction.ReadFailed -> updateState { readFailed() }
-            SettingsAction.WriteStarted -> updateState { writeStarted() }
-            SettingsAction.WriteSucceeded -> updateState { writeSucceeded() }
-            SettingsAction.WriteFailed -> updateState { writeFailed() }
         }
+    }
+
+    private fun tryStartWrite(): Boolean {
+        val current = mutableState.value
+        return current.editable && mutableState.compareAndSet(current, with(SettingsReducer) {
+            current.writeStarted()
+        })
     }
 
     private fun updateState(reduce: SettingsUiState.() -> SettingsUiState) {
         mutableState.update { it.reduce() }
-    }
-
-    private fun onSnapshot(snapshot: SettingsSnapshotState) {
-        onAction(SettingsAction.Observed(snapshot))
-        if (snapshot.ready && retryWriteAfterRead) {
-            retryWriteAfterRead = false
-            retryFailedWrite()
-        }
-    }
-
-    private fun retry() {
-        val current = state.value
-        when {
-            current.readFailure -> {
-                retryWriteAfterRead = retryWriteAfterRead || (current.writeFailure && retryWrite != null)
-                source.retry()
-                onSnapshot(source.state.value)
-            }
-            current.writeFailure -> retryFailedWrite()
-            else -> source.retry()
-        }
-    }
-
-    private fun retryFailedWrite() {
-        val action = retryWrite ?: return
-        retryWrite = null
-        save(action)
-    }
-
-    private fun save(action: suspend () -> Unit) {
-        if (state.value.loading || state.value.tokens == null || state.value.error == StorageFailure.READ) return
-        viewModelScope.launch {
-            writes.withLock {
-                retryWrite = null
-                onAction(SettingsAction.WriteStarted)
-                try {
-                    action()
-                    onAction(SettingsAction.WriteSucceeded)
-                } catch (cancelled: CancellationException) { throw cancelled }
-                catch (_: Exception) {
-                    retryWrite = action
-                    onAction(SettingsAction.WriteFailed)
-                }
-            }
-        }
     }
 }

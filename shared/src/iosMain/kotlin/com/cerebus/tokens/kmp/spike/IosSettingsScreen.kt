@@ -48,6 +48,7 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import platform.Foundation.NSDate
 import platform.Foundation.NSDateFormatter
+import presentation.settings_screen.SettingsUiState
 import presentation.state.StorageFailure
 import tokens.shared.generated.resources.*
 
@@ -73,7 +74,7 @@ internal fun IosSettingsRoute(
 }
 
 @Composable
-private fun IosSettingsScreen(state: IosSettingsUiState, onAction: (IosSettingsAction) -> Unit) {
+private fun IosSettingsScreen(state: SettingsUiState, onAction: (IosSettingsAction) -> Unit) {
     val backDescription = stringResource(Res.string.back)
     BoxWithConstraints(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
@@ -112,7 +113,7 @@ private fun IosSettingsScreen(state: IosSettingsUiState, onAction: (IosSettingsA
 
 @Composable
 private fun SettingsControls(
-    state: IosSettingsUiState,
+    state: SettingsUiState,
     onAction: (IosSettingsAction) -> Unit,
     verticalSpacing: Dp,
     switchPadding: Dp,

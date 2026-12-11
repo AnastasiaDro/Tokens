@@ -1,39 +1,23 @@
 package com.cerebus.tokens.kmp.spike
 
 import data.persistence.IosReinforcementRepository
-import domain.repository.EffectsSettings
 import domain.repository.WinEffectsRepository
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import presentation.state.StorageFailure
+import presentation.settings_screen.SettingsController
+import presentation.settings_screen.SettingsObservation
+import presentation.settings_screen.SettingsReducer
+import presentation.settings_screen.SettingsReducer.observed
+import presentation.settings_screen.SettingsReducer.writeFailed
+import presentation.settings_screen.SettingsReducer.writeStarted
+import presentation.settings_screen.SettingsReducer.writeSucceeded
+import presentation.settings_screen.SettingsSnapshot
+import presentation.settings_screen.SettingsUiState
+import presentation.settings_screen.TokenSettingsState
 import presentation.tokens_screen.TokensObservation
-import presentation.tokens_screen.ReinforcementUiState
-
-internal data class IosSettingsUiState(
-    val count: Int? = null,
-    val color: Int? = null,
-    val effects: EffectsSettings? = null,
-    val reinforcement: ReinforcementUiState? = null,
-    val loading: Boolean = true,
-    val saving: Boolean = false,
-    val readFailure: Boolean = false,
-    val writeFailure: Boolean = false,
-) {
-    val editable: Boolean get() = !loading && !saving && count != null && effects != null &&
-        reinforcement != null && !readFailure
-    val error: StorageFailure?
-        get() = when {
-            readFailure -> StorageFailure.READ
-            writeFailure -> StorageFailure.WRITE
-            else -> null
-        }
-}
 
 internal sealed interface IosSettingsAction {
     data object BackClicked : IosSettingsAction
@@ -45,25 +29,6 @@ internal sealed interface IosSettingsAction {
     data class SoundChanged(val enabled: Boolean) : IosSettingsAction
     data class ReinforcementChanged(val enabled: Boolean) : IosSettingsAction
     data object RetryClicked : IosSettingsAction
-    data class Observed(val observation: TokensObservation) : IosSettingsAction
-    data object WriteStarted : IosSettingsAction
-    data object WriteSucceeded : IosSettingsAction
-    data object WriteFailed : IosSettingsAction
-}
-
-internal object IosSettingsReducer {
-    fun IosSettingsUiState.observed(observation: TokensObservation): IosSettingsUiState = copy(
-        count = observation.snapshot?.board?.count ?: count,
-        color = observation.snapshot?.board?.color ?: color,
-        effects = observation.snapshot?.effects ?: effects,
-        reinforcement = observation.snapshot?.reinforcement ?: reinforcement,
-        loading = observation.loading,
-        readFailure = observation.readFailure,
-    )
-
-    fun IosSettingsUiState.writeStarted(): IosSettingsUiState = copy(saving = true, writeFailure = false)
-    fun IosSettingsUiState.writeSucceeded(): IosSettingsUiState = copy(saving = false)
-    fun IosSettingsUiState.writeFailed(): IosSettingsUiState = copy(saving = false, writeFailure = true)
 }
 
 /** Bound only while the settings route is on screen. */
@@ -105,15 +70,22 @@ internal class IosSettingsViewModel(
     val navigator: IosSettingsNavigator,
     private val scope: CoroutineScope,
 ) {
-    private val mutableState = MutableStateFlow(with(IosSettingsReducer) {
-        IosSettingsUiState().observed(source.state.value)
+    private val mutableState = MutableStateFlow(with(SettingsReducer) {
+        SettingsUiState().observed(source.state.value.toSettingsObservation())
     })
     val state = mutableState.asStateFlow()
-    private val writes = Mutex()
-    private var retryWrite: (() -> Unit)? = null
-
-    init { scope.launch { source.state.collect { onAction(IosSettingsAction.Observed(it)) } } }
-
+    private val controller = SettingsController(
+        state = state,
+        observations = source.state.map { it.toSettingsObservation() },
+        applyObservation = { observation -> updateState { with(SettingsReducer) { observed(observation) } } },
+        tryStartWrite = ::tryStartWrite,
+        onWriteSucceeded = { updateState { with(SettingsReducer) { writeSucceeded() } } },
+        onWriteFailed = { updateState { with(SettingsReducer) { writeFailed() } } },
+        retryRead = { source.retry(); source.state.value.toSettingsObservation() },
+        effects = effects,
+        setReinforcementEnabled = reinforcement::setEnabled,
+        scope = scope,
+    )
     fun onAction(action: IosSettingsAction) {
         when (action) {
             IosSettingsAction.BackClicked -> if (!state.value.saving) navigator.back()
@@ -123,47 +95,33 @@ internal class IosSettingsViewModel(
             IosSettingsAction.SelectColorClicked -> if (state.value.editable) navigator.selectColor()
             IosSettingsAction.YoutubeClicked -> navigator.youtube()
             IosSettingsAction.OtherAppsClicked -> navigator.otherApps()
-            is IosSettingsAction.AnimationChanged -> save(
-                { onAction(IosSettingsAction.AnimationChanged(action.enabled)) },
-            ) { effects.setAnimation(action.enabled) }
-            is IosSettingsAction.SoundChanged -> save(
-                { onAction(IosSettingsAction.SoundChanged(action.enabled)) },
-            ) { effects.setSound(action.enabled) }
-            is IosSettingsAction.ReinforcementChanged -> save(
-                { onAction(IosSettingsAction.ReinforcementChanged(action.enabled)) },
-            ) { reinforcement.setEnabled(action.enabled) }
-            IosSettingsAction.RetryClicked -> when (state.value.error) {
-                StorageFailure.READ -> source.retry()
-                StorageFailure.WRITE -> retryWrite?.invoke()
-                null -> Unit
-            }
-            is IosSettingsAction.Observed -> updateState { with(IosSettingsReducer) { observed(action.observation) } }
-            IosSettingsAction.WriteStarted -> updateState { with(IosSettingsReducer) { writeStarted() } }
-            IosSettingsAction.WriteSucceeded -> updateState { with(IosSettingsReducer) { writeSucceeded() } }
-            IosSettingsAction.WriteFailed -> updateState { with(IosSettingsReducer) { writeFailed() } }
+            is IosSettingsAction.AnimationChanged -> controller.setAnimation(action.enabled)
+            is IosSettingsAction.SoundChanged -> controller.setSound(action.enabled)
+            is IosSettingsAction.ReinforcementChanged -> controller.setReinforcement(action.enabled)
+            IosSettingsAction.RetryClicked -> controller.retry()
         }
     }
 
-    private fun save(retry: () -> Unit, write: suspend () -> Unit) {
-        if (!state.value.editable) return
-        onAction(IosSettingsAction.WriteStarted)
-        scope.launch {
-            writes.withLock {
-                retryWrite = null
-                try {
-                    write()
-                    onAction(IosSettingsAction.WriteSucceeded)
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    retryWrite = retry
-                    onAction(IosSettingsAction.WriteFailed)
-                }
-            }
-        }
+    private fun tryStartWrite(): Boolean {
+        val current = mutableState.value
+        return current.editable && mutableState.compareAndSet(current, with(SettingsReducer) {
+            current.writeStarted()
+        })
     }
 
-    private fun updateState(reduce: IosSettingsUiState.() -> IosSettingsUiState) {
+    private fun updateState(reduce: SettingsUiState.() -> SettingsUiState) {
         mutableState.update { it.reduce() }
     }
 }
+
+private fun TokensObservation.toSettingsObservation() = SettingsObservation(
+    snapshot = snapshot?.let {
+        SettingsSnapshot(
+            tokens = TokenSettingsState(it.board.count, it.board.color),
+            effects = it.effects,
+            reinforcement = it.reinforcement,
+        )
+    },
+    loading = loading,
+    readFailure = readFailure,
+)

@@ -16,7 +16,6 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.cerebus.tokens.core.ui.theme.TokensTheme
-import com.cerebus.tokens.data.reinforcement.ReinforcementSettings
 import com.cerebus.tokens.feature.tokens_feature.R
 import domain.repository.EffectsSettings
 import domain.repository.MAX_TOKEN_COUNT
@@ -34,6 +33,7 @@ import presentation.tokens_screen.COUNT_VALUE_TAG
 import presentation.tokens_screen.COUNT_WHEEL_TAG
 import presentation.tokens_screen.SelectTokensNumberScreen
 import presentation.tokens_screen.SelectTokensNumberUiState
+import presentation.tokens_screen.ReinforcementUiState
 import presentation.tokens_screen.countPresetTag
 import com.cerebus.tokens.core.ui.R as CoreR
 
@@ -165,7 +165,7 @@ class SettingsScreenTest {
     @Test fun reinforcementSwitchUsesStoredSettingWithoutCameraCapability() {
         val changes = mutableListOf<SettingsAction>()
         compose.setContent { TokensTheme {
-            SettingsScreen(ready().copy(reinforcement = ReinforcementSettings(enabled = true)),
+            SettingsScreen(ready().copy(reinforcement = ReinforcementUiState(enabled = true, photoUri = null)),
                 onAction = { changes += it })
         } }
         compose.onNodeWithText(context.getString(R.string.reinforcement_image)).performScrollTo()
@@ -250,7 +250,7 @@ class SettingsScreenTest {
 
     private fun ready() = SettingsUiState(
         tokens = TokenSettingsState(SELECTED_COUNT, TOKEN_COLOR), effects = EffectsSettings(),
-        reinforcement = ReinforcementSettings(), loading = false,
+        reinforcement = ReinforcementUiState(enabled = false, photoUri = null), loading = false,
     )
 
     private companion object {

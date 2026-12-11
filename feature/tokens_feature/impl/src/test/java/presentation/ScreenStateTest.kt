@@ -18,6 +18,7 @@ import presentation.tokens_screen.*
 import presentation.tokens_screen.snapshotLoaded
 import presentation.tokens_screen.TokensReducer.writeFailed
 import presentation.state.*
+import presentation.state.SettingsSnapshot as AndroidSettingsSnapshot
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ScreenStateTest {
@@ -168,13 +169,15 @@ class ScreenStateTest {
 
     @Test fun reducersPreserveSavedDataOnFailureWithoutMutatingOldState() {
         val initial = TokensUiState()
-        val snapshot = SettingsSnapshot(tokens.values.value, effects.values.value, reinforcement.settings.value)
+        val snapshot = AndroidSettingsSnapshot(tokens.values.value, effects.values.value,
+            reinforcement.settings.value)
         val loaded = initial.snapshotLoaded(snapshot)
         val failed = loaded.writeFailed()
         assertNull(initial.board)
         assertEquals(loaded.board, failed.board)
         assertNull(loaded.error)
-        val settings = SettingsUiState().snapshotLoaded(snapshot)
+        val settings = SettingsUiState().snapshotLoaded(
+            SettingsSnapshotState(snapshot, loading = false).toSettingsObservation().snapshot!!)
         assertEquals(settings.tokens, settings.writeFailed().tokens)
     }
 
