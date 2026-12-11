@@ -26,7 +26,8 @@ class IosPhotoViewModelTest {
             val repositories = IosRepositories(directory, scope)
             val source = IosTokensSource(repositories, scope)
             val navigator = IosPhotoNavigator()
-            val viewModel = IosPhotoViewModel(source, repositories.reinforcement, navigator, scope)
+            val viewModel = IosPhotoViewModel(source, repositories.reinforcement, navigator, scope,
+                cameraAvailable = true)
             val ready = withTimeoutOrNull(TEST_TIMEOUT_MS) { viewModel.state.first { it.canSelect } }
             assertTrue(ready != null)
 
@@ -34,6 +35,11 @@ class IosPhotoViewModelTest {
             val binding = navigator.bind { destination = it }
             viewModel.onAction(IosPhotoAction.GalleryClicked)
             assertEquals(IosPhotoNavigator.Destination.Gallery, destination)
+            viewModel.onAction(IosPhotoAction.CameraClicked)
+            assertEquals(IosPhotoNavigator.Destination.Camera, destination)
+            viewModel.onAction(IosPhotoAction.ImageSelected(null))
+            assertEquals(null, viewModel.state.value.photoPath)
+            assertEquals(IosPhotoNavigator.Destination.Camera, destination)
 
             viewModel.onAction(IosPhotoAction.ImageSelected(PHOTO_BYTES))
             val saved = withTimeoutOrNull(TEST_TIMEOUT_MS) {
@@ -45,6 +51,19 @@ class IosPhotoViewModelTest {
             assertContentEquals(PHOTO_BYTES, FileSystem.SYSTEM.read(path) { readByteArray() })
             assertEquals(path.toString(), repositories.reinforcement.settings.first().photoUri)
             binding.close()
+
+            val unavailableNavigator = IosPhotoNavigator()
+            val unavailable = IosPhotoViewModel(source, repositories.reinforcement,
+                unavailableNavigator, scope, cameraAvailable = false)
+            val unavailableReady = withTimeoutOrNull(TEST_TIMEOUT_MS) {
+                unavailable.state.first { it.canSelect }
+            }
+            assertTrue(unavailableReady != null)
+            var unavailableDestination: IosPhotoNavigator.Destination? = null
+            val unavailableBinding = unavailableNavigator.bind { unavailableDestination = it }
+            unavailable.onAction(IosPhotoAction.CameraClicked)
+            assertEquals(null, unavailableDestination)
+            unavailableBinding.close()
         } finally {
             job.cancelAndJoin()
             FileSystem.SYSTEM.deleteRecursively(directory, mustExist = false)

@@ -13,6 +13,7 @@ import presentation.tokens_screen.TokensObservation
 
 internal data class IosPhotoUiState(
     val photoPath: String? = null,
+    val cameraAvailable: Boolean = false,
     val loading: Boolean = true,
     val readFailure: Boolean = false,
     val saving: Boolean = false,
@@ -23,6 +24,7 @@ internal data class IosPhotoUiState(
 
 internal sealed interface IosPhotoAction {
     data object GalleryClicked : IosPhotoAction
+    data object CameraClicked : IosPhotoAction
     data object CloseClicked : IosPhotoAction
     data object RetryClicked : IosPhotoAction
     data class ImageSelected(val bytes: ByteArray?) : IosPhotoAction
@@ -49,10 +51,12 @@ internal class IosPhotoNavigator {
 
     sealed interface Destination {
         data object Gallery : Destination
+        data object Camera : Destination
         data object Close : Destination
     }
 
     fun gallery() { binding?.navigate?.invoke(Destination.Gallery) }
+    fun camera() { binding?.navigate?.invoke(Destination.Camera) }
     fun close() { binding?.navigate?.invoke(Destination.Close) }
 
     fun bind(navigate: (Destination) -> Unit): Binding {
@@ -74,10 +78,11 @@ internal class IosPhotoViewModel(
     private val reinforcement: IosReinforcementRepository,
     val navigator: IosPhotoNavigator,
     private val scope: CoroutineScope,
+    cameraAvailable: Boolean,
     private val fileSystem: FileSystem = FileSystem.SYSTEM,
 ) {
     private val mutableState = MutableStateFlow(with(IosPhotoReducer) {
-        IosPhotoUiState().observed(source.state.value)
+        IosPhotoUiState(cameraAvailable = cameraAvailable).observed(source.state.value)
     })
     val state = mutableState.asStateFlow()
     private var retryImage: ByteArray? = null
@@ -87,6 +92,7 @@ internal class IosPhotoViewModel(
     fun onAction(action: IosPhotoAction) {
         when (action) {
             IosPhotoAction.GalleryClicked -> if (state.value.canSelect) navigator.gallery()
+            IosPhotoAction.CameraClicked -> if (state.value.canSelect && state.value.cameraAvailable) navigator.camera()
             IosPhotoAction.CloseClicked -> if (!state.value.saving) navigator.close()
             IosPhotoAction.RetryClicked -> when {
                 state.value.readFailure -> source.retry()

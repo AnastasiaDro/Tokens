@@ -12,6 +12,11 @@ import platform.PhotosUI.PHPickerViewControllerDelegateProtocol
 import platform.UIKit.UIApplication
 import platform.UIKit.UIImage
 import platform.UIKit.UIImageJPEGRepresentation
+import platform.UIKit.UIImagePickerController
+import platform.UIKit.UIImagePickerControllerDelegateProtocol
+import platform.UIKit.UIImagePickerControllerOriginalImage
+import platform.UIKit.UIImagePickerControllerSourceType
+import platform.UIKit.UINavigationControllerDelegateProtocol
 import platform.darwin.NSObject
 import platform.posix.memcpy
 
@@ -19,14 +24,16 @@ import platform.posix.memcpy
 @OptIn(ExperimentalForeignApi::class)
 internal class IosPhotoPicker {
     private var delegate: GalleryDelegate? = null
+    private var cameraDelegate: CameraDelegate? = null
+
+    val cameraAvailable: Boolean
+        get() = UIImagePickerController.isSourceTypeAvailable(
+            UIImagePickerControllerSourceType.UIImagePickerControllerSourceTypeCamera)
 
     fun open(onSelected: (ByteArray?) -> Unit) {
-        var presenting = UIApplication.sharedApplication.keyWindow?.rootViewController ?: run {
+        val presenting = presentingController() ?: run {
             onSelected(null)
             return
-        }
-        while (presenting.presentedViewController != null) {
-            presenting = requireNotNull(presenting.presentedViewController)
         }
         val configuration = PHPickerConfiguration().apply {
             filter = PHPickerFilter.imagesFilter()
@@ -39,6 +46,34 @@ internal class IosPhotoPicker {
         }
         picker.delegate = delegate
         presenting.presentViewController(picker, animated = true, completion = null)
+    }
+
+    fun openCamera(onSelected: (ByteArray?) -> Unit) {
+        if (!cameraAvailable) {
+            onSelected(null)
+            return
+        }
+        val presenting = presentingController() ?: run {
+            onSelected(null)
+            return
+        }
+        val picker = UIImagePickerController().apply {
+            sourceType = UIImagePickerControllerSourceType.UIImagePickerControllerSourceTypeCamera
+        }
+        cameraDelegate = CameraDelegate { bytes ->
+            cameraDelegate = null
+            onSelected(bytes)
+        }
+        picker.delegate = cameraDelegate
+        presenting.presentViewController(picker, animated = true, completion = null)
+    }
+
+    private fun presentingController(): platform.UIKit.UIViewController? {
+        var presenting = UIApplication.sharedApplication.keyWindow?.rootViewController ?: return null
+        while (presenting.presentedViewController != null) {
+            presenting = requireNotNull(presenting.presentedViewController)
+        }
+        return presenting
     }
 
     private class GalleryDelegate(private val finish: (ByteArray?) -> Unit) : NSObject(),
@@ -56,6 +91,21 @@ internal class IosPhotoPicker {
                 }
                 finish(jpeg?.toByteArray())
             }
+        }
+    }
+
+    private class CameraDelegate(private val finish: (ByteArray?) -> Unit) : NSObject(),
+        UIImagePickerControllerDelegateProtocol, UINavigationControllerDelegateProtocol {
+        override fun imagePickerController(picker: UIImagePickerController,
+            didFinishPickingMediaWithInfo: Map<Any?, *>) {
+            val image = didFinishPickingMediaWithInfo[UIImagePickerControllerOriginalImage] as? UIImage
+            picker.dismissViewControllerAnimated(true, completion = null)
+            finish(image?.let { UIImageJPEGRepresentation(it, JPEG_QUALITY) }?.toByteArray())
+        }
+
+        override fun imagePickerControllerDidCancel(picker: UIImagePickerController) {
+            picker.dismissViewControllerAnimated(true, completion = null)
+            finish(null)
         }
     }
 }

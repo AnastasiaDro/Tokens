@@ -34,7 +34,7 @@ internal object IosApp {
     private val sound = IosWinSoundPlayer()
     private val photoPicker = IosPhotoPicker()
     private val photoViewModel = IosPhotoViewModel(source, repositories.reinforcement,
-        IosPhotoNavigator(), scope)
+        IosPhotoNavigator(), scope, photoPicker.cameraAvailable)
     val controller = TokensController(
         repositories.tokens,
         source.state,
