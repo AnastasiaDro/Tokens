@@ -126,7 +126,7 @@ internal fun IosTokensScreen(
         }
         Box(Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(SCREEN_PADDING)) {
-            IosBoardMenu(ready, showPhoto, controller::onAction)
+            IosBoardMenu(ready, controller::onAction)
         }
         IosWinCelebration(effects, Modifier.matchParentSize())
     }
@@ -136,7 +136,6 @@ internal fun IosTokensScreen(
 @Composable
 private fun IosBoardMenu(
     boardEnabled: Boolean,
-    showPhoto: Boolean,
     onAction: (TokensCommand) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -189,10 +188,6 @@ private fun IosBoardMenu(
                             IosMenuItem("Настройки") {
                                 expanded = false
                                 onAction(TokensCommand.SettingsClicked)
-                            }
-                            if (showPhoto) IosMenuItem("Фото поощрения") {
-                                expanded = false
-                                onAction(TokensCommand.PhotoClicked)
                             }
                         }
                     }
