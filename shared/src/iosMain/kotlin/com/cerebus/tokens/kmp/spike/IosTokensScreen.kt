@@ -91,35 +91,49 @@ internal fun IosTokensScreen(
                 }
             }
             BoxWithConstraints(Modifier.fillMaxWidth().weight(BOARD_WEIGHT)) {
-                val wideLayout = maxWidth >= WIDE_WINDOW_MIN_WIDTH && maxHeight >= WIDE_WINDOW_MIN_HEIGHT
-                val photoSize = if (showPhoto) minOf(PHOTO_MAX_SIZE,
-                    maxWidth / PHOTO_WIDTH_DIVISOR,
-                    (maxHeight - MENU_TOUCH_TARGET - SCREEN_PADDING).coerceAtLeast(NO_SIZE_DP))
-                    else NO_SIZE_DP
-                val boardWidth = if (photoSize > NO_SIZE_DP) maxWidth - photoSize - PHOTO_GAP else maxWidth
-                SharedTokenBoard(
-                    tokens = board?.tokens.orEmpty(),
-                    enabled = ready,
-                    onTokenClick = { controller.onAction(TokensCommand.TokenClicked(it)) },
-                    onClear = { controller.onAction(TokensCommand.ClearClicked) },
-                    baseColor = Color(BASE_COLOR_ARGB.toInt()),
-                    preferredDiameter = TOKEN_DIAMETER,
-                    preferredGap = TOKEN_GAP,
-                    minimumTouchTarget = MINIMUM_TOUCH_TARGET,
-                    description = "Жетон",
-                    checkedDescription = "Отмечен",
-                    uncheckedDescription = "Не отмечен",
-                    modifier = Modifier.width(boardWidth).fillMaxHeight(),
-                    wideLayout = wideLayout,
-                )
-                if (photoSize > NO_SIZE_DP) {
-                    Surface(onClick = { controller.onAction(TokensCommand.PhotoClicked) },
-                        modifier = Modifier.align(Alignment.CenterEnd).size(photoSize)
-                            .testTag(IOS_REINFORCEMENT_TAG)
-                            .semantics { contentDescription = "Фото поощрения" },
-                        shape = RoundedCornerShape(PHOTO_CORNER_RADIUS),
-                        color = MaterialTheme.colorScheme.surfaceVariant) {
-                        IosPhotoPreview(state.reinforcement?.photoUri, Modifier.fillMaxSize())
+                val density = LocalDensity.current
+                val widthPx = with(density) { maxWidth.roundToPx() }
+                val heightPx = with(density) { maxHeight.roundToPx() }
+                val menuSizePx = with(density) { MENU_TOUCH_TARGET.roundToPx() }
+                val menuGapPx = with(density) { PHOTO_GAP.roundToPx() }
+                fun planForWidth(width: Int) = with(density) {
+                    iosBoardContentGeometry(width, heightPx, board?.tokens?.size ?: NO_SIZE,
+                        TOKEN_DIAMETER.roundToPx(), TOKEN_GAP.roundToPx(),
+                        MINIMUM_TOUCH_TARGET.roundToPx(),
+                        maxWidth >= WIDE_WINDOW_MIN_WIDTH && maxHeight >= WIDE_WINDOW_MIN_HEIGHT,
+                        showPhoto, PHOTO_MAX_SIZE.roundToPx())
+                }
+                val fullPlan = planForWidth(widthPx)
+                val contentWidthPx = if (fullPlan.overlapsMenu(widthPx, heightPx, menuSizePx)) {
+                    (widthPx - menuSizePx - menuGapPx).coerceAtLeast(NO_SIZE)
+                } else widthPx
+                val plan = if (contentWidthPx == widthPx) fullPlan else planForWidth(contentWidthPx)
+                Box(Modifier.width(with(density) { contentWidthPx.toDp() }).fillMaxHeight()) {
+                    SharedTokenBoard(
+                        tokens = board?.tokens.orEmpty(),
+                        enabled = ready,
+                        onTokenClick = { controller.onAction(TokensCommand.TokenClicked(it)) },
+                        onClear = { controller.onAction(TokensCommand.ClearClicked) },
+                        baseColor = Color(BASE_COLOR_ARGB.toInt()),
+                        preferredDiameter = TOKEN_DIAMETER,
+                        preferredGap = TOKEN_GAP,
+                        minimumTouchTarget = MINIMUM_TOUCH_TARGET,
+                        description = "Жетон",
+                        checkedDescription = "Отмечен",
+                        uncheckedDescription = "Не отмечен",
+                        modifier = with(density) { Modifier.size(plan.boardWidth.toDp(), plan.boardHeight.toDp()) },
+                        plannedGeometry = plan.tokens,
+                    )
+                    if (plan.photoSize > NO_SIZE) {
+                        Surface(onClick = { controller.onAction(TokensCommand.PhotoClicked) },
+                            modifier = Modifier.align(if (plan.photoBelow) Alignment.BottomCenter else Alignment.CenterEnd)
+                                .size(with(density) { plan.photoSize.toDp() })
+                                .testTag(IOS_REINFORCEMENT_TAG)
+                                .semantics { contentDescription = "Фото поощрения" },
+                            shape = RoundedCornerShape(PHOTO_CORNER_RADIUS),
+                            color = MaterialTheme.colorScheme.surfaceVariant) {
+                            IosPhotoPreview(state.reinforcement?.photoUri, Modifier.fillMaxSize())
+                        }
                     }
                 }
             }
@@ -256,8 +270,6 @@ private val MENU_ICON_SIZE = 24.sp
 private val PHOTO_MAX_SIZE = 150.dp
 private val PHOTO_GAP = 8.dp
 private val PHOTO_CORNER_RADIUS = 12.dp
-private val NO_SIZE_DP = 0.dp
-private const val PHOTO_WIDTH_DIVISOR = 4
 private const val NO_SIZE = 0
 private const val BASE_COLOR_ARGB = 0xFF808080
 private const val BOARD_WEIGHT = 1f
