@@ -45,4 +45,6 @@
     <string name="from_gallery">Из галереи</string>
     <string name="take_photo">Сделать фото</string>
     <string name="photo_unavailable">Фото недоступно</string>
+    <string name="selected_color_preview">Выбранный цвет</string>
+    <string name="color_palette">Палитра цветов</string>
 </resources>

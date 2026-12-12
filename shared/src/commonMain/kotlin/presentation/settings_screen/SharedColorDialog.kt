@@ -58,6 +58,7 @@ fun SharedColorDialog(
     appearance: ColorDialogAppearance,
     modifier: Modifier = Modifier,
     dialogTag: String = COLOR_DIALOG_TAG,
+    panelModifier: Modifier = Modifier,
     picker: @Composable (ColorUiState, (Int) -> Unit) -> ColorPickerSlots,
 ) {
     val android = appearance == ColorDialogAppearance.Android
@@ -68,7 +69,7 @@ fun SharedColorDialog(
         val heightLimit = minOf(maxHeight, DIALOG_MAX_HEIGHT) * DIALOG_SIZE_FRACTION
         val dialogWidth = minOf(maxWidth, widthLimit) * DIALOG_SIZE_FRACTION
         Surface(
-            modifier = Modifier.widthIn(max = widthLimit).fillMaxWidth(DIALOG_SIZE_FRACTION)
+            modifier = panelModifier.widthIn(max = widthLimit).fillMaxWidth(DIALOG_SIZE_FRACTION)
                 .then(if (android) Modifier.heightIn(max = heightLimit) else Modifier.height(heightLimit))
                 .testTag(dialogTag),
             shape = if (android) MaterialTheme.shapes.extraLarge else RoundedCornerShape(IOS_DIALOG_CORNER_RADIUS),
@@ -88,7 +89,8 @@ fun SharedColorDialog(
                     if (!android) actions()
                 } else {
                     val alignment = if (android) Alignment.TopStart else Alignment.Center
-                    Box(Modifier.weight(CONTENT_WEIGHT).fillMaxWidth().verticalScroll(rememberScrollState()),
+                    val body = Modifier.weight(CONTENT_WEIGHT).fillMaxWidth()
+                    Box(if (android) body.verticalScroll(rememberScrollState()) else body,
                         contentAlignment = alignment) {
                         if (state.readError) {
                             TextButton(onClick = { onAction(ColorAction.RetryRead) }, enabled = state.cancellable) {

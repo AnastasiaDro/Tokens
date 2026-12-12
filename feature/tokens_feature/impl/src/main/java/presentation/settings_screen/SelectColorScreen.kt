@@ -1,6 +1,5 @@
 package presentation.settings_screen
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,15 +22,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.cerebus.tokens.feature.tokens_feature.R
 import com.github.skydoves.colorpicker.compose.BrightnessSlider
 import com.github.skydoves.colorpicker.compose.ColorPickerController
 import com.github.skydoves.colorpicker.compose.HsvColorPicker
 import com.github.skydoves.colorpicker.compose.rememberColorPickerController
-import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.Canvas as GraphicsCanvas
 import com.cerebus.tokens.core.ui.R as CoreR
 
@@ -104,7 +100,7 @@ private fun AndroidColorPicker(
                         }
                     },
                 )
-                SelectedColorIndicator(color, controller, previewDescription)
+                ColorPreview(color, previewDescription, COLOR_PREVIEW_TAG) { controller.selectedPoint.value }
             }
         },
         brightness = { modifier ->
@@ -156,28 +152,10 @@ private fun BlockPickerInput(enabled: Boolean, modifier: Modifier, content: @Com
     }
 }
 
-@Composable
-private fun SelectedColorIndicator(color: Int, controller: ColorPickerController, description: String) {
-    Canvas(
-        modifier = Modifier.absoluteOffset {
-            val radius = MARKER_RADIUS_DP.dp.toPx()
-            val point = controller.selectedPoint.value
-            IntOffset((point.x - radius).roundToInt(), (point.y - radius).roundToInt())
-        }.size(MARKER_SIZE_DP.dp).testTag(COLOR_PREVIEW_TAG).semantics {
-            contentDescription = description
-            stateDescription = colorHex(color)
-        },
-    ) {
-        drawCircle(Color.White)
-        drawCircle(Color(color), radius = (MARKER_RADIUS_DP - MARKER_BORDER_DP).dp.toPx())
-    }
-}
-
 internal const val COLOR_PICKER_TAG = "color-picker"
 internal const val COLOR_PREVIEW_TAG = "color-preview"
 internal const val COLOR_BRIGHTNESS_TAG = "color-brightness"
 private const val MARKER_SIZE_DP = 24
-private const val MARKER_RADIUS_DP = 12
 private const val MARKER_BORDER_DP = 2
 private const val MARKER_DIAMETER_DIVISOR = 2f
 private const val COLOR_CONTROL_HEIGHT_DP = 32

@@ -1,6 +1,7 @@
 package com.cerebus.tokens.kmp.spike
 
 import data.persistence.IosRepositories
+import di.colorDialogModule
 import di.countDialogModule
 import di.settingsModule
 import domain.repository.ReinforcementRepository
@@ -15,7 +16,7 @@ import presentation.settings_screen.TokenSettingsState
 import presentation.tokens_screen.TokensObservation
 
 internal fun iosSettingsModule(source: IosTokensSource, repositories: IosRepositories) = module {
-    includes(settingsModule(), countDialogModule())
+    includes(settingsModule(), countDialogModule(), colorDialogModule())
     single<TokenBoardRepository> { repositories.tokens }
     single<WinEffectsRepository> { repositories.effects }
     single<ReinforcementRepository> { repositories.reinforcement }

@@ -43,4 +43,6 @@
     <string name="from_gallery">Dalla galleria</string>
     <string name="take_photo">Scatta una foto</string>
     <string name="photo_unavailable">Foto non disponibile</string>
+    <string name="selected_color_preview">Colore selezionato</string>
+    <string name="color_palette">Tavolozza dei colori</string>
 </resources>

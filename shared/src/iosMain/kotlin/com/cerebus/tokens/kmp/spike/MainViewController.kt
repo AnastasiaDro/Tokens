@@ -10,6 +10,7 @@ import androidx.navigation.compose.dialog
 import androidx.navigation.compose.rememberNavController
 import data.persistence.IosRepositories
 import data.persistence.iosStorageDirectory
+import di.colorDialogViewModel
 import di.countDialogViewModel
 import di.settingsViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -32,12 +33,12 @@ fun iosAppOnStop() = IosApp.onStop()
 @Serializable private data object Board
 @Serializable private data object Settings
 @Serializable internal data class IosCountDestination(val count: Int)
+@Serializable internal data object IosColorDestination
 
 /** Owns one set of file-backed repositories for the lifetime of the iOS application. */
 internal object IosApp {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var navigateFromBoard: ((TokensDestination) -> Unit)? = null
-    val colorDialog = mutableStateOf(false)
     val photoDialog = mutableStateOf(false)
     val repositories = IosRepositories(iosStorageDirectory(), scope)
     private val source = IosTokensSource(repositories, scope)
@@ -76,7 +77,7 @@ internal object IosApp {
         when (destination) {
             SettingsNavigator.Destination.Back -> nav.popBackStack()
             is SettingsNavigator.Destination.SelectCount -> nav.navigate(IosCountDestination(destination.count))
-            SettingsNavigator.Destination.SelectColor -> colorDialog.value = true
+            SettingsNavigator.Destination.SelectColor -> nav.navigate(IosColorDestination)
             SettingsNavigator.Destination.Youtube,
             SettingsNavigator.Destination.OtherApps -> Unit
         }
@@ -131,10 +132,12 @@ internal object IosApp {
                             if (nav.currentBackStackEntry == entry) nav.popBackStack()
                         }
                     }
+                    dialog<IosColorDestination>(dialogProperties = IosColorDialogProperties) { entry ->
+                        IosColorDialog(colorDialogViewModel(entry)) {
+                            if (nav.currentBackStackEntry == entry) nav.popBackStack()
+                        }
+                    }
                 }
-            }
-            if (colorDialog.value) {
-                IosColorDialog(repositories.tokens) { colorDialog.value = false }
             }
             if (photoDialog.value) {
                 IosPhotoRoute(photoViewModel, photoPicker) { photoDialog.value = false }

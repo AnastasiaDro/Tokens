@@ -43,4 +43,6 @@
     <string name="from_gallery">From gallery</string>
     <string name="take_photo">Take photo</string>
     <string name="photo_unavailable">Photo unavailable</string>
+    <string name="selected_color_preview">Selected color</string>
+    <string name="color_palette">Color palette</string>
 </resources>
