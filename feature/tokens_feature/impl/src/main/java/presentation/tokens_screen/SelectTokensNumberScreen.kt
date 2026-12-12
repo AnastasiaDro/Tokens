@@ -50,7 +50,6 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cerebus.tokens.core.ui.theme.TokensColors
 import com.cerebus.tokens.core.ui.theme.TokensDimensions
 import com.cerebus.tokens.feature.tokens_feature.R
@@ -62,24 +61,13 @@ import kotlin.math.roundToInt
 import com.cerebus.tokens.core.ui.R as CoreR
 
 @Composable
-internal fun SelectTokensNumberRoute(
-    viewModel: SelectTokensNumberViewModel,
-    onConfirm: () -> Unit,
-    onCancel: () -> Unit,
-) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    SelectTokensNumberScreen(state, viewModel::selectCount, onConfirm, onCancel)
-}
-
-@Composable
 internal fun SelectTokensNumberScreen(
     state: SelectTokensNumberUiState,
-    onCountChange: (Int) -> Unit,
-    onConfirm: () -> Unit,
-    onCancel: () -> Unit,
+    onAction: (SelectTokensNumberAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val selectedCount = state.count ?: state.minimum
+    val onCountChange: (Int) -> Unit = { onAction(SelectTokensNumberAction.Select(it)) }
     Surface(
         modifier = modifier.widthIn(max = DIALOG_MAX_WIDTH_DP.dp).fillMaxWidth(),
         shape = RoundedCornerShape(DIALOG_CORNER_RADIUS_DP.dp),
@@ -127,12 +115,12 @@ internal fun SelectTokensNumberScreen(
                 DialogAction(
                     text = stringResource(CoreR.string.cancel),
                     enabled = state.editable,
-                    onClick = onCancel,
+                    onClick = { onAction(SelectTokensNumberAction.Cancel) },
                 )
                 DialogAction(
                     text = stringResource(CoreR.string.OK),
                     enabled = state.editable,
-                    onClick = onConfirm,
+                    onClick = { onAction(SelectTokensNumberAction.Confirm) },
                 )
             }
         }

@@ -8,13 +8,11 @@ import androidx.navigation.compose.dialog
 import com.cerebus.tokens.core.ui.*
 import com.cerebus.tokens.feature.tokens_feature.api.*
 import com.cerebus.tokens.reinforcement_photo.api.ReinforcementPhotoMediator
-import domain.repository.MAX_TOKEN_COUNT
-import domain.repository.MIN_TOKEN_COUNT
 import kotlinx.serialization.Serializable
+import di.countDialogViewModel
 import di.settingsViewModel
 import org.koin.core.context.GlobalContext
 import navigation.tokensDestinations
-import presentation.SelectTokensNumberAlertData
 import presentation.settings_screen.*
 import presentation.tokens_screen.*
 import presentation.state.SaveState
@@ -53,14 +51,13 @@ internal class TokensMediatorImpl : TokensMediator {
                 },
             )
             dialog<CountDestination>(dialogProperties = GuardedDialogProperties) { entry ->
-                val vm = navigationViewModel<SelectTokensNumberViewModel>(entry)
-                remember(vm) {
-                    vm.initialize(SelectTokensNumberAlertData(MIN_TOKEN_COUNT, MAX_TOKEN_COUNT, entry.toRoute<CountDestination>().count))
+                CountDialogRoute(countDialogViewModel(entry), entry.toRoute<CountDestination>().count,
+                    closeDialog = { navController.popEntryIfCurrent(entry) },
+                ) { state, onAction ->
+                    NavigationDialog({ onAction(SelectTokensNumberAction.Cancel) }) {
+                        SelectTokensNumberScreen(state, onAction)
+                    }
                 }
-                val state by vm.state.collectAsStateWithLifecycle()
-                val close = { if (vm.state.value.editable) navController.popEntryIfCurrent(entry); Unit }
-                LaunchedEffect(state.save) { if (state.save == SaveState.SAVED) navController.popEntryIfCurrent(entry) }
-                NavigationDialog(close) { SelectTokensNumberScreen(state, vm::selectCount, vm::save, close) }
             }
             dialog<ColorDestination>(dialogProperties = GuardedDialogProperties) { entry ->
                 val vm = navigationViewModel<SelectColorViewModel>(entry)

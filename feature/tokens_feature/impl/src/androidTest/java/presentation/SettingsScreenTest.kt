@@ -32,6 +32,7 @@ import presentation.state.SaveState
 import presentation.tokens_screen.COUNT_VALUE_TAG
 import presentation.tokens_screen.COUNT_WHEEL_TAG
 import presentation.tokens_screen.SelectTokensNumberScreen
+import presentation.tokens_screen.SelectTokensNumberAction
 import presentation.tokens_screen.SelectTokensNumberUiState
 import presentation.tokens_screen.ReinforcementUiState
 import presentation.tokens_screen.countPresetTag
@@ -209,10 +210,16 @@ class SettingsScreenTest {
         val confirmations = mutableListOf<Unit>()
         compose.setContent {
             TokensTheme {
-                SelectTokensNumberScreen(state.value, {
-                    selections += it
-                    state.value = state.value.copy(count = it)
-                }, { confirmations += Unit }, {})
+                SelectTokensNumberScreen(state.value, onAction = { action ->
+                    when (action) {
+                        is SelectTokensNumberAction.Select -> {
+                            selections += action.count
+                            state.value = state.value.copy(count = action.count)
+                        }
+                        SelectTokensNumberAction.Confirm -> confirmations += Unit
+                        SelectTokensNumberAction.Cancel -> Unit
+                    }
+                })
             }
         }
         compose.onNodeWithTag(countPresetTag(MIN_TOKEN_COUNT)).assertIsSelected()
@@ -235,7 +242,11 @@ class SettingsScreenTest {
         val state = mutableStateOf(SelectTokensNumberUiState(count = SELECTED_COUNT, save = SaveState.SAVING))
         val confirmations = mutableListOf<Unit>()
         compose.setContent {
-            TokensTheme { SelectTokensNumberScreen(state.value, {}, { confirmations += Unit }, {}) }
+            TokensTheme {
+                SelectTokensNumberScreen(state.value, onAction = {
+                    if (it == SelectTokensNumberAction.Confirm) confirmations += Unit
+                })
+            }
         }
         compose.onNodeWithText(context.getString(CoreR.string.OK)).assertIsNotEnabled()
         compose.onNodeWithText(context.getString(CoreR.string.cancel)).assertIsNotEnabled()

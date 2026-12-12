@@ -1,7 +1,10 @@
 package presentation.tokens_screen
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import domain.repository.MAX_TOKEN_COUNT
 import domain.repository.MIN_TOKEN_COUNT
 import kotlinx.coroutines.CompletableDeferred
@@ -31,13 +34,17 @@ class SelectTokensNumberViewModelTest {
     @Before fun before() { Dispatchers.setMain(dispatcher) }
     @After fun after() { store.clear(); Dispatchers.resetMain() }
 
-    private fun viewModel(handle: SavedStateHandle = SavedStateHandle()) =
-        SelectTokensNumberViewModel(tokens, handle).also { store.put(UUID.randomUUID().toString(), it) }
+    private fun viewModel(handle: SavedStateHandle = SavedStateHandle()): SelectTokensNumberViewModel {
+        val factory = viewModelFactory {
+            initializer { SelectTokensNumberViewModel(tokens, handle, SelectTokensNumberNavigator()) }
+        }
+        return ViewModelProvider.create(store, factory)[UUID.randomUUID().toString(), SelectTokensNumberViewModel::class]
+    }
 
     @Test fun draftDoesNotWriteAndInitializationDoesNotResetIt() = runTest(dispatcher) {
         val vm = viewModel()
         vm.initialize(args)
-        vm.selectCount(SELECTED_COUNT)
+        vm.onAction(SelectTokensNumberAction.Select(SELECTED_COUNT))
         vm.initialize(args)
         runCurrent()
         assertEquals(SELECTED_COUNT, vm.state.value.count)
@@ -49,7 +56,7 @@ class SelectTokensNumberViewModelTest {
         val handle = SavedStateHandle()
         val vm = viewModel(handle)
         vm.initialize(args)
-        vm.selectCount(SELECTED_COUNT)
+        vm.onAction(SelectTokensNumberAction.Select(SELECTED_COUNT))
         val restored = viewModel(copy(handle))
         restored.initialize(args)
         runCurrent()
@@ -64,17 +71,17 @@ class SelectTokensNumberViewModelTest {
         tokens.beforeWrite = { writes += Unit; gate.await() }
         val vm = viewModel()
         vm.initialize(args)
-        vm.selectCount(SELECTED_COUNT)
-        vm.save()
-        vm.save()
-        vm.selectCount(MIN_TOKEN_COUNT)
+        vm.onAction(SelectTokensNumberAction.Select(SELECTED_COUNT))
+        vm.onAction(SelectTokensNumberAction.Confirm)
+        vm.onAction(SelectTokensNumberAction.Confirm)
+        vm.onAction(SelectTokensNumberAction.Select(MIN_TOKEN_COUNT))
         runCurrent()
         assertEquals(listOf(Unit), writes)
         assertEquals(SELECTED_COUNT, vm.state.value.count)
         assertFalse(vm.state.value.editable)
         gate.complete(Unit)
         runCurrent()
-        vm.save()
+        vm.onAction(SelectTokensNumberAction.Confirm)
         runCurrent()
         assertEquals(listOf(Unit), writes)
         assertEquals(SaveState.SAVED, vm.state.value.save)
@@ -84,15 +91,15 @@ class SelectTokensNumberViewModelTest {
     @Test fun errorKeepsDraftAndRetryUsesIt() = runTest(dispatcher) {
         val vm = viewModel()
         vm.initialize(args)
-        vm.selectCount(SELECTED_COUNT)
+        vm.onAction(SelectTokensNumberAction.Select(SELECTED_COUNT))
         tokens.failWrite = true
-        vm.save()
+        vm.onAction(SelectTokensNumberAction.Confirm)
         runCurrent()
         assertEquals(SaveState.ERROR, vm.state.value.save)
         assertEquals(SELECTED_COUNT, vm.state.value.count)
         assertTrue(vm.state.value.editable)
         tokens.failWrite = false
-        vm.save()
+        vm.onAction(SelectTokensNumberAction.Confirm)
         runCurrent()
         assertEquals(SELECTED_COUNT, tokens.values.value.count)
         assertEquals(SaveState.SAVED, vm.state.value.save)
@@ -104,8 +111,8 @@ class SelectTokensNumberViewModelTest {
         val handle = SavedStateHandle()
         val vm = viewModel(handle)
         vm.initialize(args)
-        vm.selectCount(SELECTED_COUNT)
-        vm.save()
+        vm.onAction(SelectTokensNumberAction.Select(SELECTED_COUNT))
+        vm.onAction(SelectTokensNumberAction.Confirm)
         runCurrent()
         val snapshot = copy(handle)
         store.clear()
@@ -122,7 +129,7 @@ class SelectTokensNumberViewModelTest {
         val handle = SavedStateHandle()
         val vm = viewModel(handle)
         vm.initialize(args)
-        vm.save()
+        vm.onAction(SelectTokensNumberAction.Confirm)
         runCurrent()
         val restored = viewModel(copy(handle))
         restored.initialize(args)
@@ -132,21 +139,14 @@ class SelectTokensNumberViewModelTest {
 
     @Test fun invalidCountsAreIgnoredAndSaveBeforeInitializationIsIgnored() = runTest(dispatcher) {
         val vm = viewModel()
-        vm.save()
-        vm.selectCount(SELECTED_COUNT)
+        vm.onAction(SelectTokensNumberAction.Confirm)
+        vm.onAction(SelectTokensNumberAction.Select(SELECTED_COUNT))
         runCurrent()
         assertNull(vm.state.value.count)
         vm.initialize(args)
-        vm.selectCount(MIN_TOKEN_COUNT - COUNT_STEP)
-        vm.selectCount(MAX_TOKEN_COUNT + COUNT_STEP)
+        vm.onAction(SelectTokensNumberAction.Select(MIN_TOKEN_COUNT - COUNT_STEP))
+        vm.onAction(SelectTokensNumberAction.Select(MAX_TOKEN_COUNT + COUNT_STEP))
         assertEquals(FakeBoardRepository.BOARD_SIZE, vm.state.value.count)
-    }
-
-    @Test fun reducerDoesNotMutatePreviousStateAndBoundsRestoredCount() {
-        val original = SelectTokensNumberUiState(count = MAX_TOKEN_COUNT)
-        val bounded = reduceTokensNumber(original, SelectTokensNumberAction.Initialize(MIN_TOKEN_COUNT, SELECTED_COUNT, MIN_TOKEN_COUNT))
-        assertEquals(MAX_TOKEN_COUNT, original.count)
-        assertEquals(SELECTED_COUNT, bounded.count)
     }
 
     private fun copy(handle: SavedStateHandle) = SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) })

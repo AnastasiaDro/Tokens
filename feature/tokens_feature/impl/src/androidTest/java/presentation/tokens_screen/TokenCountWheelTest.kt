@@ -45,7 +45,9 @@ class TokenCountWheelTest {
         compose.setContent {
             TokensTheme {
                 Box(Modifier.requiredSize(LANDSCAPE_WIDTH_DP.dp, LANDSCAPE_HEIGHT_DP.dp), contentAlignment = Alignment.Center) {
-                    SelectTokensNumberScreen(state.value, { state.value = state.value.copy(count = it) }, {}, {})
+                    SelectTokensNumberScreen(state.value, onAction = {
+                        if (it is SelectTokensNumberAction.Select) state.value = state.value.copy(count = it.count)
+                    })
                 }
             }
         }

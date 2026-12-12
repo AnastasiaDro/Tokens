@@ -51,10 +51,10 @@ class ScreenStateTest {
         val settings = settingsViewModel()
         assertTrue(board.state.value.loading)
         runCurrent()
-        val dialog = track(SelectTokensNumberViewModel(tokens, SavedStateHandle()))
+        val dialog = track(SelectTokensNumberViewModel(tokens, SavedStateHandle(), SelectTokensNumberNavigator()))
         dialog.initialize(SelectTokensNumberAlertData(MIN_TOKEN_COUNT, MAX_TOKEN_COUNT, FakeBoardRepository.BOARD_SIZE))
-        dialog.selectCount(SHRUNK_COUNT)
-        dialog.save()
+        dialog.onAction(SelectTokensNumberAction.Select(SHRUNK_COUNT))
+        dialog.onAction(SelectTokensNumberAction.Confirm)
         runCurrent()
         assertEquals(SaveState.SAVED, dialog.state.value.save)
         assertEquals(SHRUNK_COUNT, settings.state.value.tokens?.count)
@@ -144,10 +144,10 @@ class ScreenStateTest {
     @Test fun countDialogOnlyCompletesAfterSuccessfulWrite() = runTest(dispatcher) {
         val gate = CompletableDeferred<Unit>()
         tokens.beforeWrite = { gate.await() }
-        val vm = track(SelectTokensNumberViewModel(tokens, SavedStateHandle()))
+        val vm = track(SelectTokensNumberViewModel(tokens, SavedStateHandle(), SelectTokensNumberNavigator()))
         vm.initialize(SelectTokensNumberAlertData(MIN_TOKEN_COUNT, MAX_TOKEN_COUNT, FakeBoardRepository.BOARD_SIZE))
-        vm.selectCount(SHRUNK_COUNT)
-        vm.save()
+        vm.onAction(SelectTokensNumberAction.Select(SHRUNK_COUNT))
+        vm.onAction(SelectTokensNumberAction.Confirm)
         runCurrent()
         assertEquals(SaveState.SAVING, vm.state.value.save)
         tokens.failWrite = true
@@ -156,7 +156,7 @@ class ScreenStateTest {
         assertEquals(SaveState.ERROR, vm.state.value.save)
         assertEquals(FakeBoardRepository.BOARD_SIZE, tokens.values.value.count)
         tokens.failWrite = false
-        vm.save()
+        vm.onAction(SelectTokensNumberAction.Confirm)
         runCurrent()
         assertEquals(SaveState.SAVED, vm.state.value.save)
     }
