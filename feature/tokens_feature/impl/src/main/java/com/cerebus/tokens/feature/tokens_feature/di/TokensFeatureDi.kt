@@ -8,7 +8,7 @@ import data.persistence.effectsStore
 import data.tokens.DataStoreTokenBoardRepository
 import domain.repository.TokenBoardRepository
 import domain.repository.WinEffectsRepository
-import org.koin.androidx.viewmodel.dsl.viewModel
+import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 import org.koin.dsl.onClose
 import kotlinx.coroutines.CoroutineScope
