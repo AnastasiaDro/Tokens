@@ -1,5 +1,8 @@
 package com.cerebus.tokens.kmp.spike
 
+import presentation.tokens_screen.boardContentGeometry
+import presentation.tokens_screen.overlapsTopEndControl
+
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -47,16 +50,16 @@ class IosBoardContentGeometryTest {
     fun photoYieldsToTokensAndMenuInTightWindow() {
         val full = plan(TIGHT_WIDTH, TIGHT_HEIGHT, MAX_COUNT, wideLayout = false, showPhoto = true)
         assertEquals(NO_SIZE, full.photoSize)
-        assertTrue(full.overlapsMenu(TIGHT_WIDTH, TIGHT_HEIGHT, MINIMUM_DIAMETER))
+        assertTrue(full.overlapsTopEndControl(TIGHT_WIDTH, TIGHT_HEIGHT, MINIMUM_DIAMETER))
 
         val reservedWidth = TIGHT_WIDTH - MINIMUM_DIAMETER - PREFERRED_GAP
         val reserved = plan(reservedWidth, TIGHT_HEIGHT, MAX_COUNT, wideLayout = false, showPhoto = true)
-        assertFalse(reserved.overlapsMenu(TIGHT_WIDTH, TIGHT_HEIGHT, MINIMUM_DIAMETER))
+        assertFalse(reserved.overlapsTopEndControl(TIGHT_WIDTH, TIGHT_HEIGHT, MINIMUM_DIAMETER))
         assertTrue(reserved.tokens.diameter > NO_SIZE)
     }
 
     private fun plan(width: Int, height: Int, count: Int, wideLayout: Boolean, showPhoto: Boolean) =
-        iosBoardContentGeometry(width, height, count, PREFERRED_DIAMETER, PREFERRED_GAP,
+        boardContentGeometry(width, height, count, PREFERRED_DIAMETER, PREFERRED_GAP,
             MINIMUM_DIAMETER, wideLayout, showPhoto, PREFERRED_PHOTO_SIZE)
 
     private companion object {

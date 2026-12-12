@@ -6,10 +6,14 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.Density
@@ -40,11 +44,32 @@ class TokensScreenTest {
     @get:Rule val compose = createComposeRule()
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
+    @Composable
+    private fun TokenBoardForTest(
+        tokens: List<TokenState>,
+        enabled: Boolean,
+        onTokenClick: (String) -> Unit,
+        onClear: () -> Unit,
+        modifier: Modifier,
+    ) {
+        SharedTokenBoard(
+            tokens, enabled, onTokenClick, onClear,
+            baseColor = colorResource(R.color.baseColor),
+            preferredDiameter = dimensionResource(R.dimen.token_width),
+            preferredGap = TokensDimensions.SmallSpacing,
+            minimumTouchTarget = TokensDimensions.MinimumTouchTarget,
+            description = stringResource(R.string.token_description),
+            checkedDescription = stringResource(R.string.token_checked),
+            uncheckedDescription = stringResource(R.string.token_unchecked),
+            modifier = modifier,
+        )
+    }
+
     @Test fun allTwentyTokensFitSmallBoardAndClicksUseStableIdsAfterReorder() {
         val tokens = mutableStateOf(tokens())
         val clicks = mutableListOf<String>()
         compose.setContent { TokensTheme {
-            TokenBoard(tokens.value, true, { clicks += it }, {}, Modifier.size(BOARD_WIDTH.dp, BOARD_HEIGHT.dp))
+            TokenBoardForTest(tokens.value, true, { clicks += it }, {}, Modifier.size(BOARD_WIDTH.dp, BOARD_HEIGHT.dp))
         } }
         val bounds = compose.onNodeWithTag(TOKEN_BOARD_TAG).fetchSemanticsNode().boundsInRoot
         val sizes = tokens.value.map { token ->
@@ -65,7 +90,7 @@ class TokensScreenTest {
         val clicks = mutableListOf<String>()
         val enabled = mutableStateOf(true)
         compose.setContent { TokensTheme {
-            TokenBoard(tokens(), enabled.value, { clicks += it }, { clears += Unit },
+            TokenBoardForTest(tokens(), enabled.value, { clicks += it }, { clears += Unit },
                 Modifier.size(BOARD_WIDTH.dp, BOARD_HEIGHT.dp))
         } }
         val board = compose.onNodeWithTag(TOKEN_BOARD_TAG)

@@ -1,21 +1,6 @@
 package presentation.tokens_screen
 
-internal fun tokenBoardGeometry(
-    width: Int,
-    height: Int,
-    count: Int,
-    preferredDiameter: Int,
-    preferredGap: Int,
-    minimumDiameter: Int,
-    wideLayout: Boolean = false,
-): TokenBoardGeometry = calculateTokenBoardGeometry(
-    width, height, count, preferredDiameter, preferredGap, minimumDiameter, wideLayout,
-)
-
-internal const val PHONE_BOARD_COLUMNS = SHARED_PHONE_BOARD_COLUMNS
-internal const val WIDE_BOARD_COLUMNS = SHARED_WIDE_BOARD_COLUMNS
-
-internal data class BoardContentGeometry(
+data class BoardContentGeometry(
     val boardWidth: Int,
     val boardHeight: Int,
     val tokens: TokenBoardGeometry,
@@ -25,7 +10,7 @@ internal data class BoardContentGeometry(
 )
 
 /** The menu can use the empty corner unless it intersects the actual token or photo bounds. */
-internal fun BoardContentGeometry.overlapsTopEndControl(width: Int, height: Int, controlSize: Int): Boolean {
+fun BoardContentGeometry.overlapsTopEndControl(width: Int, height: Int, controlSize: Int): Boolean {
     val controlLeft = width - controlSize
     val tokensTop = (boardHeight - tokens.height) / CENTER_DIVISOR
     val tokensRight = (boardWidth + tokens.rowWidth(tokens.columns)) / CENTER_DIVISOR
@@ -36,7 +21,7 @@ internal fun BoardContentGeometry.overlapsTopEndControl(width: Int, height: Int,
     return tokensOverlap || photoOverlaps
 }
 
-internal fun boardContentGeometry(
+fun boardContentGeometry(
     width: Int,
     height: Int,
     count: Int,
@@ -48,7 +33,7 @@ internal fun boardContentGeometry(
     preferredPhotoSize: Int,
     largePortraitLayout: Boolean = false,
 ): BoardContentGeometry {
-    val base = tokenBoardGeometry(width, height, count, preferredDiameter, preferredGap, minimumDiameter, wideLayout)
+    val base = calculateTokenBoardGeometry(width, height, count, preferredDiameter, preferredGap, minimumDiameter, wideLayout)
     val below = height > width
     if (!showPhoto) return BoardContentGeometry(width, height, base, NO_SIZE, below)
     if (largePortraitLayout && below) {
@@ -83,7 +68,6 @@ internal fun boardContentGeometry(
 private const val NO_SIZE = 0
 private const val PHOTO_MAIN_AXIS_DIVISOR = 4
 private const val PHOTO_CROSS_AXIS_DIVISOR = 2
-private const val RADIUS_DIVISOR = 2
 private const val CENTER_DIVISOR = 2
 private const val TABLET_PHOTO_SIZE_MULTIPLIER = 2
 private const val TABLET_PHOTO_GAP_MULTIPLIER = 2

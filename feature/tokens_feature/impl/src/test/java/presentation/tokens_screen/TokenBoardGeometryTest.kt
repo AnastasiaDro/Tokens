@@ -33,7 +33,7 @@ class TokenBoardGeometryTest {
     @Test fun twentyTokensPreferFourRowsOfFiveOnPhone() {
         for ((width, height) in listOf(PHONE_WIDTH to TALL_HEIGHT, PHONE_LANDSCAPE_WIDTH to PHONE_LANDSCAPE_HEIGHT)) {
             val result = geometry(width, height)
-            assertEquals(PHONE_BOARD_COLUMNS, result.columns)
+            assertEquals(SHARED_PHONE_BOARD_COLUMNS, result.columns)
             assertEquals(FOUR_ROWS, result.rows)
             assertTrue(result.diameter >= MINIMUM_DIAMETER)
         }
@@ -42,7 +42,7 @@ class TokenBoardGeometryTest {
     @Test fun wideWindowPrefersTwoRowsOfTenIncludingPhoto() {
         val plan = boardContentGeometry(WIDE_SIZE, TALL_HEIGHT, MAX_TOKEN_COUNT, PREFERRED_DIAMETER,
             PREFERRED_GAP, MINIMUM_DIAMETER, true, true, PHOTO_SIZE)
-        assertEquals(WIDE_BOARD_COLUMNS, plan.tokens.columns)
+        assertEquals(SHARED_WIDE_BOARD_COLUMNS, plan.tokens.columns)
         assertEquals(TWO_ROWS, plan.tokens.rows)
         assertEquals(PREFERRED_DIAMETER, plan.tokens.diameter)
         assertEquals(PHOTO_SIZE, plan.photoSize)
@@ -51,14 +51,14 @@ class TokenBoardGeometryTest {
 
     @Test fun gapsShrinkBeforeChangingThePhoneGrid() {
         val result = geometry(NARROW_SIZE, MINIMUM_DIAMETER * FOUR_ROWS)
-        assertEquals(PHONE_BOARD_COLUMNS, result.columns)
+        assertEquals(SHARED_PHONE_BOARD_COLUMNS, result.columns)
         assertEquals(MINIMUM_DIAMETER, result.diameter)
         assertEquals(EMPTY_SIZE, result.gap)
     }
 
     @Test fun shortWindowChangesGridToKeepLargerEqualTokens() {
         val result = geometry(PHONE_WIDTH, SHORT_HEIGHT)
-        assertNotEquals(PHONE_BOARD_COLUMNS, result.columns)
+        assertNotEquals(SHARED_PHONE_BOARD_COLUMNS, result.columns)
         assertTrue(result.diameter > SHORT_HEIGHT / FOUR_ROWS)
         assertTrue(result.height <= SHORT_HEIGHT)
     }
@@ -83,8 +83,9 @@ class TokenBoardGeometryTest {
             assertEquals(geometry(TABLET_WIDTH, TABLET_HEIGHT, count), plan.tokens)
             assertEquals(PHOTO_SIZE * TABLET_PHOTO_SCALE, plan.photoSize)
             val tokensTop = (TABLET_HEIGHT - plan.tokens.height) / CENTER_DIVISOR
-            assertEquals(tokensTop - PREFERRED_GAP * TABLET_GAP_SCALE, plan.photoTop!! + plan.photoSize)
-            assertTrue(plan.photoTop >= EMPTY_SIZE)
+            val photoTop = requireNotNull(plan.photoTop)
+            assertEquals(tokensTop - PREFERRED_GAP * TABLET_GAP_SCALE, photoTop + plan.photoSize)
+            assertTrue(photoTop >= EMPTY_SIZE)
             assertFalse(plan.overlapsTopEndControl(TABLET_WIDTH, TABLET_HEIGHT, MINIMUM_DIAMETER))
         }
     }
@@ -96,8 +97,9 @@ class TokenBoardGeometryTest {
         assertEquals(height, plan.boardHeight)
         assertEquals(geometry(TABLET_WIDTH, height), plan.tokens)
         assertTrue(plan.photoSize in MINIMUM_DIAMETER until PHOTO_SIZE * TABLET_PHOTO_SCALE)
-        assertTrue(plan.photoTop!! >= EMPTY_SIZE)
-        assertTrue(plan.photoTop + plan.photoSize < (height - plan.tokens.height) / CENTER_DIVISOR)
+        val photoTop = requireNotNull(plan.photoTop)
+        assertTrue(photoTop >= EMPTY_SIZE)
+        assertTrue(photoTop + plan.photoSize < (height - plan.tokens.height) / CENTER_DIVISOR)
     }
 
     @Test fun emptyBoardHasNoDimensions() {
@@ -142,7 +144,7 @@ class TokenBoardGeometryTest {
     }
 
     private fun geometry(width: Int, height: Int, count: Int = MAX_TOKEN_COUNT, wide: Boolean = false) =
-        tokenBoardGeometry(width, height, count, PREFERRED_DIAMETER, PREFERRED_GAP, MINIMUM_DIAMETER, wide)
+        calculateTokenBoardGeometry(width, height, count, PREFERRED_DIAMETER, PREFERRED_GAP, MINIMUM_DIAMETER, wide)
 
     private companion object {
         const val EMPTY_SIZE = 0
