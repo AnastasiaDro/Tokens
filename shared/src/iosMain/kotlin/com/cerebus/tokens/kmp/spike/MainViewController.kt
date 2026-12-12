@@ -4,6 +4,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.window.ComposeUIViewController
 import androidx.navigation.NavController
+import androidx.navigation.NavHostController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.dialog
@@ -13,6 +14,7 @@ import data.persistence.iosStorageDirectory
 import di.colorDialogViewModel
 import di.countDialogViewModel
 import di.settingsViewModel
+import di.tokensViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -21,8 +23,8 @@ import navigation.tokensDestinations
 import org.koin.compose.KoinIsolatedContext
 import org.koin.dsl.koinApplication
 import presentation.settings_screen.SettingsNavigator
-import presentation.tokens_screen.TokensController
-import presentation.tokens_screen.TokensDestination
+import presentation.tokens_screen.TokensNavigator
+import presentation.tokens_screen.TokensRoute
 
 fun mainViewController() = IosApp.createViewController()
 
@@ -38,40 +40,21 @@ fun iosAppOnStop() = IosApp.onStop()
 /** Owns one set of file-backed repositories for the lifetime of the iOS application. */
 internal object IosApp {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private var navigateFromBoard: ((TokensDestination) -> Unit)? = null
+    private var boardNav: NavHostController? = null
     val photoDialog = mutableStateOf(false)
     val repositories = IosRepositories(iosStorageDirectory(), scope)
     private val source = IosTokensSource(repositories, scope)
     private val settingsKoinApplication = koinApplication {
         modules(iosSettingsModule(source, repositories))
     }
-    private val sound = IosWinSoundPlayer()
     private val photoPicker = IosPhotoPicker()
     private val photoViewModel = IosPhotoViewModel(source, repositories.reinforcement,
         IosPhotoNavigator(), scope, photoPicker.cameraAvailable)
-    val controller = TokensController(
-        repositories.tokens,
-        source.state,
-        source.state.value,
-        { source.state.value },
-        source::retry,
-        { destination ->
-            when (destination) {
-                is TokensDestination.SelectCount, TokensDestination.Settings -> navigateFromBoard?.invoke(destination)
-                TokensDestination.Photo -> photoDialog.value = true
-            }
-        },
-        scope,
-    )
-
-    private val lifecycle = IosBoardLifecycle(controller::onStart, controller::onStop)
+    private val lifecycle = IosBoardLifecycle()
 
     fun onStart() = lifecycle.sceneChanged(true)
 
-    fun onStop() {
-        lifecycle.sceneChanged(false)
-        sound.stop()
-    }
+    fun onStop() = lifecycle.sceneChanged(false)
 
     private fun navigateSettings(destination: SettingsNavigator.Destination, nav: NavController) {
         when (destination) {
@@ -87,38 +70,43 @@ internal object IosApp {
         TokensSharedApp {
             val nav = rememberNavController()
             DisposableEffect(nav) {
-                val navigate: (TokensDestination) -> Unit = { destination ->
-                    if (nav.currentDestination?.hasRoute<Board>() == true) {
-                        when (destination) {
-                            TokensDestination.Settings -> nav.navigate(Settings) { launchSingleTop = true }
-                            is TokensDestination.SelectCount -> nav.navigate(IosCountDestination(destination.count))
-                            TokensDestination.Photo -> Unit
-                        }
-                    }
-                }
-                navigateFromBoard = navigate
+                boardNav = nav
                 val listener = NavController.OnDestinationChangedListener { controller, destination, _ ->
-                    if (navigateFromBoard === navigate) {
-                        lifecycle.destinationChanged(
-                            isBoard = destination.hasRoute<Board>(),
-                            isBoardUnderDialog = destination.hasRoute<IosCountDestination>() &&
-                                controller.previousBackStackEntry?.destination?.hasRoute<Board>() == true,
-                        )
+                    if (boardNav === nav) {
+                        val boardEntry = when {
+                            destination.hasRoute<Board>() -> controller.currentBackStackEntry
+                            destination.hasRoute<IosCountDestination>() ->
+                                controller.previousBackStackEntry?.takeIf { it.destination.hasRoute<Board>() }
+                            else -> null
+                        }
+                        lifecycle.destinationChanged(boardEntry?.id)
                     }
                 }
                 nav.addOnDestinationChangedListener(listener)
                 onDispose {
                     nav.removeOnDestinationChangedListener(listener)
-                    if (navigateFromBoard === navigate) {
-                        navigateFromBoard = null
-                        lifecycle.detach()
+                    if (boardNav === nav) {
+                        boardNav = null
+                        lifecycle.destinationChanged(null)
                     }
                 }
             }
             KoinIsolatedContext(settingsKoinApplication) {
                 NavHost(nav, startDestination = Board) {
                     tokensDestinations<Board, Settings>(
-                        board = { IosTokensScreen(controller, sound) },
+                        board = { entry ->
+                            val viewModel = tokensViewModel(entry)
+                            IosTokensEffects(entry.id, viewModel, lifecycle)
+                            TokensRoute(viewModel, onNavigate = { destination ->
+                                if (nav.currentBackStackEntry == entry) {
+                                    when (destination) {
+                                        TokensNavigator.Destination.Settings -> nav.navigate(Settings) { launchSingleTop = true }
+                                        is TokensNavigator.Destination.SelectCount -> nav.navigate(IosCountDestination(destination.count))
+                                        TokensNavigator.Destination.Photo -> photoDialog.value = true
+                                    }
+                                }
+                            }, content = { state, onAction -> IosTokensScreen(state, onAction) })
+                        },
                         settings = { entry ->
                             IosSettingsRoute(settingsViewModel(entry)) { destination ->
                                 if (nav.currentBackStackEntry == entry) {

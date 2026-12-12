@@ -1,31 +1,41 @@
 package com.cerebus.tokens.kmp.spike
 
-/** A transition can compose both screens. Only the current destination owns board effects. */
-internal class IosBoardLifecycle(
-    private val start: () -> Unit,
-    private val stop: () -> Unit,
-) {
+/** Scene and navigation state are independent of when the board content enters composition. */
+internal class IosBoardLifecycle {
     private var foreground = false
-    private var board = false
+    private var visibleEntry: String? = null
+    private var binding: Binding? = null
+    private var active: Binding? = null
 
-    fun sceneChanged(active: Boolean) {
-        if (foreground == active) return
-        foreground = active
-        if (board) {
-            if (active) start() else stop()
+    fun bind(entry: String, start: () -> Unit, stop: () -> Unit): AutoCloseable {
+        val current = Binding(entry, start, stop)
+        binding = current
+        updateActiveBinding()
+        return AutoCloseable {
+            if (binding === current) {
+                binding = null
+                updateActiveBinding()
+            }
         }
     }
 
-    fun destinationChanged(isBoard: Boolean, isBoardUnderDialog: Boolean = false) {
-        val boardVisible = isBoard || isBoardUnderDialog
-        if (board == boardVisible) return
-        board = boardVisible
-        // SettingsClicked already stops the controller before navigating.
-        if (board && foreground) start()
+    fun sceneChanged(active: Boolean) {
+        foreground = active
+        updateActiveBinding()
     }
 
-    fun detach() {
-        if (board && foreground) stop()
-        board = false
+    fun destinationChanged(boardEntry: String?) {
+        visibleEntry = boardEntry
+        updateActiveBinding()
     }
+
+    private fun updateActiveBinding() {
+        val next = binding?.takeIf { foreground && it.entry == visibleEntry }
+        if (active === next) return
+        active?.stop?.invoke()
+        active = next
+        next?.start?.invoke()
+    }
+
+    private class Binding(val entry: String, val start: () -> Unit, val stop: () -> Unit)
 }

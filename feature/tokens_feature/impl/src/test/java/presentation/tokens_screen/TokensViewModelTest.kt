@@ -1,6 +1,9 @@
 package presentation.tokens_screen
 
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import domain.repository.WIN_EFFECTS_DURATION_MS
 import kotlinx.coroutines.*
 import kotlinx.coroutines.test.*
@@ -29,8 +32,8 @@ class TokensViewModelTest {
         source = SettingsSnapshotSource(tokens, effects, reinforcement,
             CoroutineScope(SupervisorJob() + dispatcher))
         navigationBinding = navigator.bind { destinations += it }
-        vm = TokensViewModel(tokens, source, navigator)
-        store.put("tokens", vm)
+        val factory = viewModelFactory { initializer { TokensViewModel(tokens, source.asTokensSource(), navigator) } }
+        vm = ViewModelProvider.create(store, factory)[TokensViewModel::class]
         vm.onStart()
     }
     @After fun tearDown() { store.clear(); source.close(); navigationBinding.close(); Dispatchers.resetMain() }
@@ -90,9 +93,8 @@ class TokensViewModelTest {
         win()
         runCurrent()
         vm.onStop()
-        gate.complete(Unit)
-        runCurrent()
         vm.onStart()
+        gate.complete(Unit)
         runCurrent()
         assertTrue(tokens.values.value.completed)
         assertFalse(vm.state.value.effects.isSoundPlaying)
@@ -200,7 +202,8 @@ class TokensViewModelTest {
         runCurrent()
         assertEquals(EXPECTED_SUCCESSFUL_WRITES, tokens.writeAttempts)
         assertTrue(vm.state.value.board!!.tokens.first().checked)
-        vm.onAction(TokensAction.Observed(source.state.value))
+        effects.setAnimation(false)
+        runCurrent()
         vm.onAction(TokensAction.TokenClicked("removed-token"))
         runCurrent()
         assertEquals(EXPECTED_SUCCESSFUL_WRITES, tokens.writeAttempts)
@@ -219,7 +222,8 @@ class TokensViewModelTest {
         runCurrent()
         vm.onAction(TokensAction.SelectCountClicked)
         vm.onAction(TokensAction.PhotoClicked)
-        vm.onAction(TokensAction.Observed(source.state.value))
+        effects.setAnimation(false)
+        runCurrent()
         reinforcement.setEnabled(false)
         runCurrent()
         vm.onAction(TokensAction.PhotoClicked)
@@ -243,6 +247,26 @@ class TokensViewModelTest {
         assertTrue(destinations.isEmpty())
         vm.onAction(TokensAction.SettingsClicked)
         assertEquals(listOf(TokensNavigator.Destination.Settings), destinations)
+    }
+
+    @Test fun clearingViewModelStoreCancelsPendingWriteAndStopsObservation() = runTest(dispatcher) {
+        runCurrent()
+        val gate = CompletableDeferred<Unit>()
+        var writeEnded = false
+        tokens.beforeWrite = {
+            try { gate.await() } finally { writeEnded = true }
+        }
+        vm.onAction(TokensAction.TokenClicked(tokens.values.value.tokens.first().id))
+        runCurrent()
+        store.clear()
+        runCurrent()
+        assertTrue(writeEnded)
+        assertFalse(gate.isCompleted)
+        assertEquals(FakeBoardRepository.NO_WRITES, tokens.successfulWrites)
+        tokens.beforeWrite = {}
+        tokens.resize(SINGLE_TOKEN)
+        runCurrent()
+        assertEquals(FakeBoardRepository.BOARD_SIZE, vm.state.value.board!!.count)
     }
 
     private companion object {

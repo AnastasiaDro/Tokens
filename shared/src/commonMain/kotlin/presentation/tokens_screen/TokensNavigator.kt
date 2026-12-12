@@ -14,7 +14,7 @@ class TokensNavigator {
     fun settings() { navigate(Destination.Settings) }
     fun photo() { navigate(Destination.Photo) }
 
-    internal fun bind(onNavigate: (Destination) -> Unit): AutoCloseable {
+    fun bind(onNavigate: (Destination) -> Unit): AutoCloseable {
         val current = Binding(onNavigate)
         binding = current
         return AutoCloseable {

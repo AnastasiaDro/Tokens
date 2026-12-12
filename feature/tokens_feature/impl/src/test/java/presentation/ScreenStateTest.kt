@@ -47,7 +47,7 @@ class ScreenStateTest {
     @After fun after() { store.clear(); source.close(); Dispatchers.resetMain() }
 
     @Test fun twoScreensAndLateSubscriberSeeSameSavedSettings() = runTest(dispatcher) {
-        val board = track(TokensViewModel(tokens, source, TokensNavigator()))
+        val board = track(TokensViewModel(tokens, source.asTokensSource(), TokensNavigator()))
         val settings = settingsViewModel()
         assertTrue(board.state.value.loading)
         runCurrent()
@@ -71,7 +71,7 @@ class ScreenStateTest {
     }
 
     @Test fun boardPreloadsSettingsAndClosingViewModelsDoesNotDiscardSnapshot() = runTest(dispatcher) {
-        val board = track(TokensViewModel(tokens, source, TokensNavigator()))
+        val board = track(TokensViewModel(tokens, source.asTokensSource(), TokensNavigator()))
         effects.setAnimation(false)
         reinforcement.setEnabled(true)
         runCurrent()
@@ -115,7 +115,7 @@ class ScreenStateTest {
 
     @Test fun readFailureIsNotAnEmptyBoardAndCanRetry() = runTest(dispatcher) {
         tokens.failRead = true
-        val vm = track(TokensViewModel(tokens, source, TokensNavigator()))
+        val vm = track(TokensViewModel(tokens, source.asTokensSource(), TokensNavigator()))
         runCurrent()
         assertNull(vm.state.value.board)
         assertEquals(StorageFailure.READ, vm.state.value.error)

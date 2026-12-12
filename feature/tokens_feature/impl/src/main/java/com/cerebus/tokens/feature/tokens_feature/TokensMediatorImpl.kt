@@ -10,6 +10,7 @@ import kotlinx.serialization.Serializable
 import di.colorDialogViewModel
 import di.countDialogViewModel
 import di.settingsViewModel
+import di.tokensViewModel
 import org.koin.core.context.GlobalContext
 import navigation.tokensDestinations
 import presentation.settings_screen.*
@@ -24,15 +25,17 @@ internal class TokensMediatorImpl : TokensMediator {
             tokensDestinations<TokensBoard, TokensSettings>(
                 settingsDeepLinks = listOf(navDeepLink { uriPattern = SETTINGS_DEEP_LINK }),
                 board = { entry ->
-                    val vm = navigationViewModel<TokensViewModel>(entry)
+                    val vm = tokensViewModel(entry)
                     TokensLifecycle(vm)
-                    TokensRoute(vm) { destination ->
-                        when (destination) {
-                            is TokensNavigator.Destination.SelectCount -> navController.navigate(CountDestination(destination.count))
-                            TokensNavigator.Destination.Settings -> navController.navigate(TokensSettings)
-                            TokensNavigator.Destination.Photo -> GlobalContext.get().get<ReinforcementPhotoMediator>().open(navController)
+                    TokensRoute(vm, onNavigate = { destination ->
+                        if (navController.currentBackStackEntry == entry) {
+                            when (destination) {
+                                is TokensNavigator.Destination.SelectCount -> navController.navigate(CountDestination(destination.count))
+                                TokensNavigator.Destination.Settings -> navController.navigate(TokensSettings)
+                                TokensNavigator.Destination.Photo -> GlobalContext.get().get<ReinforcementPhotoMediator>().open(navController)
+                            }
                         }
-                    }
+                    }) { state, onAction -> AndroidTokensContent(state, onAction) }
                 },
                 settings = { entry ->
                     val vm = settingsViewModel(entry)

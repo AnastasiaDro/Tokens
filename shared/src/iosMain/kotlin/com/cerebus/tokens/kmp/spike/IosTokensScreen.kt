@@ -29,11 +29,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.RippleConfiguration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -56,9 +52,8 @@ import androidx.compose.ui.window.PopupProperties
 import org.jetbrains.compose.resources.stringResource
 import presentation.state.StorageFailure
 import presentation.tokens_screen.SharedTokenBoard
-import presentation.tokens_screen.TokensCommand
-import presentation.tokens_screen.TokensController
-import presentation.tokens_screen.WinEffectsState
+import presentation.tokens_screen.TokensAction
+import presentation.tokens_screen.TokensUiState
 import tokens.shared.generated.resources.Res
 import tokens.shared.generated.resources.board_menu
 import tokens.shared.generated.resources.clear_tokens
@@ -74,10 +69,9 @@ import tokens.shared.generated.resources.tokens_read_retry
 
 @Composable
 internal fun IosTokensScreen(
-    controller: TokensController,
-    sound: IosWinSoundPlayer,
+    state: TokensUiState,
+    onAction: (TokensAction) -> Unit,
 ) {
-    val state by controller.state.collectAsState()
     val board = state.board
     val ready = !state.loading && board != null && state.error != StorageFailure.READ
     val showPhoto = state.reinforcement?.enabled == true
@@ -86,19 +80,10 @@ internal fun IosTokensScreen(
     val uncheckedDescription = stringResource(Res.string.token_unchecked)
     val photoDescription = stringResource(Res.string.reinforcement_photo)
     val effects = state.effects
-    var lastCelebration by remember { mutableLongStateOf(WinEffectsState.NO_CELEBRATION_ID) }
-    LaunchedEffect(effects.celebrationId, effects.isSoundPlaying) {
-        if (effects.celebrationId != lastCelebration) {
-            lastCelebration = effects.celebrationId
-            if (effects.isSoundPlaying) sound.play()
-        }
-        if (!effects.isSoundPlaying) sound.stop()
-    }
-    DisposableEffect(sound) { onDispose { sound.stop() } }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(SCREEN_PADDING)) {
             if (state.loading || state.error != null) {
-                TextButton(onClick = { controller.onAction(TokensCommand.RetryClicked) },
+                TextButton(onClick = { onAction(TokensAction.RetryClicked) },
                     enabled = state.error != null && !state.saving) {
                     Text(when (state.error) {
                         StorageFailure.READ -> stringResource(Res.string.tokens_read_retry)
@@ -129,8 +114,8 @@ internal fun IosTokensScreen(
                     SharedTokenBoard(
                         tokens = board?.tokens.orEmpty(),
                         enabled = ready,
-                        onTokenClick = { controller.onAction(TokensCommand.TokenClicked(it)) },
-                        onClear = { controller.onAction(TokensCommand.ClearClicked) },
+                        onTokenClick = { onAction(TokensAction.TokenClicked(it)) },
+                        onClear = { onAction(TokensAction.ClearClicked) },
                         baseColor = Color(BASE_COLOR_ARGB.toInt()),
                         preferredDiameter = TOKEN_DIAMETER,
                         preferredGap = TOKEN_GAP,
@@ -142,7 +127,7 @@ internal fun IosTokensScreen(
                         plannedGeometry = plan.tokens,
                     )
                     if (plan.photoSize > NO_SIZE) {
-                        Surface(onClick = { controller.onAction(TokensCommand.PhotoClicked) },
+                        Surface(onClick = { onAction(TokensAction.PhotoClicked) },
                             modifier = Modifier.align(if (plan.photoBelow) Alignment.BottomCenter else Alignment.CenterEnd)
                                 .size(with(density) { plan.photoSize.toDp() })
                                 .testTag(IOS_REINFORCEMENT_TAG)
@@ -157,7 +142,7 @@ internal fun IosTokensScreen(
         }
         Box(Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(SCREEN_PADDING)) {
-            IosBoardMenu(ready, showPhoto, controller::onAction)
+            IosBoardMenu(ready, showPhoto, onAction)
         }
         IosWinCelebration(effects, Modifier.matchParentSize())
     }
@@ -168,7 +153,7 @@ internal fun IosTokensScreen(
 private fun IosBoardMenu(
     boardEnabled: Boolean,
     showPhoto: Boolean,
-    onAction: (TokensCommand) -> Unit,
+    onAction: (TokensAction) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val menuDescription = stringResource(Res.string.board_menu)
@@ -210,21 +195,21 @@ private fun IosBoardMenu(
                         Column(Modifier.padding(vertical = MENU_VERTICAL_PADDING)) {
                             IosMenuItem(stringResource(Res.string.tokens_count), enabled = boardEnabled) {
                                 expanded = false
-                                onAction(TokensCommand.SelectCountClicked)
+                                onAction(TokensAction.SelectCountClicked)
                             }
                             IosMenuItem(stringResource(Res.string.clear_tokens), enabled = boardEnabled) {
                                 expanded = false
-                                onAction(TokensCommand.ClearClicked)
+                                onAction(TokensAction.ClearClicked)
                             }
                             HorizontalDivider(Modifier.padding(horizontal = MENU_DIVIDER_PADDING),
                                 thickness = MENU_DIVIDER_THICKNESS, color = SharedTokensColors.Divider)
                             IosMenuItem(stringResource(Res.string.settings_title)) {
                                 expanded = false
-                                onAction(TokensCommand.SettingsClicked)
+                                onAction(TokensAction.SettingsClicked)
                             }
                             if (showPhoto) IosMenuItem(stringResource(Res.string.reinforcement_photo)) {
                                 expanded = false
-                                onAction(TokensCommand.PhotoClicked)
+                                onAction(TokensAction.PhotoClicked)
                             }
                         }
                     }

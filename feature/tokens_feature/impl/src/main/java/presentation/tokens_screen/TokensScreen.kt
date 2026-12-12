@@ -25,7 +25,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cerebus.tokens.core.ui.PhotoPreview
 import com.cerebus.tokens.core.ui.theme.TokensColors
 import com.cerebus.tokens.core.ui.theme.TokensComponentDefaults
@@ -37,18 +36,12 @@ import presentation.state.TokenState
 import com.cerebus.tokens.core.ui.R as CoreR
 
 @Composable
-internal fun TokensRoute(
-    viewModel: TokensViewModel,
-    onNavigate: (TokensNavigator.Destination) -> Unit,
+internal fun AndroidTokensContent(
+    state: TokensUiState,
+    onAction: (TokensAction) -> Unit,
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    val navigate by rememberUpdatedState(onNavigate)
-    DisposableEffect(viewModel.navigator) {
-        val binding = viewModel.navigator.bind { navigate(it) }
-        onDispose { binding.close() }
-    }
     Box(Modifier.fillMaxSize()) {
-        TokensScreen(state, onAction = viewModel::onAction)
+        TokensScreen(state, onAction)
         WinCelebration(state.effects, Modifier.matchParentSize())
     }
 }

@@ -1,9 +1,13 @@
 package presentation.tokens_screen
 
 import presentation.state.BoardState
+import presentation.state.toState
 
 /** Pure state transformations; actions and side effects are handled by the ViewModel. */
 object TokensReducer {
+    internal fun TokensUiState.observed(source: TokensObservation): TokensUiState =
+        boardObserved(source.snapshot?.board?.toState(), source.snapshot?.reinforcement, source.loading, source.readFailure)
+
     fun TokensUiState.boardObserved(
         board: BoardState?,
         reinforcement: ReinforcementUiState?,

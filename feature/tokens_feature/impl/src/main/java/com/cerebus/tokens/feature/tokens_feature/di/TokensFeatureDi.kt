@@ -11,23 +11,22 @@ import data.tokens.DataStoreTokenBoardRepository
 import di.colorDialogModule
 import di.countDialogModule
 import di.settingsModule
+import di.tokensModule
 import domain.repository.TokenBoardRepository
 import domain.repository.WinEffectsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 import org.koin.dsl.onClose
 import presentation.settings_screen.asSettingsSource
 import presentation.state.SettingsSnapshotSource
-import presentation.tokens_screen.TokensNavigator
-import presentation.tokens_screen.TokensViewModel
+import presentation.tokens_screen.asTokensSource
 import presentation.tokens_screen.WinSoundOutput
 import presentation.tokens_screen.WinSoundPlayer
 
 val tokensFeatureModule = module {
-    includes(settingsModule(), countDialogModule(), colorDialogModule())
+    includes(settingsModule(), countDialogModule(), colorDialogModule(), tokensModule())
 
     factory<WinSoundOutput> { WinSoundPlayer(get(), get<LoggerFactory>().createLogger("WinSoundPlayer")) }
     single<TokensMediator> { TokensMediatorImpl() }
@@ -36,8 +35,7 @@ val tokensFeatureModule = module {
     single {
         SettingsSnapshotSource(get(), get(), get(), CoroutineScope(SupervisorJob() + Dispatchers.Default))
     } onClose { it?.close() }
-    factory { TokensNavigator() }
-    viewModel { TokensViewModel(get(), get(), get()) }
+    single { get<SettingsSnapshotSource>().asTokensSource() }
     single { get<SettingsSnapshotSource>().asSettingsSource() }
     single<domain.repository.ReinforcementRepository> { get<ReinforcementRepository>() }
 }
