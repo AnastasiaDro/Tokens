@@ -21,13 +21,14 @@ import platform.Foundation.NSDateFormatter
 import presentation.settings_screen.SettingsUiState
 import presentation.settings_screen.SharedSettingsScreen
 import presentation.settings_screen.SettingsAction
+import presentation.settings_screen.SettingsNavigator
 import presentation.settings_screen.SettingsScreenText
 import tokens.shared.generated.resources.*
 
 @Composable
 internal fun IosSettingsRoute(
     viewModel: IosSettingsViewModel,
-    onNavigate: (IosSettingsNavigator.Destination) -> Unit,
+    onNavigate: (SettingsNavigator.Destination) -> Unit,
 ) {
     val state by viewModel.state.collectAsState()
     val currentOnNavigate by rememberUpdatedState(onNavigate)
@@ -35,8 +36,8 @@ internal fun IosSettingsRoute(
     DisposableEffect(viewModel.navigator, uriHandler) {
         val binding = viewModel.navigator.bind { destination ->
             when (destination) {
-                IosSettingsNavigator.Destination.Youtube -> uriHandler.openUri(YOUTUBE_URL)
-                IosSettingsNavigator.Destination.OtherApps -> uriHandler.openUri(OTHER_APPS_URL)
+                SettingsNavigator.Destination.Youtube -> uriHandler.openUri(YOUTUBE_URL)
+                SettingsNavigator.Destination.OtherApps -> uriHandler.openUri(OTHER_APPS_URL)
                 else -> currentOnNavigate(destination)
             }
         }

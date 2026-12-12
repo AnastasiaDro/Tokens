@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import presentation.settings_screen.SettingsController
 import presentation.settings_screen.SettingsAction
+import presentation.settings_screen.SettingsNavigator
 import presentation.settings_screen.SettingsObservation
 import presentation.settings_screen.SettingsReducer
 import presentation.settings_screen.SettingsReducer.observed
@@ -20,43 +21,11 @@ import presentation.settings_screen.SettingsUiState
 import presentation.settings_screen.TokenSettingsState
 import presentation.tokens_screen.TokensObservation
 
-/** Bound only while the settings route is on screen. */
-internal class IosSettingsNavigator {
-    private var binding: Binding? = null
-
-    sealed interface Destination {
-        data object Back : Destination
-        data class SelectCount(val count: Int) : Destination
-        data object SelectColor : Destination
-        data object Youtube : Destination
-        data object OtherApps : Destination
-    }
-
-    fun back() { binding?.navigate?.invoke(Destination.Back) }
-    fun selectCount(count: Int) { binding?.navigate?.invoke(Destination.SelectCount(count)) }
-    fun selectColor() { binding?.navigate?.invoke(Destination.SelectColor) }
-    fun youtube() { binding?.navigate?.invoke(Destination.Youtube) }
-    fun otherApps() { binding?.navigate?.invoke(Destination.OtherApps) }
-
-    fun bind(onNavigate: (Destination) -> Unit): Binding {
-        val current = Binding(onNavigate) { if (binding === it) binding = null }
-        binding = current
-        return current
-    }
-
-    class Binding internal constructor(
-        internal val navigate: (Destination) -> Unit,
-        private val unbind: (Binding) -> Unit,
-    ) {
-        fun close() = unbind(this)
-    }
-}
-
 internal class IosSettingsViewModel(
     private val source: IosTokensSource,
     private val effects: WinEffectsRepository,
     private val reinforcement: IosReinforcementRepository,
-    val navigator: IosSettingsNavigator,
+    val navigator: SettingsNavigator,
     private val scope: CoroutineScope,
 ) {
     private val mutableState = MutableStateFlow(with(SettingsReducer) {

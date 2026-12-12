@@ -4,9 +4,12 @@ import androidx.compose.ui.window.ComposeUIViewController
 import androidx.compose.runtime.mutableStateOf
 import data.persistence.IosRepositories
 import data.persistence.iosStorageDirectory
+import di.settingsModule
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import org.koin.dsl.koinApplication
+import presentation.settings_screen.SettingsNavigator
 import presentation.tokens_screen.TokensController
 import presentation.tokens_screen.TokensDestination
 
@@ -28,9 +31,9 @@ internal object IosApp {
     val photoDialog = mutableStateOf(false)
     val repositories = IosRepositories(iosStorageDirectory(), scope)
     private val source = IosTokensSource(repositories, scope)
-    private val settingsNavigator = IosSettingsNavigator()
+    private val settingsKoinApplication = koinApplication { modules(settingsModule()) }
     private val settingsViewModel = IosSettingsViewModel(source, repositories.effects,
-        repositories.reinforcement, settingsNavigator, scope)
+        repositories.reinforcement, settingsKoinApplication.koin.get<SettingsNavigator>(), scope)
     private val sound = IosWinSoundPlayer()
     private val photoPicker = IosPhotoPicker()
     private val photoViewModel = IosPhotoViewModel(source, repositories.reinforcement,
@@ -67,13 +70,13 @@ internal object IosApp {
         if (foreground) controller.onStart()
     }
 
-    private fun navigateSettings(destination: IosSettingsNavigator.Destination) {
+    private fun navigateSettings(destination: SettingsNavigator.Destination) {
         when (destination) {
-            IosSettingsNavigator.Destination.Back -> showBoard()
-            is IosSettingsNavigator.Destination.SelectCount -> countDialog.value = destination.count
-            IosSettingsNavigator.Destination.SelectColor -> colorDialog.value = true
-            IosSettingsNavigator.Destination.Youtube,
-            IosSettingsNavigator.Destination.OtherApps -> Unit
+            SettingsNavigator.Destination.Back -> showBoard()
+            is SettingsNavigator.Destination.SelectCount -> countDialog.value = destination.count
+            SettingsNavigator.Destination.SelectColor -> colorDialog.value = true
+            SettingsNavigator.Destination.Youtube,
+            SettingsNavigator.Destination.OtherApps -> Unit
         }
     }
 

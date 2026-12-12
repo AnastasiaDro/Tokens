@@ -2,6 +2,7 @@ package com.cerebus.tokens.kmp.spike
 
 import presentation.settings_screen.SettingsAction
 import data.persistence.IosRepositories
+import di.settingsModule
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -11,8 +12,11 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import okio.FileSystem
 import okio.Path.Companion.toPath
+import org.koin.dsl.koinApplication
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSUUID
+import presentation.settings_screen.SettingsNavigator
+import presentation.settings_screen.SettingsNavigator.Destination
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -23,12 +27,13 @@ class IosSettingsViewModelTest {
         val directory = (NSTemporaryDirectory() + "tokens-settings-test-" + NSUUID().UUIDString).toPath()
         val firstJob = SupervisorJob()
         val secondJob = SupervisorJob()
+        val application = koinApplication { modules(settingsModule()) }
         try {
             val scope = CoroutineScope(firstJob + Dispatchers.Default)
             val repositories = IosRepositories(directory, scope)
             val source = IosTokensSource(repositories, scope)
             val viewModel = IosSettingsViewModel(source, repositories.effects, repositories.reinforcement,
-                IosSettingsNavigator(), scope)
+                application.koin.get<SettingsNavigator>(), scope)
             val loaded = withTimeoutOrNull(TEST_TIMEOUT_MS) { viewModel.state.first { it.editable } }
             assertTrue(loaded != null, "Settings did not load: ${viewModel.state.value}")
 
@@ -58,40 +63,43 @@ class IosSettingsViewModelTest {
         } finally {
             firstJob.cancelAndJoin()
             secondJob.cancelAndJoin()
+            application.close()
             FileSystem.SYSTEM.deleteRecursively(directory, mustExist = false)
         }
     }
 
     @Test fun disposingOldNavigatorBindingKeepsCurrentOne() {
-        val navigator = IosSettingsNavigator()
-        var destination: IosSettingsNavigator.Destination? = null
-        val old = navigator.bind { destination = it }
-        val current = navigator.bind { destination = it }
+        val navigator = SettingsNavigator()
+        var destination: Destination? = null
+        val onNavigate: (Destination) -> Unit = { destination = it }
+        val old = navigator.bind(onNavigate)
+        val current = navigator.bind(onNavigate)
         old.close()
         navigator.selectCount(TEST_COUNT)
-        assertEquals(IosSettingsNavigator.Destination.SelectCount(TEST_COUNT), destination)
+        assertEquals(Destination.SelectCount(TEST_COUNT), destination)
         current.close()
         navigator.back()
-        assertEquals(IosSettingsNavigator.Destination.SelectCount(TEST_COUNT), destination)
+        assertEquals(Destination.SelectCount(TEST_COUNT), destination)
     }
 
     @Test fun countActionUsesCurrentBoardCountAndObservesSavedChange() = runBlocking {
         val directory = (NSTemporaryDirectory() + "tokens-settings-count-test-" + NSUUID().UUIDString).toPath()
         val job = SupervisorJob()
+        val application = koinApplication { modules(settingsModule()) }
         try {
             val scope = CoroutineScope(job + Dispatchers.Default)
             val repositories = IosRepositories(directory, scope)
             val source = IosTokensSource(repositories, scope)
-            val navigator = IosSettingsNavigator()
+            val navigator = application.koin.get<SettingsNavigator>()
             val viewModel = IosSettingsViewModel(source, repositories.effects, repositories.reinforcement,
                 navigator, scope)
             val initial = withTimeoutOrNull(TEST_TIMEOUT_MS) { viewModel.state.first { it.editable } }
             assertTrue(initial != null, "Settings did not load")
-            var destination: IosSettingsNavigator.Destination? = null
+            var destination: Destination? = null
             val binding = navigator.bind { destination = it }
 
             viewModel.onAction(SettingsAction.SelectCountClicked)
-            assertEquals(IosSettingsNavigator.Destination.SelectCount(initial.count!!), destination)
+            assertEquals(Destination.SelectCount(initial.count!!), destination)
 
             repositories.tokens.resize(TEST_COUNT)
             val updated = withTimeoutOrNull(TEST_TIMEOUT_MS) {
@@ -99,7 +107,7 @@ class IosSettingsViewModelTest {
             }
             assertTrue(updated != null, "Saved count was not observed")
             viewModel.onAction(SettingsAction.SelectCountClicked)
-            assertEquals(IosSettingsNavigator.Destination.SelectCount(TEST_COUNT), destination)
+            assertEquals(Destination.SelectCount(TEST_COUNT), destination)
 
             repositories.tokens.setColor(TEST_COLOR)
             val recolored = withTimeoutOrNull(TEST_TIMEOUT_MS) {
@@ -107,14 +115,15 @@ class IosSettingsViewModelTest {
             }
             assertTrue(recolored != null, "Saved color was not observed")
             viewModel.onAction(SettingsAction.SelectColorClicked)
-            assertEquals(IosSettingsNavigator.Destination.SelectColor, destination)
+            assertEquals(Destination.SelectColor, destination)
             viewModel.onAction(SettingsAction.YoutubeClicked)
-            assertEquals(IosSettingsNavigator.Destination.Youtube, destination)
+            assertEquals(Destination.Youtube, destination)
             viewModel.onAction(SettingsAction.OtherAppsClicked)
-            assertEquals(IosSettingsNavigator.Destination.OtherApps, destination)
+            assertEquals(Destination.OtherApps, destination)
             binding.close()
         } finally {
             job.cancelAndJoin()
+            application.close()
             FileSystem.SYSTEM.deleteRecursively(directory, mustExist = false)
         }
     }
