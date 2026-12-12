@@ -244,7 +244,10 @@ class SettingsScreenTest {
         compose.setContent {
             TokensTheme {
                 SelectTokensNumberScreen(state.value, onAction = {
-                    if (it == SelectTokensNumberAction.Confirm) confirmations += Unit
+                    if (it == SelectTokensNumberAction.Confirm) {
+                        confirmations += Unit
+                        state.value = state.value.copy(save = SaveState.SAVING, reserveErrorSpace = true)
+                    }
                 })
             }
         }
@@ -255,7 +258,10 @@ class SettingsScreenTest {
         compose.runOnIdle { state.value = state.value.copy(save = SaveState.ERROR) }
         compose.onNodeWithTag(COUNT_VALUE_TAG).assertTextEquals(SELECTED_COUNT.toString())
         compose.onNodeWithText(context.getString(CoreR.string.storage_save_error)).assertIsDisplayed()
-        compose.onNodeWithText(context.getString(CoreR.string.OK)).performClick()
+        val confirm = compose.onNodeWithText(context.getString(CoreR.string.OK))
+        val errorPosition = confirm.fetchSemanticsNode().boundsInRoot
+        confirm.performClick().assertIsNotEnabled()
+        assertEquals(errorPosition, confirm.fetchSemanticsNode().boundsInRoot)
         compose.runOnIdle { assertEquals(listOf(Unit), confirmations) }
     }
 

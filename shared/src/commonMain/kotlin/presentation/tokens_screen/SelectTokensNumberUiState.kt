@@ -9,6 +9,7 @@ data class SelectTokensNumberUiState(
     val minimum: Int = MIN_TOKEN_COUNT,
     val maximum: Int = MAX_TOKEN_COUNT,
     val save: SaveState = SaveState.IDLE,
+    val reserveErrorSpace: Boolean = false,
 ) {
     val editable: Boolean get() = count != null && save != SaveState.SAVING && save != SaveState.SAVED
 }

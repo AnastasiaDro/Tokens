@@ -76,6 +76,7 @@ class CountDialogTest {
             assertEquals(DRAFT_COUNT, dialog.state.value.count)
             write = {}
             dialog.onAction(Confirm)
+            assertTrue(dialog.state.value.reserveErrorSpace)
             runCurrent()
             assertEquals(listOf(DRAFT_COUNT, DRAFT_COUNT), attempts)
             assertEquals(SaveState.SAVED, dialog.state.value.save)

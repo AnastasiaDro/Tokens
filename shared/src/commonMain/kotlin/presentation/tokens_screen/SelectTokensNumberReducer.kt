@@ -12,8 +12,12 @@ internal object SelectTokensNumberReducer {
         return copy(minimum = minimum, maximum = maximum, count = (count ?: data.currentTokensNum).coerceIn(minimum, maximum))
     }
 
-    fun SelectTokensNumberUiState.selected(count: Int) = copy(count = count, save = SaveState.IDLE)
-    fun SelectTokensNumberUiState.writeStarted() = copy(save = SaveState.SAVING)
-    fun SelectTokensNumberUiState.writeSucceeded() = copy(save = SaveState.SAVED)
-    fun SelectTokensNumberUiState.writeFailed() = copy(save = SaveState.ERROR)
+    fun SelectTokensNumberUiState.selected(count: Int) =
+        copy(count = count, save = SaveState.IDLE, reserveErrorSpace = false)
+
+    fun SelectTokensNumberUiState.writeStarted() =
+        copy(save = SaveState.SAVING, reserveErrorSpace = save == SaveState.ERROR)
+
+    fun SelectTokensNumberUiState.writeSucceeded() = copy(save = SaveState.SAVED, reserveErrorSpace = false)
+    fun SelectTokensNumberUiState.writeFailed() = copy(save = SaveState.ERROR, reserveErrorSpace = false)
 }
