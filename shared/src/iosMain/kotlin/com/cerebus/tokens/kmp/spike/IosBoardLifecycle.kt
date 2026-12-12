@@ -16,9 +16,10 @@ internal class IosBoardLifecycle(
         }
     }
 
-    fun destinationChanged(isBoard: Boolean) {
-        if (board == isBoard) return
-        board = isBoard
+    fun destinationChanged(isBoard: Boolean, isBoardUnderDialog: Boolean = false) {
+        val boardVisible = isBoard || isBoardUnderDialog
+        if (board == boardVisible) return
+        board = boardVisible
         // SettingsClicked already stops the controller before navigating.
         if (board && foreground) start()
     }

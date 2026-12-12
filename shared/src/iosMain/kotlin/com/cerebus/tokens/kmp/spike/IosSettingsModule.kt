@@ -1,8 +1,10 @@
 package com.cerebus.tokens.kmp.spike
 
 import data.persistence.IosRepositories
+import di.countDialogModule
 import di.settingsModule
 import domain.repository.ReinforcementRepository
+import domain.repository.TokenBoardRepository
 import domain.repository.WinEffectsRepository
 import kotlinx.coroutines.flow.map
 import org.koin.dsl.module
@@ -13,7 +15,8 @@ import presentation.settings_screen.TokenSettingsState
 import presentation.tokens_screen.TokensObservation
 
 internal fun iosSettingsModule(source: IosTokensSource, repositories: IosRepositories) = module {
-    includes(settingsModule())
+    includes(settingsModule(), countDialogModule())
+    single<TokenBoardRepository> { repositories.tokens }
     single<WinEffectsRepository> { repositories.effects }
     single<ReinforcementRepository> { repositories.reinforcement }
     single {

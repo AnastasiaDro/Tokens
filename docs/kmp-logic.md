@@ -1,6 +1,6 @@
 # KMP. Логика приложения и общие настройки
 
-Обновлено после шага 5. Поле и настройки зарегистрированы через navigation.tokensDestinations. Экран настроек, действия, состояние, ViewModel, навигатор и делегат записи находятся в commonMain.
+Обновлено после шага 6A. Поле и настройки зарегистрированы через navigation.tokensDestinations. Настройки и диалог количества используют общие экраны, действия, состояния, ViewModel, навигаторы и модули Koin.
 
 ## Что находится в `shared/commonMain`
 
@@ -11,6 +11,7 @@
 | Эффекты победы | `domain/repository/WinEffectsRepository.kt`, `data/effects/DataStoreWinEffectsRepository.kt` | Сохраняются флаги анимации и звука. |
 | Экран жетонов | `presentation/tokens_screen/TokensController.kt`, `TokensReducer.kt`, `TokensUiState.kt` | Контроллер принимает действия, наблюдает снимок данных и последовательно записывает изменения. Победа привязана к ревизии поля и текущему посещению экрана; при уходе с экрана эффекты останавливаются. Состояние содержит загрузку и ошибки чтения/записи с повтором операции. |
 | Настройки | `presentation/settings_screen/SettingsViewModel.kt`, `SettingsWriteDelegate.kt`, `SettingsReducer.kt` | SettingsSource даёт текущий снимок и поток обновлений. ViewModel атомарно блокирует конкурирующие записи и запускает их в viewModelScope. Делегат сохраняет последнюю неудачную операцию для повтора. При ошибке чтения сначала восстанавливается снимок. |
+| Диалог количества | `presentation/tokens_screen/SharedCountDialog.kt`, `CountDialogRoute.kt`, `SelectTokensNumberViewModel.kt`, `SelectTokensNumberReducer.kt`, `di/CountDialogModule.kt` | У каждого открытия отдельная запись стека и черновик. Подтверждение вызывает `TokenBoardRepository.resize` в scope этой ViewModel. Ошибку можно исправить или повторить запись. Успех возвращает на исходный экран. Android и iOS передают локализованные строки и направляют системное закрытие в действие Cancel. |
 | Настройка фото | `domain/repository/ReinforcementRepository.kt`, `data/reinforcement/SharedReinforcementRepository.kt` | `Flow` выдаёт флаг показа и URI фото; записи обновляют общий документ DataStore, не теряя остальные поля. |
 | Результат выбора фото | `presentation/photo/PhotoSelectionState.kt` | Общие состояния ожидания источника и записи. Результат принимается только от ожидаемой камеры или галереи: устаревший callback игнорируется, отмена не выбирает фото, выбранное значение передаётся платформенному обработчику. |
 | Формат сохранений | `data/persistence/TokenDocuments.kt`, `DocumentSerializer.kt`, `data/reinforcement/SharedReinforcementRepository.kt` | JSON-документы версии 1. Обязательные поля и версия проверяются при чтении; повреждённый файл не заменяется пустым состоянием. Старый документ без `recentColors` остаётся читаемым. |
@@ -29,6 +30,6 @@
 
 ## Где проверять логику
 
-- Общие правила: `TokenBoardRulesTest`, `ResizeTokenProgressTest`, `TokensControllerTest`, `SettingsViewModelTest`, `PhotoSelectionStateTest`, `DocumentSerializerTest`, `SharedReinforcementRepositoryTest` в `shared/src/commonTest`; они запускаются на Android host и iOS Simulator.
-- Платформенное связывание: `PhotoStateTest` и тесты DataStore на Android; `IosPhotoViewModelTest`, `IosSettingsViewModelTest`, `IosRepositoriesTest` на iOS.
-- Android SettingsFlowTest проверяет переходы и восстановление диалогов. При изменениях владельца настроек на iOS проверять повторный вход, стрелку и жест назад.
+- Общие правила: `TokenBoardRulesTest`, `ResizeTokenProgressTest`, `TokensControllerTest`, `SettingsViewModelTest`, `CountDialogTest`, `PhotoSelectionStateTest`, `DocumentSerializerTest`, `SharedReinforcementRepositoryTest` в `shared/src/commonTest`. Они запускаются на Android host и iOS Simulator.
+- Платформенное связывание: `PhotoStateTest` и тесты DataStore на Android. На iOS — `IosPhotoViewModelTest`, `IosSettingsViewModelTest`, `IosRepositoriesTest`, `IosCountDialogTest` и `IosBoardLifecycleTest`.
+- Android `SettingsFlowTest` проверяет переходы и восстановление диалогов, `TokenCountWheelTest` — фиксацию выделенного числа. На iOS проверять оба входа, системную отмену и уход в фон с открытым диалогом количества.

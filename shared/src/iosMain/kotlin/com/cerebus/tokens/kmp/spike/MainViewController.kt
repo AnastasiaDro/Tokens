@@ -6,9 +6,11 @@ import androidx.compose.ui.window.ComposeUIViewController
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.dialog
 import androidx.navigation.compose.rememberNavController
 import data.persistence.IosRepositories
 import data.persistence.iosStorageDirectory
+import di.countDialogViewModel
 import di.settingsViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -29,12 +31,12 @@ fun iosAppOnStop() = IosApp.onStop()
 
 @Serializable private data object Board
 @Serializable private data object Settings
+@Serializable internal data class IosCountDestination(val count: Int)
 
 /** Owns one set of file-backed repositories for the lifetime of the iOS application. */
 internal object IosApp {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private var openSettings: (() -> Unit)? = null
-    val countDialog = mutableStateOf<Int?>(null)
+    private var navigateFromBoard: ((TokensDestination) -> Unit)? = null
     val colorDialog = mutableStateOf(false)
     val photoDialog = mutableStateOf(false)
     val repositories = IosRepositories(iosStorageDirectory(), scope)
@@ -54,8 +56,7 @@ internal object IosApp {
         source::retry,
         { destination ->
             when (destination) {
-                is TokensDestination.SelectCount -> countDialog.value = destination.count
-                TokensDestination.Settings -> openSettings?.invoke()
+                is TokensDestination.SelectCount, TokensDestination.Settings -> navigateFromBoard?.invoke(destination)
                 TokensDestination.Photo -> photoDialog.value = true
             }
         },
@@ -71,10 +72,10 @@ internal object IosApp {
         sound.stop()
     }
 
-    private fun navigateSettings(destination: SettingsNavigator.Destination, back: () -> Unit) {
+    private fun navigateSettings(destination: SettingsNavigator.Destination, nav: NavController) {
         when (destination) {
-            SettingsNavigator.Destination.Back -> back()
-            is SettingsNavigator.Destination.SelectCount -> countDialog.value = destination.count
+            SettingsNavigator.Destination.Back -> nav.popBackStack()
+            is SettingsNavigator.Destination.SelectCount -> nav.navigate(IosCountDestination(destination.count))
             SettingsNavigator.Destination.SelectColor -> colorDialog.value = true
             SettingsNavigator.Destination.Youtube,
             SettingsNavigator.Destination.OtherApps -> Unit
@@ -85,40 +86,52 @@ internal object IosApp {
         TokensSharedApp {
             val nav = rememberNavController()
             DisposableEffect(nav) {
-                val open: () -> Unit = {
+                val navigate: (TokensDestination) -> Unit = { destination ->
                     if (nav.currentDestination?.hasRoute<Board>() == true) {
-                        nav.navigate(Settings) { launchSingleTop = true }
+                        when (destination) {
+                            TokensDestination.Settings -> nav.navigate(Settings) { launchSingleTop = true }
+                            is TokensDestination.SelectCount -> nav.navigate(IosCountDestination(destination.count))
+                            TokensDestination.Photo -> Unit
+                        }
                     }
                 }
-                openSettings = open
-                val listener = NavController.OnDestinationChangedListener { _, destination, _ ->
-                    if (openSettings === open) lifecycle.destinationChanged(destination.hasRoute<Board>())
+                navigateFromBoard = navigate
+                val listener = NavController.OnDestinationChangedListener { controller, destination, _ ->
+                    if (navigateFromBoard === navigate) {
+                        lifecycle.destinationChanged(
+                            isBoard = destination.hasRoute<Board>(),
+                            isBoardUnderDialog = destination.hasRoute<IosCountDestination>() &&
+                                controller.previousBackStackEntry?.destination?.hasRoute<Board>() == true,
+                        )
+                    }
                 }
                 nav.addOnDestinationChangedListener(listener)
                 onDispose {
                     nav.removeOnDestinationChangedListener(listener)
-                    if (openSettings === open) {
-                        openSettings = null
+                    if (navigateFromBoard === navigate) {
+                        navigateFromBoard = null
                         lifecycle.detach()
                     }
                 }
             }
-            NavHost(nav, startDestination = Board) {
-                tokensDestinations<Board, Settings>(
-                    board = { IosTokensScreen(controller, sound) },
-                    settings = { entry ->
-                        KoinIsolatedContext(settingsKoinApplication) {
+            KoinIsolatedContext(settingsKoinApplication) {
+                NavHost(nav, startDestination = Board) {
+                    tokensDestinations<Board, Settings>(
+                        board = { IosTokensScreen(controller, sound) },
+                        settings = { entry ->
                             IosSettingsRoute(settingsViewModel(entry)) { destination ->
                                 if (nav.currentBackStackEntry == entry) {
-                                    navigateSettings(destination) { nav.popBackStack() }
+                                    navigateSettings(destination, nav)
                                 }
                             }
+                        },
+                    )
+                    dialog<IosCountDestination>(dialogProperties = IosCountDialogProperties) { entry ->
+                        IosCountDialog(entry, countDialogViewModel(entry)) {
+                            if (nav.currentBackStackEntry == entry) nav.popBackStack()
                         }
-                    },
-                )
-            }
-            countDialog.value?.let { initialCount ->
-                IosCountDialog(initialCount, repositories.tokens, scope) { countDialog.value = null }
+                    }
+                }
             }
             if (colorDialog.value) {
                 IosColorDialog(repositories.tokens) { colorDialog.value = false }

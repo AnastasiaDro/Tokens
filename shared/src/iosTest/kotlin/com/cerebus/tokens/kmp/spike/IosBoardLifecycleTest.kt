@@ -45,4 +45,28 @@ class IosBoardLifecycleTest {
         lifecycle.destinationChanged(true)
         assertEquals(listOf("start", "stop", "start"), events)
     }
+
+    @Test fun boardUnderCountDialogRemainsActiveAndStillObservesSceneChanges() {
+        lifecycle.destinationChanged(isBoard = true)
+        lifecycle.sceneChanged(true)
+        lifecycle.destinationChanged(isBoard = false, isBoardUnderDialog = true)
+        assertEquals(listOf("start"), events)
+        lifecycle.sceneChanged(false)
+        lifecycle.sceneChanged(true)
+        lifecycle.destinationChanged(isBoard = true)
+        assertEquals(listOf("start", "stop", "start"), events)
+    }
+
+    @Test fun countDialogOverSettingsKeepsBoardInactive() {
+        lifecycle.sceneChanged(true)
+        lifecycle.destinationChanged(isBoard = true)
+        lifecycle.destinationChanged(isBoard = false)
+        lifecycle.destinationChanged(isBoard = false, isBoardUnderDialog = false)
+        lifecycle.sceneChanged(false)
+        lifecycle.sceneChanged(true)
+        lifecycle.destinationChanged(isBoard = false)
+        assertEquals(listOf("start"), events)
+        lifecycle.destinationChanged(isBoard = true)
+        assertEquals(listOf("start", "start"), events)
+    }
 }
