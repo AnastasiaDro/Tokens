@@ -1,12 +1,13 @@
 package data.persistence
 
 import androidx.datastore.core.DataStore
+import domain.repository.ReinforcementRepository
+import domain.repository.ReinforcementSettings
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Required
 import kotlinx.serialization.Serializable
 import okio.Path
-import presentation.tokens_screen.ReinforcementUiState
 
 @Serializable
 internal data class ReinforcementDocument(
@@ -32,16 +33,18 @@ private fun String.isSafePhotoName() = isNotBlank() && !contains('/') && !contai
 internal class IosReinforcementRepository(
     private val store: DataStore<ReinforcementDocument>,
     private val directory: Path,
-) {
-    val settings = store.data.map { document ->
-        ReinforcementUiState(document.enabled, document.photoUri?.let { (directory / PHOTO_DIRECTORY / it).toString() })
+) : ReinforcementRepository {
+    override val settings = store.data.map { document ->
+        ReinforcementSettings(document.enabled, document.photoUri?.let { (directory / PHOTO_DIRECTORY / it).toString() })
     }.distinctUntilChanged()
 
-    suspend fun setEnabled(enabled: Boolean) {
+    override suspend fun setEnabled(enabled: Boolean) {
         store.updateData { it.copy(enabled = enabled) }
     }
 
-    suspend fun setPhotoName(name: String) {
+    override suspend fun setPhotoUri(uri: String) {
+        val name = uri.substringAfterLast('/')
+        require(uri == (photoDirectory() / name).toString())
         require(name.isSafePhotoName())
         store.updateData { it.copy(photoUri = name) }
     }

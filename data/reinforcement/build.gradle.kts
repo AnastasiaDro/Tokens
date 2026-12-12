@@ -29,6 +29,7 @@ android {
 }
 
 dependencies {
+    api(project(":shared"))
     implementation(libs.datastore)
     implementation(libs.serializationJson)
     testImplementation(libs.coroutinesTest)

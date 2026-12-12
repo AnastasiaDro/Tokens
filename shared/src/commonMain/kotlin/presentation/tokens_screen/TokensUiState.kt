@@ -1,9 +1,10 @@
 package presentation.tokens_screen
 
+import domain.repository.ReinforcementSettings
 import presentation.state.BoardState
 import presentation.state.StorageFailure
 
-data class ReinforcementUiState(val enabled: Boolean, val photoUri: String?)
+typealias ReinforcementUiState = ReinforcementSettings
 
 data class TokensUiState(
     val board: BoardState? = null,

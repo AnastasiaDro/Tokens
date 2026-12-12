@@ -59,5 +59,5 @@ private fun SettingsSnapshotState.toObservation() = TokensObservation(snapshot?.
 private fun SettingsSnapshot.toTokensSnapshot() = TokensSnapshot(
     board,
     effects,
-    ReinforcementUiState(reinforcement.enabled, reinforcement.photoUri),
+    reinforcement,
 )

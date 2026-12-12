@@ -30,7 +30,7 @@ class IosRepositoriesTest {
         val secondJob = SupervisorJob()
         try {
             val first = IosRepositories(directory, CoroutineScope(firstJob + Dispatchers.Default))
-            first.reinforcement.setPhotoName(PHOTO_NAME)
+            first.reinforcement.setPhotoUri((first.reinforcement.photoDirectory() / PHOTO_NAME).toString())
             first.reinforcement.setEnabled(true)
             val saved = first.reinforcement.settings.first()
             assertTrue(saved.enabled)
@@ -45,6 +45,24 @@ class IosRepositoriesTest {
         } finally {
             firstJob.cancelAndJoin()
             secondJob.cancelAndJoin()
+            FileSystem.SYSTEM.deleteRecursively(directory, mustExist = false)
+        }
+    }
+
+    @Test fun foreignPhotoPathDoesNotReplaceSavedPhoto() = runBlocking {
+        val directory = temporaryDirectory()
+        val job = SupervisorJob()
+        try {
+            val repository = IosRepositories(directory, CoroutineScope(job + Dispatchers.Default)).reinforcement
+            val savedPath = (repository.photoDirectory() / PHOTO_NAME).toString()
+            repository.setPhotoUri(savedPath)
+            try {
+                repository.setPhotoUri((directory / FOREIGN_PHOTO_DIRECTORY / PHOTO_NAME).toString())
+                fail("Foreign photo path must be rejected")
+            } catch (_: IllegalArgumentException) { }
+            assertEquals(savedPath, repository.settings.first().photoUri)
+        } finally {
+            job.cancelAndJoin()
             FileSystem.SYSTEM.deleteRecursively(directory, mustExist = false)
         }
     }
@@ -151,5 +169,6 @@ class IosRepositoriesTest {
         const val SINGLE_TOKEN = 1
         const val CORRUPT_JSON = "{broken"
         const val PHOTO_NAME = "selected-photo.jpg"
+        const val FOREIGN_PHOTO_DIRECTORY = "Elsewhere"
     }
 }

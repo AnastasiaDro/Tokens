@@ -6,17 +6,12 @@ import androidx.datastore.dataStoreFile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-data class ReinforcementSettings(val enabled: Boolean = false, val photoUri: String? = null)
+typealias ReinforcementSettings = domain.repository.ReinforcementSettings
 
-interface ReinforcementRepository {
-    val settings: Flow<ReinforcementSettings>
-    suspend fun setEnabled(enabled: Boolean)
-    suspend fun setPhotoUri(uri: String)
-}
+interface ReinforcementRepository : domain.repository.ReinforcementRepository
 
 /** One application-scoped instance, supplied by DI. Camera availability is a UI concern. */
 class DataStoreReinforcementRepository internal constructor(

@@ -124,7 +124,7 @@ internal class IosPhotoViewModel(
                 val path = directory / name
                 pendingPath = path
                 fileSystem.write(path) { write(bytes) }
-                reinforcement.setPhotoName(name)
+                reinforcement.setPhotoUri(path.toString())
             } catch (cancelled: CancellationException) {
                 withContext(NonCancellable) { discardUncommitted(pendingPath) }
                 throw cancelled
