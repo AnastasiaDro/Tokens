@@ -49,6 +49,7 @@ dependencies {
     implementation(project(":core:logger"))
     implementation(project(":core:ui"))
     implementation(project(":data:reinforcement"))
+    implementation(project(":shared"))
 
     implementation(libs.androidxCoreKtx)
     implementation(libs.androidxAppcompat)

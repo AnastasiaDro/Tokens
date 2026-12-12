@@ -83,14 +83,14 @@ private fun IosPhotoDialog(state: IosPhotoUiState, onAction: (IosPhotoAction) ->
                         Row(Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(DIALOG_ITEM_SPACING),
                             verticalAlignment = Alignment.CenterVertically) {
-                            PhotoPreview(state.photoPath, COMPACT_PREVIEW_SIZE)
+                            PhotoPreview(state.photoUri, COMPACT_PREVIEW_SIZE)
                             PhotoActions(state, onAction, fillWidth = false)
                         }
                     } else {
                         Column(Modifier.fillMaxWidth(),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(DIALOG_ITEM_SPACING)) {
-                            PhotoPreview(state.photoPath, PREVIEW_SIZE)
+                            PhotoPreview(state.photoUri, PREVIEW_SIZE)
                             PhotoActions(state, onAction, fillWidth = true)
                         }
                     }
@@ -121,11 +121,11 @@ private fun PhotoActions(state: IosPhotoUiState, onAction: (IosPhotoAction) -> U
             }
         }
         Button(onClick = { onAction(IosPhotoAction.GalleryClicked) },
-            enabled = state.canSelect, modifier = widthModifier) {
+            enabled = state.canReselectAfterWriteFailure, modifier = widthModifier) {
             Text(stringResource(Res.string.from_gallery))
         }
         Button(onClick = { onAction(IosPhotoAction.CameraClicked) },
-            enabled = state.canSelect && state.cameraAvailable,
+            enabled = state.canReselectAfterWriteFailure && state.cameraAvailable,
             modifier = widthModifier) {
             Text(stringResource(Res.string.take_photo))
         }

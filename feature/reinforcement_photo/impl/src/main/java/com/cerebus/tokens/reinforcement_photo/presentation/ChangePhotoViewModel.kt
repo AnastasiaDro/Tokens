@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import presentation.photo.PhotoSelectionReducer
 
 class ChangePhotoViewModel(
     private val repository: ReinforcementRepository,
@@ -131,7 +132,7 @@ class ChangePhotoViewModel(
     private fun savePending() {
         val selected = savedState.get<String>(SELECTION) ?: return
         if (state.value.loading || state.value.readFailure || state.value.saving || state.value.saved) return
-        mutableState.update { it.copy(saving = true, writeFailure = false, sourceFailure = false) }
+        mutableState.update { with(PhotoSelectionReducer) { it.writeStarted() } }
         viewModelScope.launch {
             try {
                 val prepared = savedState.get<String>(PREPARED) ?: when (savedState.get<String>(SOURCE)) {
@@ -143,9 +144,9 @@ class ChangePhotoViewModel(
                 savedState[SAVED] = true
                 savedState[SELECTION] = null
                 savedState[PREPARED] = null
-                mutableState.update { it.copy(saving = false, saved = true, writeFailure = false) }
+                mutableState.update { with(PhotoSelectionReducer) { it.writeSucceeded() } }
             } catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { mutableState.update { it.copy(saving = false, writeFailure = true) } }
+            catch (_: Exception) { mutableState.update { with(PhotoSelectionReducer) { it.writeFailed() } } }
         }
     }
 

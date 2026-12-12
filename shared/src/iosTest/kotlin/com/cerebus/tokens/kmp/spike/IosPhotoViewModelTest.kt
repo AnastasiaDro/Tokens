@@ -31,7 +31,7 @@ class IosPhotoViewModelTest {
             val navigator = IosPhotoNavigator()
             val viewModel = IosPhotoViewModel(source, repositories.reinforcement, navigator, scope,
                 cameraAvailable = true)
-            val ready = withTimeoutOrNull(TEST_TIMEOUT_MS) { viewModel.state.first { it.canSelect } }
+            val ready = withTimeoutOrNull(TEST_TIMEOUT_MS) { viewModel.state.first { it.canReselectAfterWriteFailure } }
             assertTrue(ready != null)
 
             var destination: IosPhotoNavigator.Destination? = null
@@ -41,16 +41,16 @@ class IosPhotoViewModelTest {
             viewModel.onAction(IosPhotoAction.CameraClicked)
             assertEquals(IosPhotoNavigator.Destination.Camera, destination)
             viewModel.onAction(IosPhotoAction.ImageSelected(null))
-            assertEquals(null, viewModel.state.value.photoPath)
+            assertEquals(null, viewModel.state.value.photoUri)
             assertEquals(IosPhotoNavigator.Destination.Camera, destination)
 
             viewModel.onAction(IosPhotoAction.ImageSelected(PHOTO_BYTES))
             val saved = withTimeoutOrNull(TEST_TIMEOUT_MS) {
-                viewModel.state.first { it.photoPath != null && !it.saving }
+                viewModel.state.first { it.photoUri != null && !it.saving }
             }
             assertTrue(saved != null, "Photo was not saved: ${viewModel.state.value}")
             assertEquals(IosPhotoNavigator.Destination.Close, destination)
-            val path = requireNotNull(saved.photoPath).toPath()
+            val path = requireNotNull(saved.photoUri).toPath()
             assertContentEquals(PHOTO_BYTES, FileSystem.SYSTEM.read(path) { readByteArray() })
             assertEquals(path.toString(), repositories.reinforcement.settings.first().photoUri)
             binding.close()
@@ -59,7 +59,7 @@ class IosPhotoViewModelTest {
             val unavailable = IosPhotoViewModel(source, repositories.reinforcement,
                 unavailableNavigator, scope, cameraAvailable = false)
             val unavailableReady = withTimeoutOrNull(TEST_TIMEOUT_MS) {
-                unavailable.state.first { it.canSelect }
+                unavailable.state.first { it.canReselectAfterWriteFailure }
             }
             assertTrue(unavailableReady != null)
             var unavailableDestination: IosPhotoNavigator.Destination? = null
@@ -84,16 +84,16 @@ class IosPhotoViewModelTest {
             val navigator = IosPhotoNavigator()
             val viewModel = IosPhotoViewModel(source, repositories.reinforcement, navigator, scope,
                 cameraAvailable = false)
-            assertTrue(withTimeoutOrNull(TEST_TIMEOUT_MS) { viewModel.state.first { it.canSelect } } != null)
+            assertTrue(withTimeoutOrNull(TEST_TIMEOUT_MS) { viewModel.state.first { it.canReselectAfterWriteFailure } } != null)
             var destination: IosPhotoNavigator.Destination? = null
             val binding = navigator.bind { destination = it }
 
             viewModel.onAction(IosPhotoAction.ImageSelected(PHOTO_BYTES))
             val original = withTimeoutOrNull(TEST_TIMEOUT_MS) {
-                viewModel.state.first { it.photoPath != null && !it.saving }
+                viewModel.state.first { it.photoUri != null && !it.saving }
             }
             assertTrue(original != null)
-            val originalPath = requireNotNull(original.photoPath).toPath()
+            val originalPath = requireNotNull(original.photoUri).toPath()
             val photoDirectory = repositories.reinforcement.photoDirectory()
             destination = null
 
@@ -103,7 +103,7 @@ class IosPhotoViewModelTest {
                 viewModel.state.first { it.writeFailure && !it.saving }
             }
             assertTrue(failed != null)
-            assertEquals(originalPath.toString(), failed.photoPath)
+            assertEquals(originalPath.toString(), failed.photoUri)
             assertEquals(originalPath.toString(), repositories.reinforcement.settings.first().photoUri)
             assertContentEquals(PHOTO_BYTES, FileSystem.SYSTEM.read(originalPath) { readByteArray() })
             assertEquals(listOf(originalPath), FileSystem.SYSTEM.list(photoDirectory))
@@ -112,10 +112,10 @@ class IosPhotoViewModelTest {
             storeFileSystem.failWrites = false
             viewModel.onAction(IosPhotoAction.RetryClicked)
             val retried = withTimeoutOrNull(TEST_TIMEOUT_MS) {
-                viewModel.state.first { it.photoPath != null && it.photoPath != original.photoPath && !it.saving }
+                viewModel.state.first { it.photoUri != null && it.photoUri != original.photoUri && !it.saving }
             }
             assertTrue(retried != null)
-            val newPath = requireNotNull(retried.photoPath).toPath()
+            val newPath = requireNotNull(retried.photoUri).toPath()
             assertContentEquals(REPLACEMENT_BYTES, FileSystem.SYSTEM.read(newPath) { readByteArray() })
             assertContentEquals(PHOTO_BYTES, FileSystem.SYSTEM.read(originalPath) { readByteArray() })
             assertEquals(newPath.toString(), repositories.reinforcement.settings.first().photoUri)
