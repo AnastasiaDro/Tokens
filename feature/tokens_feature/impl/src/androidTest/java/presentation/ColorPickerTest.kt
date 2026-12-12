@@ -279,6 +279,47 @@ class ColorPickerTest {
         }
     }
 
+    @Test fun brightnessCanReturnFromBlackWithoutLosingTheSelectedHue() {
+        val state = mutableStateOf(ColorUiState(color = DARK_COLOR, loading = false))
+        compose.setContent {
+            TokensTheme {
+                ColorScreenUnderTest(state.value, { state.value = state.value.copy(color = it) }, {}, {}, {})
+            }
+        }
+        compose.onNodeWithTag(quickColorTag(FIRST_SWATCH)).performScrollTo().performClick()
+        assertEquals(RED_COLOR, previewColor())
+        val slider = compose.onNodeWithTag(COLOR_BRIGHTNESS_TAG).performScrollTo()
+        slider.performTouchInput { click(Offset(left, centerY)) }
+        assertEquals(BLACK_COLOR, previewColor())
+        slider.performTouchInput { click(center) }
+        val recovered = previewColor()
+        assertEquals(ZERO_CHANNEL, android.graphics.Color.green(recovered))
+        assertEquals(ZERO_CHANNEL, android.graphics.Color.blue(recovered))
+        assertBrightness(HALF_BRIGHTNESS, recovered)
+    }
+
+    @Test fun selectingDarkGrayFromHistoryUpdatesWheelBrightnessWithoutRoundingDraft() {
+        val state = mutableStateOf(ColorUiState(color = RED_COLOR, loading = false, recentColors = listOf(DARK_GRAY)))
+        compose.setContent {
+            TokensTheme {
+                ColorScreenUnderTest(state.value, { state.value = state.value.copy(color = it) }, {}, {}, {})
+            }
+        }
+        compose.onNodeWithTag(recentColorTag(FIRST_SWATCH)).performScrollTo().performClick().assertIsSelected()
+        assertEquals(DARK_GRAY, previewColor())
+        reveal(COLOR_PICKER_TAG).performTouchInput {
+            click(Offset(width * PICKER_X_FRACTION, height * PICKER_Y_FRACTION))
+        }
+        assertNotEquals(DARK_GRAY, previewColor())
+        assertBrightness(GRAY_BRIGHTNESS, previewColor())
+    }
+
+    private fun assertBrightness(expected: Float, color: Int) {
+        val hsv = FloatArray(HSV_COMPONENT_COUNT)
+        android.graphics.Color.colorToHSV(color, hsv)
+        assertEquals(expected, hsv[BRIGHTNESS_INDEX], CHANNEL_TOLERANCE)
+    }
+
     private fun previewColor(): Int = compose.onNodeWithTag(COLOR_PREVIEW_TAG).fetchSemanticsNode()
         .config[SemanticsProperties.StateDescription].removePrefix("#").toLong(HEX_RADIX).toInt()
 
@@ -307,6 +348,11 @@ class ColorPickerTest {
         const val PHONE_HEIGHT = 280
         const val NARROW_WIDTH = 320
         const val FULL_BRIGHTNESS = 1f
+        const val HALF_BRIGHTNESS = 0.5f
+        const val BLACK_COLOR = 0xFF000000.toInt()
+        const val DARK_GRAY = 0xFF3D3D3D.toInt()
+        const val GRAY_BRIGHTNESS = 61f / 255f
+        const val ZERO_CHANNEL = 0
         const val PREVIOUS_MAX_DIALOG_WIDTH = 720f
         const val PREVIOUS_MAX_DIALOG_HEIGHT = 440f
         const val DIALOG_SIZE_FRACTION = 0.95f
