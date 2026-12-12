@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import presentation.settings_screen.SettingsController
+import presentation.settings_screen.SettingsAction
 import presentation.settings_screen.SettingsObservation
 import presentation.settings_screen.SettingsReducer
 import presentation.settings_screen.SettingsReducer.observed
@@ -18,18 +19,6 @@ import presentation.settings_screen.SettingsSnapshot
 import presentation.settings_screen.SettingsUiState
 import presentation.settings_screen.TokenSettingsState
 import presentation.tokens_screen.TokensObservation
-
-internal sealed interface IosSettingsAction {
-    data object BackClicked : IosSettingsAction
-    data object SelectCountClicked : IosSettingsAction
-    data object SelectColorClicked : IosSettingsAction
-    data object YoutubeClicked : IosSettingsAction
-    data object OtherAppsClicked : IosSettingsAction
-    data class AnimationChanged(val enabled: Boolean) : IosSettingsAction
-    data class SoundChanged(val enabled: Boolean) : IosSettingsAction
-    data class ReinforcementChanged(val enabled: Boolean) : IosSettingsAction
-    data object RetryClicked : IosSettingsAction
-}
 
 /** Bound only while the settings route is on screen. */
 internal class IosSettingsNavigator {
@@ -86,19 +75,19 @@ internal class IosSettingsViewModel(
         setReinforcementEnabled = reinforcement::setEnabled,
         scope = scope,
     )
-    fun onAction(action: IosSettingsAction) {
+    fun onAction(action: SettingsAction) {
         when (action) {
-            IosSettingsAction.BackClicked -> if (!state.value.saving) navigator.back()
-            IosSettingsAction.SelectCountClicked -> if (state.value.editable) {
+            SettingsAction.BackClicked -> if (!state.value.saving) navigator.back()
+            SettingsAction.SelectCountClicked -> if (state.value.editable) {
                 state.value.count?.let(navigator::selectCount)
             }
-            IosSettingsAction.SelectColorClicked -> if (state.value.editable) navigator.selectColor()
-            IosSettingsAction.YoutubeClicked -> navigator.youtube()
-            IosSettingsAction.OtherAppsClicked -> navigator.otherApps()
-            is IosSettingsAction.AnimationChanged -> controller.setAnimation(action.enabled)
-            is IosSettingsAction.SoundChanged -> controller.setSound(action.enabled)
-            is IosSettingsAction.ReinforcementChanged -> controller.setReinforcement(action.enabled)
-            IosSettingsAction.RetryClicked -> controller.retry()
+            SettingsAction.SelectColorClicked -> if (state.value.editable) navigator.selectColor()
+            SettingsAction.YoutubeClicked -> navigator.youtube()
+            SettingsAction.OtherAppsClicked -> navigator.otherApps()
+            is SettingsAction.AnimationChanged -> controller.setAnimation(action.enabled)
+            is SettingsAction.SoundChanged -> controller.setSound(action.enabled)
+            is SettingsAction.ReinforcementChanged -> controller.setReinforcement(action.enabled)
+            SettingsAction.RetryClicked -> controller.retry()
         }
     }
 

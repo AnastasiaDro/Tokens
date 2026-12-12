@@ -65,7 +65,7 @@ data class SettingsScreenText(
 @Composable
 fun SharedSettingsScreen(
     state: SettingsUiState,
-    onAction: (SharedSettingsAction) -> Unit,
+    onAction: (SettingsAction) -> Unit,
     text: SettingsScreenText,
     author: Painter,
     modifier: Modifier = Modifier,
@@ -109,7 +109,7 @@ fun SharedSettingsScreen(
 @Composable
 private fun SettingsControls(
     state: SettingsUiState,
-    onAction: (SharedSettingsAction) -> Unit,
+    onAction: (SettingsAction) -> Unit,
     text: SettingsScreenText,
     verticalSpacing: Dp,
     switchPadding: Dp,
@@ -120,7 +120,7 @@ private fun SettingsControls(
             Modifier.fillMaxWidth().padding(start = titleStartPadding), verticalSpacing)
         when {
             state.error != null -> Button(
-                onClick = { onAction(SharedSettingsAction.RetryClicked) },
+                onClick = { onAction(SettingsAction.RetryClicked) },
                 enabled = !state.saving && !state.loading,
             ) {
                 Text(if (state.error == StorageFailure.READ) text.readRetry else text.writeRetry)
@@ -134,7 +134,7 @@ private fun SettingsControls(
             Text(state.count?.toString().orEmpty(), Modifier.testTag(SETTINGS_COUNT_TAG),
                 style = MaterialTheme.typography.bodyLarge)
             SettingsActionButton(text.change, state.editable) {
-                onAction(SharedSettingsAction.SelectCountClicked)
+                onAction(SettingsAction.SelectCountClicked)
             }
         }
         HorizontalDivider(color = SharedTokensColors.Divider)
@@ -147,18 +147,18 @@ private fun SettingsControls(
                     shape = CircleShape, color = Color(it)) {}
             }
             SettingsActionButton(text.select, state.editable) {
-                onAction(SharedSettingsAction.SelectColorClicked)
+                onAction(SettingsAction.SelectColorClicked)
             }
         }
         HorizontalDivider(color = SharedTokensColors.Divider)
         SettingsSwitchRow(text.animation, state.effects?.animation,
-            state.editable, { onAction(SharedSettingsAction.AnimationChanged(it)) },
+            state.editable, { onAction(SettingsAction.AnimationChanged(it)) },
             ANIMATION_SWITCH_TAG, switchPadding)
         SettingsSwitchRow(text.sound, state.effects?.sound,
-            state.editable, { onAction(SharedSettingsAction.SoundChanged(it)) },
+            state.editable, { onAction(SettingsAction.SoundChanged(it)) },
             SOUND_SWITCH_TAG, switchPadding)
         SettingsSwitchRow(text.reinforcement, state.reinforcement?.enabled,
-            state.editable, { onAction(SharedSettingsAction.ReinforcementChanged(it)) },
+            state.editable, { onAction(SettingsAction.ReinforcementChanged(it)) },
             PHOTO_SWITCH_TAG, switchPadding)
     }
 }
@@ -221,7 +221,7 @@ private fun SectionTitle(text: String, modifier: Modifier = Modifier, verticalSp
 }
 
 @Composable
-private fun AboutApp(onAction: (SharedSettingsAction) -> Unit, text: SettingsScreenText, author: Painter) {
+private fun AboutApp(onAction: (SettingsAction) -> Unit, text: SettingsScreenText, author: Painter) {
     Column(verticalArrangement = Arrangement.spacedBy(SETTINGS_SPACING)) {
         SectionTitle(text.about)
         Row(verticalAlignment = Alignment.CenterVertically,
@@ -230,11 +230,11 @@ private fun AboutApp(onAction: (SharedSettingsAction) -> Unit, text: SettingsScr
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.size(AUTHOR_PHOTO_SIZE).clip(CircleShape))
             Column {
-                TextButton(onClick = { onAction(SharedSettingsAction.YoutubeClicked) }) {
+                TextButton(onClick = { onAction(SettingsAction.YoutubeClicked) }) {
                     Text(text.youtube,
                         style = MaterialTheme.typography.bodyLarge.copy(textDecoration = TextDecoration.Underline))
                 }
-                TextButton(onClick = { onAction(SharedSettingsAction.OtherAppsClicked) }) {
+                TextButton(onClick = { onAction(SettingsAction.OtherAppsClicked) }) {
                     Text(text.otherApps,
                         style = MaterialTheme.typography.bodyLarge.copy(textDecoration = TextDecoration.Underline))
                 }

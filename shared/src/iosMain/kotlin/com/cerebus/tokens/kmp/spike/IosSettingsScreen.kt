@@ -20,7 +20,7 @@ import platform.Foundation.NSDate
 import platform.Foundation.NSDateFormatter
 import presentation.settings_screen.SettingsUiState
 import presentation.settings_screen.SharedSettingsScreen
-import presentation.settings_screen.SharedSettingsAction
+import presentation.settings_screen.SettingsAction
 import presentation.settings_screen.SettingsScreenText
 import tokens.shared.generated.resources.*
 
@@ -46,7 +46,7 @@ internal fun IosSettingsRoute(
 }
 
 @Composable
-private fun IosSettingsScreen(state: SettingsUiState, onAction: (IosSettingsAction) -> Unit) {
+private fun IosSettingsScreen(state: SettingsUiState, onAction: (SettingsAction) -> Unit) {
     val backDescription = stringResource(Res.string.back)
     val year = NSDateFormatter().apply { dateFormat = YEAR_FORMAT }.stringFromDate(NSDate()).toIntOrNull()
         ?: CURRENT_YEAR_FALLBACK
@@ -69,19 +69,8 @@ private fun IosSettingsScreen(state: SettingsUiState, onAction: (IosSettingsActi
         readRetry = stringResource(Res.string.settings_read_retry),
         writeRetry = stringResource(Res.string.save_retry),
     )
-    SharedSettingsScreen(state, onAction = { action ->
-        onAction(when (action) {
-            SharedSettingsAction.SelectCountClicked -> IosSettingsAction.SelectCountClicked
-            SharedSettingsAction.SelectColorClicked -> IosSettingsAction.SelectColorClicked
-            is SharedSettingsAction.AnimationChanged -> IosSettingsAction.AnimationChanged(action.enabled)
-            is SharedSettingsAction.SoundChanged -> IosSettingsAction.SoundChanged(action.enabled)
-            is SharedSettingsAction.ReinforcementChanged -> IosSettingsAction.ReinforcementChanged(action.enabled)
-            SharedSettingsAction.RetryClicked -> IosSettingsAction.RetryClicked
-            SharedSettingsAction.YoutubeClicked -> IosSettingsAction.YoutubeClicked
-            SharedSettingsAction.OtherAppsClicked -> IosSettingsAction.OtherAppsClicked
-        })
-    }, text = text, author = painterResource(Res.drawable.author), navigationIcon = {
-        IconButton(onClick = { onAction(IosSettingsAction.BackClicked) }, enabled = !state.saving,
+    SharedSettingsScreen(state, onAction, text, painterResource(Res.drawable.author), navigationIcon = {
+        IconButton(onClick = { onAction(SettingsAction.BackClicked) }, enabled = !state.saving,
             modifier = Modifier.semantics { contentDescription = backDescription }) {
             Text("‹", color = MaterialTheme.colorScheme.primary,
                 fontSize = BACK_ICON_SIZE, lineHeight = BACK_ICON_SIZE)

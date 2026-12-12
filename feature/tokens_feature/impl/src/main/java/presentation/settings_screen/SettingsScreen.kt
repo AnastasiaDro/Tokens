@@ -54,18 +54,7 @@ internal fun SettingsScreen(
         readRetry = stringResource(CoreR.string.storage_read_error),
         writeRetry = stringResource(CoreR.string.storage_write_error),
     )
-    SharedSettingsScreen(state, onAction = { action ->
-        when (action) {
-            SharedSettingsAction.SelectCountClicked -> onAction(SettingsAction.SelectCountClicked)
-            SharedSettingsAction.SelectColorClicked -> onAction(SettingsAction.SelectColorClicked)
-            is SharedSettingsAction.AnimationChanged -> onAction(SettingsAction.AnimationChanged(action.enabled))
-            is SharedSettingsAction.SoundChanged -> onAction(SettingsAction.SoundChanged(action.enabled))
-            is SharedSettingsAction.ReinforcementChanged -> onAction(SettingsAction.ReinforcementChanged(action.enabled))
-            SharedSettingsAction.RetryClicked -> onAction(SettingsAction.RetryClicked)
-            SharedSettingsAction.YoutubeClicked -> onAction(SettingsAction.YoutubeClicked)
-            SharedSettingsAction.OtherAppsClicked -> onAction(SettingsAction.OtherAppsClicked)
-        }
-    }, text = text, author = painterResource(R.drawable.me1), modifier = modifier)
+    SharedSettingsScreen(state, onAction, text, painterResource(R.drawable.me1), modifier)
 }
 
 internal const val SETTINGS_COUNT_TAG = "settings-token-count"

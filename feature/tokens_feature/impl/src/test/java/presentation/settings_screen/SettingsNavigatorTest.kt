@@ -8,11 +8,13 @@ class SettingsNavigatorTest {
         val navigator = SettingsNavigator()
         val destinations = mutableListOf<SettingsNavigator.Destination>()
         val binding = navigator.bind { destinations += it }
+        navigator.back()
         navigator.selectCount(TOKEN_COUNT)
         navigator.selectColor()
         navigator.youtube()
         navigator.otherApps()
-        assertEquals(listOf(SettingsNavigator.Destination.SelectCount(TOKEN_COUNT),
+        assertEquals(listOf(SettingsNavigator.Destination.Back,
+            SettingsNavigator.Destination.SelectCount(TOKEN_COUNT),
             SettingsNavigator.Destination.SelectColor, SettingsNavigator.Destination.Youtube,
             SettingsNavigator.Destination.OtherApps), destinations)
         binding.close()

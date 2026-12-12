@@ -3,6 +3,7 @@ package presentation.settings_screen
 /** One instance per ViewModel; only the active Route supplies the current navigation environment. */
 class SettingsNavigator {
     sealed interface Destination {
+        data object Back : Destination
         data class SelectCount(val count: Int) : Destination
         data object SelectColor : Destination
         data object Youtube : Destination
@@ -11,6 +12,7 @@ class SettingsNavigator {
 
     private var binding: Binding? = null
 
+    fun back() { navigate(Destination.Back) }
     fun selectCount(count: Int) { navigate(Destination.SelectCount(count)) }
     fun selectColor() { navigate(Destination.SelectColor) }
     fun youtube() { navigate(Destination.Youtube) }

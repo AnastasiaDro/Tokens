@@ -1,5 +1,6 @@
 package com.cerebus.tokens.kmp.spike
 
+import presentation.settings_screen.SettingsAction
 import data.persistence.IosRepositories
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,18 +32,18 @@ class IosSettingsViewModelTest {
             val loaded = withTimeoutOrNull(TEST_TIMEOUT_MS) { viewModel.state.first { it.editable } }
             assertTrue(loaded != null, "Settings did not load: ${viewModel.state.value}")
 
-            viewModel.onAction(IosSettingsAction.AnimationChanged(false))
+            viewModel.onAction(SettingsAction.AnimationChanged(false))
             val animationSaved = withTimeoutOrNull(TEST_TIMEOUT_MS) {
                 viewModel.state.first { it.effects?.animation == false && !it.saving }
             }
             assertTrue(animationSaved != null, "Animation change was not observed")
-            viewModel.onAction(IosSettingsAction.SoundChanged(false))
+            viewModel.onAction(SettingsAction.SoundChanged(false))
             val soundSaved = withTimeoutOrNull(TEST_TIMEOUT_MS) {
                 viewModel.state.first { it.effects?.sound == false && !it.saving }
             }
             assertTrue(soundSaved != null, "Sound change was not observed")
             assertFalse(requireNotNull(soundSaved).writeFailure)
-            viewModel.onAction(IosSettingsAction.ReinforcementChanged(true))
+            viewModel.onAction(SettingsAction.ReinforcementChanged(true))
             val photoSaved = withTimeoutOrNull(TEST_TIMEOUT_MS) {
                 viewModel.state.first { it.reinforcement?.enabled == true && !it.saving }
             }
@@ -89,7 +90,7 @@ class IosSettingsViewModelTest {
             var destination: IosSettingsNavigator.Destination? = null
             val binding = navigator.bind { destination = it }
 
-            viewModel.onAction(IosSettingsAction.SelectCountClicked)
+            viewModel.onAction(SettingsAction.SelectCountClicked)
             assertEquals(IosSettingsNavigator.Destination.SelectCount(initial.count!!), destination)
 
             repositories.tokens.resize(TEST_COUNT)
@@ -97,7 +98,7 @@ class IosSettingsViewModelTest {
                 viewModel.state.first { it.count == TEST_COUNT }
             }
             assertTrue(updated != null, "Saved count was not observed")
-            viewModel.onAction(IosSettingsAction.SelectCountClicked)
+            viewModel.onAction(SettingsAction.SelectCountClicked)
             assertEquals(IosSettingsNavigator.Destination.SelectCount(TEST_COUNT), destination)
 
             repositories.tokens.setColor(TEST_COLOR)
@@ -105,11 +106,11 @@ class IosSettingsViewModelTest {
                 viewModel.state.first { it.color == TEST_COLOR }
             }
             assertTrue(recolored != null, "Saved color was not observed")
-            viewModel.onAction(IosSettingsAction.SelectColorClicked)
+            viewModel.onAction(SettingsAction.SelectColorClicked)
             assertEquals(IosSettingsNavigator.Destination.SelectColor, destination)
-            viewModel.onAction(IosSettingsAction.YoutubeClicked)
+            viewModel.onAction(SettingsAction.YoutubeClicked)
             assertEquals(IosSettingsNavigator.Destination.Youtube, destination)
-            viewModel.onAction(IosSettingsAction.OtherAppsClicked)
+            viewModel.onAction(SettingsAction.OtherAppsClicked)
             assertEquals(IosSettingsNavigator.Destination.OtherApps, destination)
             binding.close()
         } finally {

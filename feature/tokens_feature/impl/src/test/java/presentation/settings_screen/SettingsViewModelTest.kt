@@ -40,11 +40,13 @@ class SettingsViewModelTest {
         runCurrent()
         tokens.resize(CHANGED_COUNT)
         runCurrent()
+        vm.onAction(SettingsAction.BackClicked)
         vm.onAction(SettingsAction.SelectCountClicked)
         vm.onAction(SettingsAction.SelectColorClicked)
         vm.onAction(SettingsAction.YoutubeClicked)
         vm.onAction(SettingsAction.OtherAppsClicked)
-        val expected = listOf(SettingsNavigator.Destination.SelectCount(CHANGED_COUNT),
+        val expected = listOf(SettingsNavigator.Destination.Back,
+            SettingsNavigator.Destination.SelectCount(CHANGED_COUNT),
             SettingsNavigator.Destination.SelectColor, SettingsNavigator.Destination.Youtube,
             SettingsNavigator.Destination.OtherApps)
         assertEquals(expected, destinations)
@@ -85,6 +87,7 @@ class SettingsViewModelTest {
         assertTrue(vm.state.value.saving)
         assertTrue(vm.state.value.effects!!.sound)
         editActions.forEach(vm::onAction)
+        vm.onAction(SettingsAction.BackClicked)
         vm.onAction(SettingsAction.RetryClicked)
         runCurrent()
         assertTrue(destinations.isEmpty())

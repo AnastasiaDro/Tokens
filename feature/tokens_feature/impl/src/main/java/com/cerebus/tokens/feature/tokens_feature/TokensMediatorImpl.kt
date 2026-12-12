@@ -40,6 +40,7 @@ internal class TokensMediatorImpl : TokensMediator {
                 val context = LocalContext.current
                 SettingsRoute(vm) { destination ->
                     when (destination) {
+                        SettingsNavigator.Destination.Back -> navController.popBackStack()
                         is SettingsNavigator.Destination.SelectCount -> navController.navigate(CountDestination(destination.count))
                         SettingsNavigator.Destination.SelectColor -> navController.navigate(ColorDestination)
                         SettingsNavigator.Destination.Youtube -> context.openSettingsLink(R.string.youtube_link)

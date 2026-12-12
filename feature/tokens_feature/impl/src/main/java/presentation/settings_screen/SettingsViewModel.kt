@@ -38,6 +38,7 @@ class SettingsViewModel(
     )
     fun onAction(action: SettingsAction) {
         when (action) {
+            SettingsAction.BackClicked -> if (!state.value.saving) navigator.back()
             SettingsAction.SelectCountClicked -> if (state.value.editable) {
                 state.value.tokens?.let { navigator.selectCount(it.count) }
             }
