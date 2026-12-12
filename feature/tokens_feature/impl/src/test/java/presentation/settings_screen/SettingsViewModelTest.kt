@@ -1,6 +1,9 @@
 package presentation.settings_screen
 
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.*
@@ -30,8 +33,10 @@ class SettingsViewModelTest {
         Dispatchers.setMain(dispatcher)
         source = SettingsSnapshotSource(tokens, effects, reinforcement, CoroutineScope(SupervisorJob() + dispatcher))
         binding = navigator.bind { destinations += it }
-        vm = SettingsViewModel(source, effects, reinforcement, navigator)
-        store.put("settings", vm)
+        val factory = viewModelFactory {
+            initializer { SettingsViewModel(source, effects, reinforcement, navigator) }
+        }
+        vm = ViewModelProvider.create(store, factory)[SettingsViewModel::class]
     }
 
     @After fun tearDown() { store.clear(); source.close(); binding.close(); Dispatchers.resetMain() }

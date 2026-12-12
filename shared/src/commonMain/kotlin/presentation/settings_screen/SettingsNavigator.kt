@@ -18,7 +18,7 @@ class SettingsNavigator {
     fun youtube() { navigate(Destination.Youtube) }
     fun otherApps() { navigate(Destination.OtherApps) }
 
-    internal fun bind(onNavigate: (Destination) -> Unit): AutoCloseable {
+    fun bind(onNavigate: (Destination) -> Unit): AutoCloseable {
         val current = Binding(onNavigate)
         binding = current
         return AutoCloseable {

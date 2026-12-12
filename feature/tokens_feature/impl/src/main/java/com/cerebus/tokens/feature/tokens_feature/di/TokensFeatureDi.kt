@@ -6,6 +6,7 @@ import data.effects.DataStoreWinEffectsRepository
 import data.persistence.tokensStore
 import data.persistence.effectsStore
 import data.tokens.DataStoreTokenBoardRepository
+import di.settingsModule
 import domain.repository.TokenBoardRepository
 import domain.repository.WinEffectsRepository
 import org.koin.core.module.dsl.viewModel
@@ -16,7 +17,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import presentation.state.SettingsSnapshotSource
 import presentation.settings_screen.SettingsViewModel
-import presentation.settings_screen.SettingsNavigator
 import presentation.settings_screen.SelectColorViewModel
 import presentation.tokens_screen.SelectTokensNumberViewModel
 import presentation.tokens_screen.TokensViewModel
@@ -26,6 +26,8 @@ import presentation.tokens_screen.WinSoundPlayer
 import com.cerebus.tokens.logger.api.LoggerFactory
 
 val tokensFeatureModule = module {
+    includes(settingsModule())
+
     factory<WinSoundOutput> { WinSoundPlayer(get(), get<LoggerFactory>().createLogger("WinSoundPlayer")) }
     single<TokensMediator> { TokensMediatorImpl() }
     single<TokenBoardRepository> { DataStoreTokenBoardRepository(tokensStore(get<android.content.Context>())) }
@@ -35,7 +37,6 @@ val tokensFeatureModule = module {
     } onClose { it?.close() }
     factory { TokensNavigator() }
     viewModel { TokensViewModel(get(), get(), get()) }
-    factory { SettingsNavigator() }
     viewModel { SettingsViewModel(get(), get(), get(), get()) }
     viewModel { SelectTokensNumberViewModel(get(), get()) }
     viewModel { SelectColorViewModel(get(), get()) }
