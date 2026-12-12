@@ -162,17 +162,17 @@ class ScreenStateTest {
     }
 
     @Test fun colorHasItsOwnViewModelAndOnlyCompletesAfterWrite() = runTest(dispatcher) {
-        val vm = track(SelectColorViewModel(tokens, androidx.lifecycle.SavedStateHandle()))
+        val vm = track(SelectColorViewModel(tokens, SavedStateHandle(), ColorDialogNavigator()))
         runCurrent()
         tokens.failWrite = true
-        vm.selectColor(COLOR)
-        vm.save()
+        vm.onAction(ColorAction.Select(COLOR))
+        vm.onAction(ColorAction.Confirm)
         runCurrent()
         assertEquals(SaveState.ERROR, vm.state.value.save)
         assertEquals(COLOR, vm.state.value.color)
         assertEquals(FakeBoardRepository.COLOR, tokens.values.value.color)
         tokens.failWrite = false
-        vm.save()
+        vm.onAction(ColorAction.Confirm)
         runCurrent()
         assertEquals(SaveState.SAVED, vm.state.value.save)
         assertEquals(COLOR, vm.state.value.color)

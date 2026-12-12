@@ -1,7 +1,10 @@
 package presentation.settings_screen
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -28,13 +31,17 @@ class SelectColorViewModelTest {
     @Before fun before() { Dispatchers.setMain(dispatcher) }
     @After fun after() { store.clear(); Dispatchers.resetMain() }
 
-    private fun viewModel(handle: SavedStateHandle = SavedStateHandle()) =
-        SelectColorViewModel(tokens, handle).also { store.put(UUID.randomUUID().toString(), it) }
+    private fun viewModel(handle: SavedStateHandle = SavedStateHandle()): SelectColorViewModel {
+        val factory = viewModelFactory {
+            initializer { SelectColorViewModel(tokens, handle, ColorDialogNavigator()) }
+        }
+        return ViewModelProvider.create(store, factory)[UUID.randomUUID().toString(), SelectColorViewModel::class]
+    }
 
     @Test fun loadingBlocksEditsAndConfirmationButAllowsCancellation() = runTest(dispatcher) {
         val vm = viewModel()
-        vm.selectColor(SELECTED_COLOR)
-        vm.save()
+        vm.onAction(ColorAction.Select(SELECTED_COLOR))
+        vm.onAction(ColorAction.Confirm)
         assertNull(vm.state.value.color)
         assertFalse(vm.state.value.editable)
         assertTrue(vm.state.value.cancellable)
@@ -46,7 +53,7 @@ class SelectColorViewModelTest {
     @Test fun repositoryEmissionsDoNotResetDraftOrWriteIt() = runTest(dispatcher) {
         val vm = viewModel()
         runCurrent()
-        vm.selectColor(SELECTED_COLOR)
+        vm.onAction(ColorAction.Select(SELECTED_COLOR))
         tokens.setColor(EXTERNAL_COLOR)
         runCurrent()
         assertEquals(SELECTED_COLOR, vm.state.value.color)
@@ -59,17 +66,17 @@ class SelectColorViewModelTest {
         val vm = viewModel()
         runCurrent()
         assertEquals(listOf(EXTERNAL_COLOR), vm.state.value.recentColors)
-        vm.selectColor(SELECTED_COLOR)
+        vm.onAction(ColorAction.Select(SELECTED_COLOR))
         assertEquals(listOf(EXTERNAL_COLOR), vm.state.value.recentColors)
         assertEquals(listOf(EXTERNAL_COLOR), tokens.colorSettings.first().recentColors)
         tokens.failWrite = true
-        vm.save()
+        vm.onAction(ColorAction.Confirm)
         runCurrent()
         assertEquals(SaveState.ERROR, vm.state.value.save)
         assertEquals(listOf(EXTERNAL_COLOR), vm.state.value.recentColors)
         assertEquals(listOf(EXTERNAL_COLOR), tokens.colorSettings.first().recentColors)
         tokens.failWrite = false
-        vm.save()
+        vm.onAction(ColorAction.Confirm)
         runCurrent()
         assertEquals(SaveState.SAVED, vm.state.value.save)
         assertEquals(listOf(SELECTED_COLOR, EXTERNAL_COLOR), vm.state.value.recentColors)
@@ -80,7 +87,7 @@ class SelectColorViewModelTest {
         tokens.setColor(EXTERNAL_COLOR)
         val vm = viewModel()
         runCurrent()
-        vm.selectColor(SELECTED_COLOR)
+        vm.onAction(ColorAction.Select(SELECTED_COLOR))
         store.clear()
         val reopened = viewModel()
         runCurrent()
@@ -92,9 +99,9 @@ class SelectColorViewModelTest {
         val handle = SavedStateHandle()
         val vm = viewModel(handle)
         runCurrent()
-        vm.selectColor(SELECTED_COLOR)
+        vm.onAction(ColorAction.Select(SELECTED_COLOR))
         val restored = viewModel(copy(handle))
-        restored.save()
+        restored.onAction(ColorAction.Confirm)
         assertFalse(restored.state.value.editable)
         assertEquals(SELECTED_COLOR, restored.state.value.color)
         runCurrent()
@@ -106,16 +113,16 @@ class SelectColorViewModelTest {
     @Test fun readFailureRetryPreservesDraftAndBlocksConfirmationUntilLoaded() = runTest(dispatcher) {
         val vm = viewModel()
         runCurrent()
-        vm.selectColor(SELECTED_COLOR)
+        vm.onAction(ColorAction.Select(SELECTED_COLOR))
         tokens.failRead = true
         runCurrent()
         assertTrue(vm.state.value.readError)
         assertTrue(vm.state.value.cancellable)
-        vm.save()
+        vm.onAction(ColorAction.Confirm)
         tokens.failRead = false
-        vm.retryRead()
+        vm.onAction(ColorAction.RetryRead)
         assertTrue(vm.state.value.loading)
-        vm.save()
+        vm.onAction(ColorAction.Confirm)
         runCurrent()
         assertEquals(SaveState.IDLE, vm.state.value.save)
         assertEquals(SELECTED_COLOR, vm.state.value.color)
@@ -129,17 +136,17 @@ class SelectColorViewModelTest {
         tokens.beforeWrite = { writes += Unit; gate.await() }
         val vm = viewModel()
         runCurrent()
-        vm.selectColor(SELECTED_COLOR)
-        vm.save()
-        vm.save()
-        vm.selectColor(EXTERNAL_COLOR)
+        vm.onAction(ColorAction.Select(SELECTED_COLOR))
+        vm.onAction(ColorAction.Confirm)
+        vm.onAction(ColorAction.Confirm)
+        vm.onAction(ColorAction.Select(EXTERNAL_COLOR))
         runCurrent()
         assertEquals(listOf(Unit), writes)
         assertEquals(SELECTED_COLOR, vm.state.value.color)
         assertFalse(vm.state.value.cancellable)
         gate.complete(Unit)
         runCurrent()
-        vm.save()
+        vm.onAction(ColorAction.Confirm)
         runCurrent()
         assertEquals(listOf(Unit), writes)
         assertEquals(SELECTED_COLOR, tokens.values.value.color)
@@ -152,8 +159,8 @@ class SelectColorViewModelTest {
         tokens.failWrite = true
         val vm = viewModel()
         runCurrent()
-        vm.selectColor(SELECTED_COLOR)
-        vm.save()
+        vm.onAction(ColorAction.Select(SELECTED_COLOR))
+        vm.onAction(ColorAction.Confirm)
         runCurrent()
         tokens.failRead = true
         runCurrent()
@@ -164,11 +171,11 @@ class SelectColorViewModelTest {
         assertFalse(vm.state.value.editable)
         tokens.failRead = false
         tokens.failWrite = false
-        vm.retryRead()
+        vm.onAction(ColorAction.RetryRead)
         runCurrent()
         assertEquals(SaveState.ERROR, vm.state.value.save)
         assertEquals(SELECTED_COLOR, vm.state.value.color)
-        vm.save()
+        vm.onAction(ColorAction.Confirm)
         runCurrent()
         assertEquals(SELECTED_COLOR, tokens.values.value.color)
         assertEquals(SaveState.SAVED, vm.state.value.save)
@@ -180,8 +187,8 @@ class SelectColorViewModelTest {
         val handle = SavedStateHandle()
         val vm = viewModel(handle)
         runCurrent()
-        vm.selectColor(SELECTED_COLOR)
-        vm.save()
+        vm.onAction(ColorAction.Select(SELECTED_COLOR))
+        vm.onAction(ColorAction.Confirm)
         runCurrent()
         val snapshot = copy(handle)
         store.clear()
@@ -197,22 +204,13 @@ class SelectColorViewModelTest {
         val handle = SavedStateHandle()
         val vm = viewModel(handle)
         runCurrent()
-        vm.save()
+        vm.onAction(ColorAction.Confirm)
         runCurrent()
         val restored = viewModel(copy(handle))
         runCurrent()
         assertEquals(SaveState.SAVED, restored.state.value.save)
         assertFalse(restored.state.value.editable)
         assertEquals(FakeBoardRepository.COLOR, tokens.values.value.color)
-    }
-
-    @Test fun reducerIsImmutableAndIgnoresEditsDuringFailure() {
-        val original = ColorUiState(color = SELECTED_COLOR, loading = false, readError = true)
-        assertEquals(original, reduceColor(original, ColorAction.Select(EXTERNAL_COLOR)))
-        val next = reduceColor(original, ColorAction.Loaded(EXTERNAL_COLOR))
-        assertTrue(original.readError)
-        assertFalse(next.readError)
-        assertEquals(SELECTED_COLOR, next.color)
     }
 
     private fun copy(handle: SavedStateHandle) = SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) })

@@ -1,21 +1,19 @@
 package com.cerebus.tokens.feature.tokens_feature
 
-import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.*
 import androidx.navigation.compose.dialog
 import com.cerebus.tokens.core.ui.*
 import com.cerebus.tokens.feature.tokens_feature.api.*
 import com.cerebus.tokens.reinforcement_photo.api.ReinforcementPhotoMediator
 import kotlinx.serialization.Serializable
+import di.colorDialogViewModel
 import di.countDialogViewModel
 import di.settingsViewModel
 import org.koin.core.context.GlobalContext
 import navigation.tokensDestinations
 import presentation.settings_screen.*
 import presentation.tokens_screen.*
-import presentation.state.SaveState
 
 @Serializable internal data class CountDestination(val count: Int)
 @Serializable internal data object ColorDestination
@@ -60,11 +58,11 @@ internal class TokensMediatorImpl : TokensMediator {
                 }
             }
             dialog<ColorDestination>(dialogProperties = GuardedDialogProperties) { entry ->
-                val vm = navigationViewModel<SelectColorViewModel>(entry)
-                val state by vm.state.collectAsStateWithLifecycle()
-                val close = { if (vm.state.value.cancellable) navController.popEntryIfCurrent(entry); Unit }
-                LaunchedEffect(state.save) { if (state.save == SaveState.SAVED) navController.popEntryIfCurrent(entry) }
-                NavigationDialog(close) { SelectColorRoute(vm, vm::save, close) }
+                ColorDialogRoute(colorDialogViewModel(entry), closeDialog = { navController.popEntryIfCurrent(entry) }) { state, onAction ->
+                    NavigationDialog({ onAction(ColorAction.Cancel) }) {
+                        SelectColorScreen(state, onAction)
+                    }
+                }
             }
         }
     }

@@ -31,7 +31,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntOffset
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cerebus.tokens.core.ui.theme.TokensDimensions
 import com.cerebus.tokens.feature.tokens_feature.R
 import com.github.skydoves.colorpicker.compose.BrightnessSlider
@@ -45,20 +44,15 @@ import androidx.compose.ui.graphics.Canvas as GraphicsCanvas
 import com.cerebus.tokens.core.ui.R as CoreR
 
 @Composable
-internal fun SelectColorRoute(viewModel: SelectColorViewModel, onConfirm: () -> Unit, onCancel: () -> Unit) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    SelectColorScreen(state, viewModel::selectColor, onConfirm, onCancel, viewModel::retryRead)
-}
-
-@Composable
 internal fun SelectColorScreen(
     state: ColorUiState,
-    onColorChange: (Int) -> Unit,
-    onConfirm: () -> Unit,
-    onCancel: () -> Unit,
-    onRetryRead: () -> Unit,
+    onAction: (ColorAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val onColorChange: (Int) -> Unit = { onAction(ColorAction.Select(it)) }
+    val onConfirm = { onAction(ColorAction.Confirm) }
+    val onCancel = { onAction(ColorAction.Cancel) }
+    val onRetryRead = { onAction(ColorAction.RetryRead) }
     // NavigationDialog consumes system bars; this adds only the remaining safe insets (e.g. cutout).
     BoxWithConstraints(modifier.safeDrawingPadding().fillMaxWidth(), contentAlignment = Alignment.Center) {
         Surface(

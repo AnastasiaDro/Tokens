@@ -8,6 +8,7 @@ import data.effects.DataStoreWinEffectsRepository
 import data.persistence.effectsStore
 import data.persistence.tokensStore
 import data.tokens.DataStoreTokenBoardRepository
+import di.colorDialogModule
 import di.countDialogModule
 import di.settingsModule
 import domain.repository.TokenBoardRepository
@@ -18,7 +19,6 @@ import kotlinx.coroutines.SupervisorJob
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 import org.koin.dsl.onClose
-import presentation.settings_screen.SelectColorViewModel
 import presentation.settings_screen.asSettingsSource
 import presentation.state.SettingsSnapshotSource
 import presentation.tokens_screen.TokensNavigator
@@ -27,7 +27,7 @@ import presentation.tokens_screen.WinSoundOutput
 import presentation.tokens_screen.WinSoundPlayer
 
 val tokensFeatureModule = module {
-    includes(settingsModule(), countDialogModule())
+    includes(settingsModule(), countDialogModule(), colorDialogModule())
 
     factory<WinSoundOutput> { WinSoundPlayer(get(), get<LoggerFactory>().createLogger("WinSoundPlayer")) }
     single<TokensMediator> { TokensMediatorImpl() }
@@ -40,5 +40,4 @@ val tokensFeatureModule = module {
     viewModel { TokensViewModel(get(), get(), get()) }
     single { get<SettingsSnapshotSource>().asSettingsSource() }
     single<domain.repository.ReinforcementRepository> { get<ReinforcementRepository>() }
-    viewModel { SelectColorViewModel(get(), get()) }
 }

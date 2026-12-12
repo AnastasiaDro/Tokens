@@ -1,5 +1,6 @@
 package presentation
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.layout.*
@@ -29,12 +30,30 @@ class ColorPickerTest {
     @get:Rule val compose = createComposeRule()
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
+    @Composable
+    private fun ColorScreenUnderTest(
+        state: ColorUiState,
+        onSelect: (Int) -> Unit,
+        onConfirm: () -> Unit,
+        onCancel: () -> Unit,
+        onRetryRead: () -> Unit,
+    ) {
+        SelectColorScreen(state, onAction = { action ->
+            when (action) {
+                is ColorAction.Select -> onSelect(action.color)
+                ColorAction.Confirm -> onConfirm()
+                ColorAction.Cancel -> onCancel()
+                ColorAction.RetryRead -> onRetryRead()
+            }
+        })
+    }
+
     @Test fun initialDarkColorAndRecompositionDoNotEmitAndFirstTouchKeepsBrightness() {
         val state = mutableStateOf(ColorUiState(color = DARK_COLOR, loading = false))
         val selections = mutableListOf<Int>()
         compose.setContent {
             TokensTheme {
-                SelectColorScreen(state.value, {
+                ColorScreenUnderTest(state.value, {
                     selections += it
                     state.value = state.value.copy(color = it)
                 }, {}, {}, {})
@@ -72,7 +91,7 @@ class ColorPickerTest {
         val state = mutableStateOf(ColorUiState(color = RED_COLOR, loading = false))
         val confirmations = mutableListOf<Unit>()
         compose.setContent {
-            TokensTheme { SelectColorScreen(state.value, { state.value = state.value.copy(color = it) },
+            TokensTheme { ColorScreenUnderTest(state.value, { state.value = state.value.copy(color = it) },
                 { confirmations += Unit }, {}, {}) }
         }
         compose.onNodeWithTag(COLOR_BRIGHTNESS_TAG).performScrollTo().performTouchInput { click(center) }
@@ -87,7 +106,7 @@ class ColorPickerTest {
         val state = mutableStateOf(ColorUiState(color = RED_COLOR, loading = false))
         val confirmations = mutableListOf<Unit>()
         compose.setContent {
-            TokensTheme { SelectColorScreen(state.value, { state.value = state.value.copy(color = it) },
+            TokensTheme { ColorScreenUnderTest(state.value, { state.value = state.value.copy(color = it) },
                 { confirmations += Unit }, {}, {}) }
         }
         compose.onNodeWithTag(quickColorTag(ORANGE_SWATCH_INDEX)).performScrollTo().performClick()
@@ -103,7 +122,7 @@ class ColorPickerTest {
         val state = mutableStateOf(ColorUiState())
         val retries = mutableListOf<Unit>()
         compose.setContent {
-            TokensTheme { SelectColorScreen(state.value, {}, {}, {}, { retries += Unit }) }
+            TokensTheme { ColorScreenUnderTest(state.value, {}, {}, {}, { retries += Unit }) }
         }
         compose.onNodeWithTag(COLOR_PICKER_TAG).assertDoesNotExist()
         compose.onNodeWithTag(COLOR_CONFIRM_TAG).assertIsNotEnabled()
@@ -127,7 +146,7 @@ class ColorPickerTest {
     @Test fun recentColorsAreUniqueLimitedAndSelectableAndEmptyHistoryStaysVisible() {
         val state = mutableStateOf(ColorUiState(color = RED_COLOR, loading = false))
         compose.setContent {
-            TokensTheme { SelectColorScreen(state.value, { state.value = state.value.copy(color = it) }, {}, {}, {}) }
+            TokensTheme { ColorScreenUnderTest(state.value, { state.value = state.value.copy(color = it) }, {}, {}, {}) }
         }
         compose.onNodeWithText(context.getString(R.string.no_recent_colors)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag(QUICK_COLOR_SWATCHES_TAG).onChildren().assertCountEquals(SWATCH_COUNT)
@@ -145,7 +164,7 @@ class ColorPickerTest {
         val dismissals = mutableListOf<Unit>()
         compose.setContent {
             TokensTheme {
-                SelectColorScreen(state.value, { selections += it; state.value = state.value.copy(color = it) },
+                ColorScreenUnderTest(state.value, { selections += it; state.value = state.value.copy(color = it) },
                     {}, { dismissals += Unit }, {})
             }
         }
@@ -189,7 +208,7 @@ class ColorPickerTest {
                         .consumeWindowInsets(WindowInsets.safeDrawing)
                         .windowInsetsPadding(WindowInsets(left = current.sideInset, right = current.sideInset))) {
                         Box(Modifier.fillMaxSize().testTag(SAFE_REGION_TAG)) {
-                            SelectColorScreen(ColorUiState(color = RED_COLOR, loading = false, recentColors = TEST_COLORS),
+                            ColorScreenUnderTest(ColorUiState(color = RED_COLOR, loading = false, recentColors = TEST_COLORS),
                                 {}, {}, {}, {})
                         }
                     }
@@ -243,7 +262,7 @@ class ColorPickerTest {
             CompositionLocalProvider(LocalDensity provides Density(TEST_DENSITY)) {
                 TokensTheme {
                     Box(Modifier.size(layoutWidth.value.dp, PHONE_HEIGHT.dp).consumeWindowInsets(WindowInsets.safeDrawing)) {
-                        SelectColorScreen(state.value, { state.value = state.value.copy(color = it) }, {}, {}, {})
+                        ColorScreenUnderTest(state.value, { state.value = state.value.copy(color = it) }, {}, {}, {})
                     }
                 }
             }
