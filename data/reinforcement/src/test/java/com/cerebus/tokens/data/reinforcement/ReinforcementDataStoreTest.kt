@@ -39,6 +39,19 @@ class ReinforcementDataStoreTest {
         } finally { job.cancelAndJoin() }
     }
 
+    @Test fun existingDocumentKeepsSavedPhotoWithoutMigration() = runBlocking {
+        val file = folder.newFile()
+        file.writeText(EXISTING_DOCUMENT)
+        val job = SupervisorJob()
+        try {
+            val store = reinforcementStore(file, { error("Legacy import must not run") },
+                CoroutineScope(job + Dispatchers.IO))
+            assertTrue(store.data.first().enabled)
+            assertEquals(PHOTO_URI, store.data.first().photoUri)
+            assertEquals(EXISTING_DOCUMENT, file.readText())
+        } finally { job.cancelAndJoin() }
+    }
+
     @Test fun corruptFileIsNotSilentlyReset() = runBlocking {
         val file = folder.newFile()
         file.writeText("invalid")
@@ -50,5 +63,8 @@ class ReinforcementDataStoreTest {
         } finally { job.cancelAndJoin() }
     }
 
-    private companion object { const val PHOTO_URI = "content://test/preserved-photo" }
+    private companion object {
+        const val PHOTO_URI = "content://test/preserved-photo"
+        const val EXISTING_DOCUMENT = """{"version":1,"migrated":true,"enabled":true,"photoUri":"$PHOTO_URI"}"""
+    }
 }

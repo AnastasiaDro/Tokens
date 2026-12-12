@@ -67,6 +67,22 @@ class IosRepositoriesTest {
         }
     }
 
+    @Test fun existingReinforcementDocumentRestoresSavedPhoto() = runBlocking {
+        val directory = temporaryDirectory()
+        val job = SupervisorJob()
+        try {
+            FileSystem.SYSTEM.createDirectories(directory)
+            FileSystem.SYSTEM.write(directory / REINFORCEMENT_FILE_NAME) { writeUtf8(EXISTING_REINFORCEMENT_DOCUMENT) }
+            val repository = IosRepositories(directory, CoroutineScope(job + Dispatchers.Default)).reinforcement
+            val restored = repository.settings.first()
+            assertTrue(restored.enabled)
+            assertEquals((repository.photoDirectory() / PHOTO_NAME).toString(), restored.photoUri)
+        } finally {
+            job.cancelAndJoin()
+            FileSystem.SYSTEM.deleteRecursively(directory, mustExist = false)
+        }
+    }
+
     @Test fun progressAndIndependentEffectsSurviveReopening() = runBlocking {
         val directory = temporaryDirectory()
         val firstJob = SupervisorJob()
@@ -170,5 +186,7 @@ class IosRepositoriesTest {
         const val CORRUPT_JSON = "{broken"
         const val PHOTO_NAME = "selected-photo.jpg"
         const val FOREIGN_PHOTO_DIRECTORY = "Elsewhere"
+        const val EXISTING_REINFORCEMENT_DOCUMENT =
+            """{"version":1,"migrated":true,"enabled":true,"photoUri":"$PHOTO_NAME"}"""
     }
 }

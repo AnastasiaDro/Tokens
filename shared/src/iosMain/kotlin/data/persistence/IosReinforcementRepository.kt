@@ -1,21 +1,10 @@
 package data.persistence
 
 import androidx.datastore.core.DataStore
+import data.reinforcement.ReinforcementDocument
+import data.reinforcement.SharedReinforcementRepository
 import domain.repository.ReinforcementRepository
-import domain.repository.ReinforcementSettings
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
-import kotlinx.serialization.Required
-import kotlinx.serialization.Serializable
 import okio.Path
-
-@Serializable
-internal data class ReinforcementDocument(
-    @Required val version: Int = FORMAT_VERSION,
-    @Required val migrated: Boolean = false,
-    @Required val enabled: Boolean = false,
-    @Required val photoUri: String? = null,
-)
 
 private const val PHOTO_DIRECTORY = "Photos"
 private const val PHOTO_EXTENSION = ".jpg"
@@ -31,23 +20,23 @@ private fun String.isSafePhotoName() = isNotBlank() && !contains('/') && !contai
     endsWith(PHOTO_EXTENSION)
 
 internal class IosReinforcementRepository(
-    private val store: DataStore<ReinforcementDocument>,
+    store: DataStore<ReinforcementDocument>,
     private val directory: Path,
 ) : ReinforcementRepository {
-    override val settings = store.data.map { document ->
-        ReinforcementSettings(document.enabled, document.photoUri?.let { (directory / PHOTO_DIRECTORY / it).toString() })
-    }.distinctUntilChanged()
+    private val delegate = SharedReinforcementRepository(
+        store,
+        resolvePhotoUri = { name -> name?.let { (photoDirectory() / it).toString() } },
+        storedPhotoUri = { uri ->
+            val name = uri.substringAfterLast('/')
+            require(uri == (photoDirectory() / name).toString())
+            require(name.isSafePhotoName())
+            name
+        },
+    )
+    override val settings = delegate.settings
 
-    override suspend fun setEnabled(enabled: Boolean) {
-        store.updateData { it.copy(enabled = enabled) }
-    }
-
-    override suspend fun setPhotoUri(uri: String) {
-        val name = uri.substringAfterLast('/')
-        require(uri == (photoDirectory() / name).toString())
-        require(name.isSafePhotoName())
-        store.updateData { it.copy(photoUri = name) }
-    }
+    override suspend fun setEnabled(enabled: Boolean) = delegate.setEnabled(enabled)
+    override suspend fun setPhotoUri(uri: String) = delegate.setPhotoUri(uri)
 
     fun photoDirectory(): Path = directory / PHOTO_DIRECTORY
 

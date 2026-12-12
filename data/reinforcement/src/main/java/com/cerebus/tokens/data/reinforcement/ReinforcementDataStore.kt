@@ -5,25 +5,16 @@ import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.Serializer
+import data.persistence.FORMAT_VERSION
+import data.reinforcement.ReinforcementDocument
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.Required
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
 
-private const val FORMAT_VERSION = 1
 private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
-
-@Serializable
-internal data class ReinforcementDocument(
-    @Required val version: Int = FORMAT_VERSION,
-    @Required val migrated: Boolean = false,
-    @Required val enabled: Boolean = false,
-    @Required val photoUri: String? = null,
-)
 
 internal object ReinforcementSerializer : Serializer<ReinforcementDocument> {
     override val defaultValue = ReinforcementDocument()
