@@ -5,7 +5,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -13,6 +12,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -21,19 +21,20 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import platform.Foundation.NSDate
 import platform.Foundation.NSDateFormatter
-import presentation.settings_screen.SettingsUiState
-import presentation.settings_screen.SharedSettingsScreen
 import presentation.settings_screen.SettingsAction
 import presentation.settings_screen.SettingsNavigator
 import presentation.settings_screen.SettingsScreenText
+import presentation.settings_screen.SettingsUiState
+import presentation.settings_screen.SettingsViewModel
+import presentation.settings_screen.SharedSettingsScreen
 import tokens.shared.generated.resources.*
 
 @Composable
 internal fun IosSettingsRoute(
-    viewModel: IosSettingsViewModel,
+    viewModel: SettingsViewModel,
     onNavigate: (SettingsNavigator.Destination) -> Unit,
 ) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val currentOnNavigate by rememberUpdatedState(onNavigate)
     val uriHandler = LocalUriHandler.current
     DisposableEffect(viewModel.navigator, uriHandler) {

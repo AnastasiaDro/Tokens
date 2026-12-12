@@ -1,39 +1,57 @@
 package com.cerebus.tokens.kmp.spike
 
-import presentation.settings_screen.SettingsAction
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import data.persistence.IosRepositories
-import di.settingsModule
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeoutOrNull
 import okio.FileSystem
 import okio.Path.Companion.toPath
 import org.koin.dsl.koinApplication
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSUUID
+import presentation.settings_screen.SettingsAction
 import presentation.settings_screen.SettingsNavigator
 import presentation.settings_screen.SettingsNavigator.Destination
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
+import presentation.settings_screen.SettingsViewModel
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class IosSettingsViewModelTest {
+    private val store = ViewModelStore()
+
+    // runBlocking occupies the native test thread while the real DataStore performs I/O.
+    @BeforeTest fun setUp() = Dispatchers.setMain(Dispatchers.Default)
+
+    @AfterTest fun tearDown() = Dispatchers.resetMain()
+
     @Test fun effectChangesSurviveReopening() = runBlocking {
         val directory = (NSTemporaryDirectory() + "tokens-settings-test-" + NSUUID().UUIDString).toPath()
         val firstJob = SupervisorJob()
         val secondJob = SupervisorJob()
-        val application = koinApplication { modules(settingsModule()) }
+        val application = koinApplication { }
         try {
             val scope = CoroutineScope(firstJob + Dispatchers.Default)
             val repositories = IosRepositories(directory, scope)
             val source = IosTokensSource(repositories, scope)
-            val viewModel = IosSettingsViewModel(source, repositories.effects, repositories.reinforcement,
-                application.koin.get<SettingsNavigator>(), scope)
+            application.modules(iosSettingsModule(source, repositories))
+            val factory = viewModelFactory { initializer { application.koin.get<SettingsViewModel>() } }
+            val viewModel = ViewModelProvider.create(store, factory)[SettingsViewModel::class]
             val loaded = withTimeoutOrNull(TEST_TIMEOUT_MS) { viewModel.state.first { it.editable } }
             assertTrue(loaded != null, "Settings did not load: ${viewModel.state.value}")
 
@@ -53,6 +71,7 @@ class IosSettingsViewModelTest {
                 viewModel.state.first { it.reinforcement?.enabled == true && !it.saving }
             }
             assertTrue(photoSaved != null, "Photo setting change was not observed")
+            store.clear()
             firstJob.cancelAndJoin()
 
             val reopened = IosRepositories(directory, CoroutineScope(secondJob + Dispatchers.Default))
@@ -63,6 +82,7 @@ class IosSettingsViewModelTest {
         } finally {
             firstJob.cancelAndJoin()
             secondJob.cancelAndJoin()
+            store.clear()
             application.close()
             FileSystem.SYSTEM.deleteRecursively(directory, mustExist = false)
         }
@@ -85,18 +105,18 @@ class IosSettingsViewModelTest {
     @Test fun countActionUsesCurrentBoardCountAndObservesSavedChange() = runBlocking {
         val directory = (NSTemporaryDirectory() + "tokens-settings-count-test-" + NSUUID().UUIDString).toPath()
         val job = SupervisorJob()
-        val application = koinApplication { modules(settingsModule()) }
+        val application = koinApplication { }
         try {
             val scope = CoroutineScope(job + Dispatchers.Default)
             val repositories = IosRepositories(directory, scope)
             val source = IosTokensSource(repositories, scope)
-            val navigator = application.koin.get<SettingsNavigator>()
-            val viewModel = IosSettingsViewModel(source, repositories.effects, repositories.reinforcement,
-                navigator, scope)
+            application.modules(iosSettingsModule(source, repositories))
+            val factory = viewModelFactory { initializer { application.koin.get<SettingsViewModel>() } }
+            val viewModel = ViewModelProvider.create(store, factory)[SettingsViewModel::class]
             val initial = withTimeoutOrNull(TEST_TIMEOUT_MS) { viewModel.state.first { it.editable } }
             assertTrue(initial != null, "Settings did not load")
             var destination: Destination? = null
-            val binding = navigator.bind { destination = it }
+            val binding = viewModel.navigator.bind { destination = it }
 
             viewModel.onAction(SettingsAction.SelectCountClicked)
             assertEquals(Destination.SelectCount(initial.count!!), destination)
@@ -123,6 +143,7 @@ class IosSettingsViewModelTest {
             binding.close()
         } finally {
             job.cancelAndJoin()
+            store.clear()
             application.close()
             FileSystem.SYSTEM.deleteRecursively(directory, mustExist = false)
         }

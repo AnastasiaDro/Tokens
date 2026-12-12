@@ -34,7 +34,7 @@ class SettingsViewModelTest {
         source = SettingsSnapshotSource(tokens, effects, reinforcement, CoroutineScope(SupervisorJob() + dispatcher))
         binding = navigator.bind { destinations += it }
         val factory = viewModelFactory {
-            initializer { SettingsViewModel(source, effects, reinforcement, navigator) }
+            initializer { SettingsViewModel(source.asSettingsSource(), SettingsWriteDelegate(effects, reinforcement), navigator) }
         }
         vm = ViewModelProvider.create(store, factory)[SettingsViewModel::class]
     }

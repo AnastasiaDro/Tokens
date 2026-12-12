@@ -11,6 +11,7 @@ import com.cerebus.tokens.reinforcement_photo.api.ReinforcementPhotoMediator
 import domain.repository.MAX_TOKEN_COUNT
 import domain.repository.MIN_TOKEN_COUNT
 import kotlinx.serialization.Serializable
+import di.settingsViewModel
 import org.koin.core.context.GlobalContext
 import navigation.tokensDestinations
 import presentation.SelectTokensNumberAlertData
@@ -38,7 +39,7 @@ internal class TokensMediatorImpl : TokensMediator {
                     }
                 },
                 settings = { entry ->
-                    val vm = navigationViewModel<SettingsViewModel>(entry)
+                    val vm = settingsViewModel(entry)
                     val context = LocalContext.current
                     SettingsRoute(vm) { destination ->
                         when (destination) {

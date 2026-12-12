@@ -1,62 +1,89 @@
 package presentation.settings_screen
 
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import domain.repository.EffectsSettings
+import domain.repository.ReinforcementRepository
+import domain.repository.ReinforcementSettings
 import domain.repository.WinEffectsRepository
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
-import presentation.settings_screen.SettingsReducer.observed
-import presentation.settings_screen.SettingsReducer.writeFailed
-import presentation.settings_screen.SettingsReducer.writeStarted
-import presentation.settings_screen.SettingsReducer.writeSucceeded
-import presentation.tokens_screen.ReinforcementUiState
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import presentation.tokens_screen.ReinforcementUiState
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class SettingsControllerTest {
+class SettingsViewModelTest {
+    private val store = ViewModelStore()
+
+    @AfterTest fun tearDown() {
+        store.clear()
+        Dispatchers.resetMain()
+    }
+
+    @Test fun clearingOwnerCancelsObservationAndReopeningUsesFreshNavigator() = runTest {
+        val observations = MutableStateFlow(readyObservation())
+        val effects = FakeEffects(observations)
+        val first = viewModel(observations, effects)
+        runCurrent()
+        assertEquals(SINGLE_SUBSCRIPTION, observations.subscriptionCount.value)
+        store.clear()
+        runCurrent()
+        assertEquals(NO_SUBSCRIPTIONS, observations.subscriptionCount.value)
+        val reopened = viewModel(observations, effects)
+        runCurrent()
+        assertTrue(first !== reopened && first.navigator !== reopened.navigator)
+        assertEquals(SINGLE_SUBSCRIPTION, observations.subscriptionCount.value)
+    }
+
     @Test fun savingBlocksAnotherChangeUntilWriteCompletes() = runTest {
         val observations = MutableStateFlow(readyObservation())
         val effects = FakeEffects(observations)
         val gate = CompletableDeferred<Unit>()
         effects.beforeWrite = { gate.await() }
-        val controller = controller(observations, effects)
+        val viewModel = viewModel(observations, effects)
 
-        controller.setSound(false)
-        assertTrue(controller.state.value.saving)
-        controller.setAnimation(false)
+        viewModel.onAction(SettingsAction.SoundChanged(false))
+        assertTrue(viewModel.state.value.saving)
+        viewModel.onAction(SettingsAction.AnimationChanged(false))
         runCurrent()
         assertEquals(SINGLE_WRITE, effects.attempts)
 
         gate.complete(Unit)
         runCurrent()
-        assertFalse(controller.state.value.saving)
-        assertFalse(controller.state.value.effects!!.sound)
-        assertTrue(controller.state.value.effects!!.animation)
+        assertFalse(viewModel.state.value.saving)
+        assertFalse(viewModel.state.value.effects!!.sound)
+        assertTrue(viewModel.state.value.effects!!.animation)
     }
 
     @Test fun failedWriteRetriesExactlyOnce() = runTest {
         val observations = MutableStateFlow(readyObservation())
         val effects = FakeEffects(observations)
-        val controller = controller(observations, effects)
+        val viewModel = viewModel(observations, effects)
         effects.failWrite = true
 
-        controller.setAnimation(false)
+        viewModel.onAction(SettingsAction.AnimationChanged(false))
         runCurrent()
-        assertTrue(controller.state.value.writeFailure)
-        assertTrue(controller.state.value.effects!!.animation)
+        assertTrue(viewModel.state.value.writeFailure)
+        assertTrue(viewModel.state.value.effects!!.animation)
 
         effects.failWrite = false
-        controller.retry()
+        viewModel.onAction(SettingsAction.RetryClicked)
         runCurrent()
-        assertFalse(controller.state.value.writeFailure)
-        assertFalse(controller.state.value.effects!!.animation)
+        assertFalse(viewModel.state.value.writeFailure)
+        assertFalse(viewModel.state.value.effects!!.animation)
         assertEquals(RETRY_ATTEMPTS, effects.attempts)
     }
 
@@ -66,66 +93,53 @@ class SettingsControllerTest {
         val gate = CompletableDeferred<Unit>()
         effects.beforeWrite = { gate.await() }
         var readRetries = NO_RETRIES
-        val controller = controller(observations, effects) {
+        val viewModel = viewModel(observations, effects) {
             readRetries++
             observations.value = observations.value.copy(loading = true)
-            observations.value
         }
 
-        controller.setSound(false)
+        viewModel.onAction(SettingsAction.SoundChanged(false))
         runCurrent()
         observations.value = observations.value.copy(readFailure = true)
         runCurrent()
         effects.failWrite = true
         gate.complete(Unit)
         runCurrent()
-        assertTrue(controller.state.value.readFailure)
-        assertTrue(controller.state.value.writeFailure)
+        assertTrue(viewModel.state.value.readFailure)
+        assertTrue(viewModel.state.value.writeFailure)
 
         effects.failWrite = false
         effects.beforeWrite = {}
-        controller.retry()
+        viewModel.onAction(SettingsAction.RetryClicked)
         runCurrent()
         assertEquals(SINGLE_RETRY, readRetries)
         assertEquals(SINGLE_WRITE, effects.attempts)
         observations.value = readyObservation()
         runCurrent()
         assertEquals(RETRY_ATTEMPTS, effects.attempts)
-        assertFalse(controller.state.value.writeFailure)
-        assertFalse(controller.state.value.effects!!.sound)
+        assertFalse(viewModel.state.value.writeFailure)
+        assertFalse(viewModel.state.value.effects!!.sound)
     }
 
-    private fun kotlinx.coroutines.test.TestScope.controller(
+    private fun kotlinx.coroutines.test.TestScope.viewModel(
         observations: MutableStateFlow<SettingsObservation>,
         effects: FakeEffects,
-        retryRead: () -> SettingsObservation = { observations.value },
-    ): SettingsController {
-        val mutableState = MutableStateFlow(with(SettingsReducer) {
-            SettingsUiState().observed(observations.value)
-        })
-        return SettingsController(
-            state = mutableState.asStateFlow(),
-            observations = observations,
-            applyObservation = { observation ->
-                mutableState.update { with(SettingsReducer) { it.observed(observation) } }
-            },
-            tryStartWrite = {
-                val current = mutableState.value
-                current.editable && mutableState.compareAndSet(current, with(SettingsReducer) {
-                    current.writeStarted()
-                })
-            },
-            onWriteSucceeded = {
-                mutableState.update { with(SettingsReducer) { it.writeSucceeded() } }
-            },
-            onWriteFailed = {
-                mutableState.update { with(SettingsReducer) { it.writeFailed() } }
-            },
-            retryRead = retryRead,
-            effects = effects,
-            setReinforcementEnabled = {},
-            scope = backgroundScope,
-        )
+        retryRead: () -> Unit = {},
+    ): SettingsViewModel {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val source = SettingsSource({ observations.value }, observations, retryRead)
+        val factory = viewModelFactory {
+            initializer {
+                SettingsViewModel(source, SettingsWriteDelegate(effects, FakeReinforcement), SettingsNavigator())
+            }
+        }
+        return ViewModelProvider.create(store, factory)[SettingsViewModel::class]
+    }
+
+    private object FakeReinforcement : ReinforcementRepository {
+        override val settings = MutableStateFlow(ReinforcementSettings())
+        override suspend fun setEnabled(enabled: Boolean) = error("Unexpected photo change")
+        override suspend fun setPhotoUri(uri: String) = error("Unexpected photo change")
     }
 
     private fun readyObservation(effects: EffectsSettings = EffectsSettings()) = SettingsObservation(
@@ -157,6 +171,8 @@ class SettingsControllerTest {
     }
 
     private companion object {
+        const val NO_SUBSCRIPTIONS = 0
+        const val SINGLE_SUBSCRIPTION = 1
         const val TOKEN_COUNT = 5
         const val TOKEN_COLOR = -65536
         const val NO_WRITES = 0

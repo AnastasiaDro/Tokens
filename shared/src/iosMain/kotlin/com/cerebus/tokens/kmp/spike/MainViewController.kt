@@ -9,12 +9,13 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import data.persistence.IosRepositories
 import data.persistence.iosStorageDirectory
-import di.settingsModule
+import di.settingsViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.serialization.Serializable
 import navigation.tokensDestinations
+import org.koin.compose.KoinIsolatedContext
 import org.koin.dsl.koinApplication
 import presentation.settings_screen.SettingsNavigator
 import presentation.tokens_screen.TokensController
@@ -38,9 +39,9 @@ internal object IosApp {
     val photoDialog = mutableStateOf(false)
     val repositories = IosRepositories(iosStorageDirectory(), scope)
     private val source = IosTokensSource(repositories, scope)
-    private val settingsKoinApplication = koinApplication { modules(settingsModule()) }
-    private val settingsViewModel = IosSettingsViewModel(source, repositories.effects,
-        repositories.reinforcement, settingsKoinApplication.koin.get<SettingsNavigator>(), scope)
+    private val settingsKoinApplication = koinApplication {
+        modules(iosSettingsModule(source, repositories))
+    }
     private val sound = IosWinSoundPlayer()
     private val photoPicker = IosPhotoPicker()
     private val photoViewModel = IosPhotoViewModel(source, repositories.reinforcement,
@@ -106,9 +107,11 @@ internal object IosApp {
                 tokensDestinations<Board, Settings>(
                     board = { IosTokensScreen(controller, sound) },
                     settings = { entry ->
-                        IosSettingsRoute(settingsViewModel) { destination ->
-                            if (nav.currentBackStackEntry == entry) {
-                                navigateSettings(destination) { nav.popBackStack() }
+                        KoinIsolatedContext(settingsKoinApplication) {
+                            IosSettingsRoute(settingsViewModel(entry)) { destination ->
+                                if (nav.currentBackStackEntry == entry) {
+                                    navigateSettings(destination) { nav.popBackStack() }
+                                }
                             }
                         }
                     },

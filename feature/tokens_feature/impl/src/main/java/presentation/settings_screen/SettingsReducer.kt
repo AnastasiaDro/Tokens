@@ -1,6 +1,14 @@
 package presentation.settings_screen
 
+import kotlinx.coroutines.flow.map
+import presentation.state.SettingsSnapshotSource
 import presentation.state.SettingsSnapshotState
+
+internal fun SettingsSnapshotSource.asSettingsSource() = SettingsSource(
+    current = { state.value.toSettingsObservation() },
+    observations = state.map { it.toSettingsObservation() },
+    retry = ::retry,
+)
 
 /** Adapts the Android snapshot source to the shared settings reducer. */
 internal fun SettingsSnapshotState.toSettingsObservation() = SettingsObservation(

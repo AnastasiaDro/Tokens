@@ -5,6 +5,9 @@ import androidx.lifecycle.SavedStateHandle
 import domain.repository.MIN_TOKEN_COUNT
 import domain.repository.MAX_TOKEN_COUNT
 import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.*
 import kotlinx.coroutines.test.*
 import org.junit.After
@@ -28,7 +31,15 @@ class ScreenStateTest {
     private val effects = FakeEffectsRepository()
     private val reinforcement = FakeReinforcementRepository()
     private lateinit var source: SettingsSnapshotSource
-    private fun <T : ViewModel> track(value: T): T = value.also { store.put(java.util.UUID.randomUUID().toString(), it) }
+    private inline fun <reified T : ViewModel> track(value: T): T {
+        val factory = viewModelFactory { initializer { value } }
+        return ViewModelProvider.create(store, factory)[java.util.UUID.randomUUID().toString(), T::class]
+    }
+
+    private fun settingsViewModel() = track(SettingsViewModel(
+        source.asSettingsSource(), SettingsWriteDelegate(effects, reinforcement), SettingsNavigator(),
+    ))
+
     @Before fun before() {
         Dispatchers.setMain(dispatcher)
         source = SettingsSnapshotSource(tokens, effects, reinforcement, CoroutineScope(SupervisorJob() + dispatcher))
@@ -37,7 +48,7 @@ class ScreenStateTest {
 
     @Test fun twoScreensAndLateSubscriberSeeSameSavedSettings() = runTest(dispatcher) {
         val board = track(TokensViewModel(tokens, source, TokensNavigator()))
-        val settings = track(SettingsViewModel(source, effects, reinforcement, SettingsNavigator()))
+        val settings = settingsViewModel()
         assertTrue(board.state.value.loading)
         runCurrent()
         val dialog = track(SelectTokensNumberViewModel(tokens, SavedStateHandle()))
@@ -52,7 +63,7 @@ class ScreenStateTest {
         settings.onAction(SettingsAction.ReinforcementChanged(true))
         settings.onAction(SettingsAction.SoundChanged(false))
         runCurrent()
-        val late = track(SettingsViewModel(source, effects, reinforcement, SettingsNavigator()))
+        val late = settingsViewModel()
         // No dispatcher advancement: the constructor must use the already loaded snapshot.
         assertEquals(settings.state.value, late.state.value)
         assertEquals(PHOTO_URI, board.state.value.reinforcement?.photoUri)
@@ -66,7 +77,7 @@ class ScreenStateTest {
         runCurrent()
         assertFalse(board.state.value.loading)
 
-        val first = track(SettingsViewModel(source, effects, reinforcement, SettingsNavigator()))
+        val first = settingsViewModel()
         assertFalse(first.state.value.loading)
         assertFalse(first.state.value.effects!!.animation)
         assertTrue(first.state.value.effects!!.sound)
@@ -75,7 +86,7 @@ class ScreenStateTest {
         store.clear()
         effects.setSound(false)
         runCurrent()
-        val reopened = track(SettingsViewModel(source, effects, reinforcement, SettingsNavigator()))
+        val reopened = settingsViewModel()
         assertFalse(reopened.state.value.loading)
         assertFalse(reopened.state.value.effects!!.sound)
         assertTrue(reopened.state.value.reinforcement!!.enabled)
@@ -86,7 +97,7 @@ class ScreenStateTest {
         val cached = source.state.value.snapshot!!
         effects.failRead = true
         runCurrent()
-        val settings = track(SettingsViewModel(source, effects, reinforcement, SettingsNavigator()))
+        val settings = settingsViewModel()
         assertEquals(cached.effects, settings.state.value.effects)
         assertTrue(settings.state.value.readFailure)
         settings.onAction(SettingsAction.SoundChanged(false))
@@ -116,7 +127,7 @@ class ScreenStateTest {
     }
 
     @Test fun failedSettingsWriteKeepsSavedValueAndRetries() = runTest(dispatcher) {
-        val vm = track(SettingsViewModel(source, effects, reinforcement, SettingsNavigator()))
+        val vm = settingsViewModel()
         runCurrent()
         effects.failWrite = true
         vm.onAction(SettingsAction.SoundChanged(false))
@@ -184,7 +195,7 @@ class ScreenStateTest {
     @Test fun readRecoveryRetriesFailedSettingsWriteOnceAndKeepsObserving() = runTest(dispatcher) {
         val gate = CompletableDeferred<Unit>()
         effects.beforeWrite = { gate.await() }
-        val vm = track(SettingsViewModel(source, effects, reinforcement, SettingsNavigator()))
+        val vm = settingsViewModel()
         runCurrent()
 
         vm.onAction(SettingsAction.SoundChanged(false))
@@ -222,7 +233,7 @@ class ScreenStateTest {
     @Test fun readRetryDoesNotDuplicateWriteStillInProgress() = runTest(dispatcher) {
         val gate = CompletableDeferred<Unit>()
         effects.beforeWrite = { gate.await() }
-        val vm = track(SettingsViewModel(source, effects, reinforcement, SettingsNavigator()))
+        val vm = settingsViewModel()
         runCurrent()
 
         vm.onAction(SettingsAction.SoundChanged(false))

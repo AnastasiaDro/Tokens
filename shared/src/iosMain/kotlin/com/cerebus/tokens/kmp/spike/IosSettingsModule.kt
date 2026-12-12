@@ -1,0 +1,38 @@
+package com.cerebus.tokens.kmp.spike
+
+import data.persistence.IosRepositories
+import di.settingsModule
+import domain.repository.ReinforcementRepository
+import domain.repository.WinEffectsRepository
+import kotlinx.coroutines.flow.map
+import org.koin.dsl.module
+import presentation.settings_screen.SettingsObservation
+import presentation.settings_screen.SettingsSnapshot
+import presentation.settings_screen.SettingsSource
+import presentation.settings_screen.TokenSettingsState
+import presentation.tokens_screen.TokensObservation
+
+internal fun iosSettingsModule(source: IosTokensSource, repositories: IosRepositories) = module {
+    includes(settingsModule())
+    single<WinEffectsRepository> { repositories.effects }
+    single<ReinforcementRepository> { repositories.reinforcement }
+    single {
+        SettingsSource(
+            current = { source.state.value.toSettingsObservation() },
+            observations = source.state.map { it.toSettingsObservation() },
+            retry = source::retry,
+        )
+    }
+}
+
+private fun TokensObservation.toSettingsObservation() = SettingsObservation(
+    snapshot = snapshot?.let {
+        SettingsSnapshot(
+            tokens = TokenSettingsState(it.board.count, it.board.color),
+            effects = it.effects,
+            reinforcement = it.reinforcement,
+        )
+    },
+    loading = loading,
+    readFailure = readFailure,
+)
