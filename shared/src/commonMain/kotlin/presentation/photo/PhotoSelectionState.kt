@@ -4,6 +4,22 @@ enum class ImageSource { CAMERA, GALLERY }
 
 enum class PhotoError { READ, WRITE, SOURCE }
 
+sealed interface PhotoSelectionResult<out T> {
+    data object Ignored : PhotoSelectionResult<Nothing>
+    data object Cancelled : PhotoSelectionResult<Nothing>
+    data class Selected<T>(val value: T) : PhotoSelectionResult<T>
+}
+
+fun <T : Any> resolvePhotoSelection(
+    awaiting: ImageSource?,
+    source: ImageSource,
+    value: T?,
+): PhotoSelectionResult<T> = when {
+    awaiting != source -> PhotoSelectionResult.Ignored
+    value == null -> PhotoSelectionResult.Cancelled
+    else -> PhotoSelectionResult.Selected(value)
+}
+
 data class PhotoSelectionState(
     val photoUri: String? = null,
     val cameraAvailable: Boolean = true,
@@ -30,6 +46,17 @@ data class PhotoSelectionState(
 }
 
 object PhotoSelectionReducer {
+    fun PhotoSelectionState.sourceRequested(source: ImageSource) = copy(
+        awaiting = source,
+        sourceFailure = false,
+    )
+
+    fun PhotoSelectionState.sourceFinished() = copy(
+        awaiting = null,
+        launch = null,
+        captureUri = null,
+    )
+
     fun PhotoSelectionState.writeStarted() = copy(saving = true, writeFailure = false, sourceFailure = false)
     fun PhotoSelectionState.writeSucceeded(saved: Boolean = true) = copy(
         saving = false,

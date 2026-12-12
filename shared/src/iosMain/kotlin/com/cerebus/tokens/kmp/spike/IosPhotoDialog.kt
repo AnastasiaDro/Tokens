@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import org.jetbrains.compose.resources.stringResource
+import presentation.photo.ImageSource
 import tokens.shared.generated.resources.*
 
 @Composable
@@ -45,10 +46,10 @@ internal fun IosPhotoRoute(
         val binding = viewModel.navigator.bind { destination ->
             when (destination) {
                 IosPhotoNavigator.Destination.Gallery -> picker.open { bytes ->
-                    viewModel.onAction(IosPhotoAction.ImageSelected(bytes))
+                    viewModel.onAction(IosPhotoAction.ImageSelected(ImageSource.GALLERY, bytes))
                 }
                 IosPhotoNavigator.Destination.Camera -> picker.openCamera { bytes ->
-                    viewModel.onAction(IosPhotoAction.ImageSelected(bytes))
+                    viewModel.onAction(IosPhotoAction.ImageSelected(ImageSource.CAMERA, bytes))
                 }
                 IosPhotoNavigator.Destination.Close -> currentOnClose()
             }

@@ -15,6 +15,7 @@ import okio.Path
 import okio.Path.Companion.toPath
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSUUID
+import presentation.photo.ImageSource
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -38,13 +39,17 @@ class IosPhotoViewModelTest {
             val binding = navigator.bind { destination = it }
             viewModel.onAction(IosPhotoAction.GalleryClicked)
             assertEquals(IosPhotoNavigator.Destination.Gallery, destination)
+            viewModel.onAction(IosPhotoAction.ImageSelected(ImageSource.CAMERA, PHOTO_BYTES))
+            assertEquals(ImageSource.GALLERY, viewModel.state.value.awaiting)
+            viewModel.onAction(IosPhotoAction.ImageSelected(ImageSource.GALLERY, null))
             viewModel.onAction(IosPhotoAction.CameraClicked)
             assertEquals(IosPhotoNavigator.Destination.Camera, destination)
-            viewModel.onAction(IosPhotoAction.ImageSelected(null))
+            viewModel.onAction(IosPhotoAction.ImageSelected(ImageSource.CAMERA, null))
             assertEquals(null, viewModel.state.value.photoUri)
             assertEquals(IosPhotoNavigator.Destination.Camera, destination)
 
-            viewModel.onAction(IosPhotoAction.ImageSelected(PHOTO_BYTES))
+            viewModel.onAction(IosPhotoAction.GalleryClicked)
+            viewModel.onAction(IosPhotoAction.ImageSelected(ImageSource.GALLERY, PHOTO_BYTES))
             val saved = withTimeoutOrNull(TEST_TIMEOUT_MS) {
                 viewModel.state.first { it.photoUri != null && !it.saving }
             }
@@ -88,7 +93,8 @@ class IosPhotoViewModelTest {
             var destination: IosPhotoNavigator.Destination? = null
             val binding = navigator.bind { destination = it }
 
-            viewModel.onAction(IosPhotoAction.ImageSelected(PHOTO_BYTES))
+            viewModel.onAction(IosPhotoAction.GalleryClicked)
+            viewModel.onAction(IosPhotoAction.ImageSelected(ImageSource.GALLERY, PHOTO_BYTES))
             val original = withTimeoutOrNull(TEST_TIMEOUT_MS) {
                 viewModel.state.first { it.photoUri != null && !it.saving }
             }
@@ -98,7 +104,9 @@ class IosPhotoViewModelTest {
             destination = null
 
             storeFileSystem.failWrites = true
-            viewModel.onAction(IosPhotoAction.ImageSelected(REPLACEMENT_BYTES))
+            viewModel.onAction(IosPhotoAction.GalleryClicked)
+            destination = null
+            viewModel.onAction(IosPhotoAction.ImageSelected(ImageSource.GALLERY, REPLACEMENT_BYTES))
             val failed = withTimeoutOrNull(TEST_TIMEOUT_MS) {
                 viewModel.state.first { it.writeFailure && !it.saving }
             }

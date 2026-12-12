@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import presentation.photo.PhotoSelectionReducer
+import presentation.photo.PhotoSelectionResult
+import presentation.photo.resolvePhotoSelection
 
 class ChangePhotoViewModel(
     private val repository: ReinforcementRepository,
@@ -81,7 +83,7 @@ class ChangePhotoViewModel(
     private fun waitFor(source: ImageSource) {
         savedState[AWAITING] = source.name
         savedState[LAUNCH] = source.name
-        mutableState.update { it.copy(awaiting = source, launch = source, sourceFailure = false) }
+        mutableState.update { with(PhotoSelectionReducer) { it.sourceRequested(source).copy(launch = source) } }
     }
 
     /** Acknowledge immediately before launcher.launch: recomposition/recreation must not relaunch. */
@@ -99,24 +101,30 @@ class ChangePhotoViewModel(
     }
 
     fun onCameraResult(success: Boolean) {
-        if (state.value.awaiting != ImageSource.CAMERA) return
         val uri = state.value.captureUri
+        val result = resolvePhotoSelection(
+            state.value.awaiting, ImageSource.CAMERA, uri.takeIf { success })
+        if (result == PhotoSelectionResult.Ignored) return
         clearWaiting()
-        if (success && uri != null) select(uri, ImageSource.CAMERA)
-        else uri?.let(files::discard)
+        when (result) {
+            is PhotoSelectionResult.Selected -> select(result.value, ImageSource.CAMERA)
+            PhotoSelectionResult.Cancelled -> uri?.let(files::discard)
+            PhotoSelectionResult.Ignored -> Unit
+        }
     }
 
     fun onGalleryResult(uri: String?) {
-        if (state.value.awaiting != ImageSource.GALLERY) return
+        val result = resolvePhotoSelection(state.value.awaiting, ImageSource.GALLERY, uri)
+        if (result == PhotoSelectionResult.Ignored) return
         clearWaiting()
-        if (uri != null) select(uri, ImageSource.GALLERY)
+        if (result is PhotoSelectionResult.Selected) select(result.value, ImageSource.GALLERY)
     }
 
     private fun clearWaiting() {
         savedState[AWAITING] = null
         savedState[LAUNCH] = null
         savedState[CAPTURE] = null
-        mutableState.update { it.copy(awaiting = null, launch = null, captureUri = null) }
+        mutableState.update { with(PhotoSelectionReducer) { it.sourceFinished() } }
     }
 
     private fun select(uri: String, source: ImageSource) {

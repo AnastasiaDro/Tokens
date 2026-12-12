@@ -14,7 +14,10 @@ import okio.FileSystem
 import okio.Path
 import platform.Foundation.NSUUID
 import presentation.photo.PhotoSelectionReducer
+import presentation.photo.PhotoSelectionResult
 import presentation.photo.PhotoSelectionState
+import presentation.photo.ImageSource
+import presentation.photo.resolvePhotoSelection
 import presentation.tokens_screen.TokensObservation
 
 internal typealias IosPhotoUiState = PhotoSelectionState
@@ -24,7 +27,7 @@ internal sealed interface IosPhotoAction {
     data object CameraClicked : IosPhotoAction
     data object CloseClicked : IosPhotoAction
     data object RetryClicked : IosPhotoAction
-    data class ImageSelected(val bytes: ByteArray?) : IosPhotoAction
+    data class ImageSelected(val source: ImageSource, val bytes: ByteArray?) : IosPhotoAction
     data class Observed(val observation: TokensObservation) : IosPhotoAction
     data object WriteStarted : IosPhotoAction
     data object WriteSucceeded : IosPhotoAction
@@ -85,20 +88,40 @@ internal class IosPhotoViewModel(
 
     fun onAction(action: IosPhotoAction) {
         when (action) {
-            IosPhotoAction.GalleryClicked -> if (state.value.canReselectAfterWriteFailure) navigator.gallery()
-            IosPhotoAction.CameraClicked -> if (state.value.canReselectAfterWriteFailure && state.value.cameraAvailable) navigator.camera()
-            IosPhotoAction.CloseClicked -> if (!state.value.saving) navigator.close()
+            IosPhotoAction.GalleryClicked -> requestSource(ImageSource.GALLERY)
+            IosPhotoAction.CameraClicked -> requestSource(ImageSource.CAMERA)
+            IosPhotoAction.CloseClicked -> if (!state.value.saving) {
+                updateState { with(PhotoSelectionReducer) { sourceFinished() } }
+                navigator.close()
+            }
             IosPhotoAction.RetryClicked -> when {
                 state.value.readFailure -> source.retry()
                 state.value.writeFailure -> retryImage?.let(::save)
                 else -> Unit
             }
-            is IosPhotoAction.ImageSelected -> action.bytes?.let(::save)
+            is IosPhotoAction.ImageSelected -> receiveImage(action.source, action.bytes)
             is IosPhotoAction.Observed -> updateState { with(IosPhotoReducer) { observed(action.observation) } }
             IosPhotoAction.WriteStarted -> updateState { with(PhotoSelectionReducer) { writeStarted() } }
             IosPhotoAction.WriteSucceeded -> updateState { with(PhotoSelectionReducer) { writeSucceeded(saved = false) } }
             IosPhotoAction.WriteFailed -> updateState { with(PhotoSelectionReducer) { writeFailed() } }
         }
+    }
+
+    private fun requestSource(source: ImageSource) {
+        if (!state.value.canReselectAfterWriteFailure ||
+            (source == ImageSource.CAMERA && !state.value.cameraAvailable)) return
+        updateState { with(PhotoSelectionReducer) { sourceRequested(source) } }
+        when (source) {
+            ImageSource.GALLERY -> navigator.gallery()
+            ImageSource.CAMERA -> navigator.camera()
+        }
+    }
+
+    private fun receiveImage(source: ImageSource, bytes: ByteArray?) {
+        val result = resolvePhotoSelection(state.value.awaiting, source, bytes?.takeIf { it.isNotEmpty() })
+        if (result == PhotoSelectionResult.Ignored) return
+        updateState { with(PhotoSelectionReducer) { sourceFinished() } }
+        if (result is PhotoSelectionResult.Selected) save(result.value)
     }
 
     private fun save(bytes: ByteArray) {
