@@ -19,6 +19,24 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TokensControllerTest {
+    @Test fun settingsStopsVictoryBeforeNavigationAndReturnDoesNotReplayIt() = runTest {
+        val repository = FakeBoardRepository()
+        val observations = MutableStateFlow(observation(repository))
+        val controller = controller(repository, observations)
+        controller.onStart()
+        runCurrent()
+        controller.onAction(TokensCommand.TokenClicked(TOKEN_ID))
+        runCurrent()
+        assertTrue(controller.state.value.effects.isSoundPlaying)
+        controller.onAction(TokensCommand.SettingsClicked)
+        assertFalse(controller.state.value.effects.isSoundPlaying)
+        controller.onStart()
+        observations.value = observation(repository)
+        runCurrent()
+        assertFalse(controller.state.value.effects.isSoundPlaying)
+        assertFalse(controller.state.value.effects.isAnimationRunning)
+    }
+
     @Test fun completionStartsAndExpiresOnlyInForeground() = runTest {
         val repository = FakeBoardRepository()
         val observations = MutableStateFlow(observation(repository))

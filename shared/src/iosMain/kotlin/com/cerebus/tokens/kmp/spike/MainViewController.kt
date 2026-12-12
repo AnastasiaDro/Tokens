@@ -1,13 +1,20 @@
 package com.cerebus.tokens.kmp.spike
 
-import androidx.compose.ui.window.ComposeUIViewController
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.window.ComposeUIViewController
+import androidx.navigation.NavController
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.rememberNavController
 import data.persistence.IosRepositories
 import data.persistence.iosStorageDirectory
 import di.settingsModule
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.serialization.Serializable
+import navigation.tokensDestinations
 import org.koin.dsl.koinApplication
 import presentation.settings_screen.SettingsNavigator
 import presentation.tokens_screen.TokensController
@@ -19,13 +26,13 @@ fun iosAppOnStart() = IosApp.onStart()
 
 fun iosAppOnStop() = IosApp.onStop()
 
-internal enum class IosScreen { BOARD, SETTINGS }
+@Serializable private data object Board
+@Serializable private data object Settings
 
 /** Owns one set of file-backed repositories for the lifetime of the iOS application. */
 internal object IosApp {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private var foreground = false
-    val screen = mutableStateOf(IosScreen.BOARD)
+    private var openSettings: (() -> Unit)? = null
     val countDialog = mutableStateOf<Int?>(null)
     val colorDialog = mutableStateOf(false)
     val photoDialog = mutableStateOf(false)
@@ -47,32 +54,25 @@ internal object IosApp {
         { destination ->
             when (destination) {
                 is TokensDestination.SelectCount -> countDialog.value = destination.count
-                TokensDestination.Settings -> screen.value = IosScreen.SETTINGS
+                TokensDestination.Settings -> openSettings?.invoke()
                 TokensDestination.Photo -> photoDialog.value = true
             }
         },
         scope,
     )
 
-    fun onStart() {
-        foreground = true
-        if (screen.value == IosScreen.BOARD) controller.onStart()
-    }
+    private val lifecycle = IosBoardLifecycle(controller::onStart, controller::onStop)
+
+    fun onStart() = lifecycle.sceneChanged(true)
 
     fun onStop() {
-        foreground = false
-        controller.onStop()
+        lifecycle.sceneChanged(false)
         sound.stop()
     }
 
-    private fun showBoard() {
-        screen.value = IosScreen.BOARD
-        if (foreground) controller.onStart()
-    }
-
-    private fun navigateSettings(destination: SettingsNavigator.Destination) {
+    private fun navigateSettings(destination: SettingsNavigator.Destination, back: () -> Unit) {
         when (destination) {
-            SettingsNavigator.Destination.Back -> showBoard()
+            SettingsNavigator.Destination.Back -> back()
             is SettingsNavigator.Destination.SelectCount -> countDialog.value = destination.count
             SettingsNavigator.Destination.SelectColor -> colorDialog.value = true
             SettingsNavigator.Destination.Youtube,
@@ -82,9 +82,37 @@ internal object IosApp {
 
     fun createViewController() = ComposeUIViewController {
         TokensSharedApp {
-            when (screen.value) {
-                IosScreen.BOARD -> IosTokensScreen(controller, sound)
-                IosScreen.SETTINGS -> IosSettingsRoute(settingsViewModel, ::navigateSettings)
+            val nav = rememberNavController()
+            DisposableEffect(nav) {
+                val open: () -> Unit = {
+                    if (nav.currentDestination?.hasRoute<Board>() == true) {
+                        nav.navigate(Settings) { launchSingleTop = true }
+                    }
+                }
+                openSettings = open
+                val listener = NavController.OnDestinationChangedListener { _, destination, _ ->
+                    if (openSettings === open) lifecycle.destinationChanged(destination.hasRoute<Board>())
+                }
+                nav.addOnDestinationChangedListener(listener)
+                onDispose {
+                    nav.removeOnDestinationChangedListener(listener)
+                    if (openSettings === open) {
+                        openSettings = null
+                        lifecycle.detach()
+                    }
+                }
+            }
+            NavHost(nav, startDestination = Board) {
+                tokensDestinations<Board, Settings>(
+                    board = { IosTokensScreen(controller, sound) },
+                    settings = { entry ->
+                        IosSettingsRoute(settingsViewModel) { destination ->
+                            if (nav.currentBackStackEntry == entry) {
+                                navigateSettings(destination) { nav.popBackStack() }
+                            }
+                        }
+                    },
+                )
             }
             countDialog.value?.let { initialCount ->
                 IosCountDialog(initialCount, repositories.tokens, scope) { countDialog.value = null }
