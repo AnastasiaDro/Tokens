@@ -1,47 +1,17 @@
 package com.cerebus.tokens.kmp.spike
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -49,7 +19,9 @@ import org.jetbrains.compose.resources.stringResource
 import platform.Foundation.NSDate
 import platform.Foundation.NSDateFormatter
 import presentation.settings_screen.SettingsUiState
-import presentation.state.StorageFailure
+import presentation.settings_screen.SharedSettingsScreen
+import presentation.settings_screen.SharedSettingsAction
+import presentation.settings_screen.SettingsScreenText
 import tokens.shared.generated.resources.*
 
 @Composable
@@ -76,197 +48,48 @@ internal fun IosSettingsRoute(
 @Composable
 private fun IosSettingsScreen(state: SettingsUiState, onAction: (IosSettingsAction) -> Unit) {
     val backDescription = stringResource(Res.string.back)
-    BoxWithConstraints(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(horizontal = SETTINGS_HORIZONTAL_PADDING, vertical = SETTINGS_VERTICAL_PADDING),
-    ) {
-        val wideLayout = maxWidth >= TWO_COLUMN_MIN_WIDTH
-        val controlSpacing = if (wideLayout) COMPACT_CONTROL_SPACING else REGULAR_CONTROL_SPACING
-        val switchPadding = if (wideLayout) COMPACT_SWITCH_PADDING else controlSpacing
-        val titleStartPadding = if (wideLayout) NO_TITLE_PADDING else BACK_BUTTON_SIZE
-        if (wideLayout) {
-            Row(horizontalArrangement = Arrangement.spacedBy(SETTINGS_PANE_GAP)) {
-                Column(Modifier.weight(PANE_WEIGHT).verticalScroll(rememberScrollState())) {
-                    SettingsControls(state, onAction, controlSpacing, switchPadding, titleStartPadding)
-                }
-                Column(Modifier.weight(PANE_WEIGHT).verticalScroll(rememberScrollState())) {
-                    AboutApp(onAction)
-                }
-            }
-        } else {
-            Column(Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(SETTINGS_SPACING)) {
-                SettingsControls(state, onAction, controlSpacing, switchPadding, titleStartPadding)
-                AboutApp(onAction)
-            }
-        }
-        IconButton(onClick = { onAction(IosSettingsAction.BackClicked) }, enabled = !state.saving,
-            modifier = Modifier.align(Alignment.TopStart)
-                .offset(x = if (wideLayout) -BACK_BUTTON_GUTTER else NO_TITLE_PADDING)
-                .size(BACK_BUTTON_SIZE).semantics { contentDescription = backDescription }) {
-            Text("‹", color = MaterialTheme.colorScheme.primary,
-                fontSize = BACK_ICON_SIZE, lineHeight = BACK_ICON_SIZE)
-        }
-    }
-}
-
-@Composable
-private fun SettingsControls(
-    state: SettingsUiState,
-    onAction: (IosSettingsAction) -> Unit,
-    verticalSpacing: Dp,
-    switchPadding: Dp,
-    titleStartPadding: Dp,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(verticalSpacing)) {
-        SectionTitle(stringResource(Res.string.settings_title),
-            Modifier.fillMaxWidth().padding(start = titleStartPadding), verticalSpacing)
-        if (state.loading || state.error != null) {
-            TextButton(onClick = { onAction(IosSettingsAction.RetryClicked) },
-                enabled = state.error != null && !state.saving) {
-                Text(when (state.error) {
-                    StorageFailure.READ -> stringResource(Res.string.settings_read_retry)
-                    StorageFailure.WRITE -> stringResource(Res.string.save_retry)
-                    null -> stringResource(Res.string.settings_loading)
-                })
-            }
-        }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(CONTROL_HORIZONTAL_SPACING)) {
-            Text(stringResource(Res.string.tokens_count), modifier = Modifier.weight(SETTINGS_LABEL_WEIGHT),
-                style = MaterialTheme.typography.bodyLarge)
-            Text(state.count?.toString().orEmpty(), modifier = Modifier.testTag(SETTINGS_COUNT_TAG),
-                style = MaterialTheme.typography.bodyLarge)
-            TextButton(onClick = { onAction(IosSettingsAction.SelectCountClicked) },
-                enabled = state.editable) {
-                Text(stringResource(Res.string.change), style = MaterialTheme.typography.bodyLarge.copy(
-                    textDecoration = TextDecoration.Underline))
-            }
-        }
-        HorizontalDivider(color = SharedTokensColors.Divider)
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(CONTROL_HORIZONTAL_SPACING)) {
-            Text(stringResource(Res.string.tokens_color), modifier = Modifier.weight(SETTINGS_LABEL_WEIGHT),
-                style = MaterialTheme.typography.bodyLarge)
-            state.color?.let {
-                Surface(Modifier.size(COLOR_PREVIEW_SIZE).testTag(SETTINGS_COLOR_TAG),
-                    shape = CircleShape, color = Color(it)) {}
-            }
-            TextButton(onClick = { onAction(IosSettingsAction.SelectColorClicked) },
-                enabled = state.editable) {
-                Text(stringResource(Res.string.select), style = MaterialTheme.typography.bodyLarge.copy(
-                    textDecoration = TextDecoration.Underline))
-            }
-        }
-        HorizontalDivider(color = SharedTokensColors.Divider)
-        SettingsSwitchRow(stringResource(Res.string.win_animation), state.effects?.animation, state.editable,
-            { onAction(IosSettingsAction.AnimationChanged(it)) }, ANIMATION_SWITCH_TAG, switchPadding)
-        SettingsSwitchRow(stringResource(Res.string.win_sound), state.effects?.sound, state.editable,
-            { onAction(IosSettingsAction.SoundChanged(it)) }, SOUND_SWITCH_TAG, switchPadding)
-        SettingsSwitchRow(stringResource(Res.string.reinforcement_photo), state.reinforcement?.enabled, state.editable,
-            { onAction(IosSettingsAction.ReinforcementChanged(it)) }, PHOTO_SWITCH_TAG, switchPadding)
-    }
-}
-
-@Composable
-private fun SectionTitle(text: String, modifier: Modifier = Modifier, verticalSpacing: Dp = REGULAR_CONTROL_SPACING) {
-    Surface(modifier = modifier, color = MaterialTheme.colorScheme.background,
-        shape = MaterialTheme.shapes.medium) {
-        Text(text, Modifier.padding(horizontal = SECTION_TITLE_HORIZONTAL_PADDING, vertical = verticalSpacing),
-            style = MaterialTheme.typography.titleMedium)
-    }
-}
-
-@Composable
-private fun AboutApp(onAction: (IosSettingsAction) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(SETTINGS_SPACING)) {
-        SectionTitle(stringResource(Res.string.about_title))
-        Row(verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(SETTINGS_SPACING)) {
-            Image(painterResource(Res.drawable.author), contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.size(AUTHOR_PHOTO_SIZE).clip(CircleShape))
-            Column {
-                TextButton(onClick = { onAction(IosSettingsAction.YoutubeClicked) }) {
-                    Text(stringResource(Res.string.youtube_channel), style = MaterialTheme.typography.bodyLarge.copy(
-                        textDecoration = TextDecoration.Underline))
-                }
-                TextButton(onClick = { onAction(IosSettingsAction.OtherAppsClicked) }) {
-                    Text(stringResource(Res.string.other_apps), style = MaterialTheme.typography.bodyLarge.copy(
-                        textDecoration = TextDecoration.Underline))
-                }
-            }
-        }
-        Text(aboutText(), style = MaterialTheme.typography.bodyLarge)
-    }
-}
-
-@Composable
-private fun aboutText(): String {
     val year = NSDateFormatter().apply { dateFormat = YEAR_FORMAT }.stringFromDate(NSDate()).toIntOrNull()
         ?: CURRENT_YEAR_FALLBACK
     val experience = (year - CAREER_START_YEAR).coerceAtLeast(NO_EXPERIENCE_YEARS)
     val years = pluralStringResource(Res.plurals.experience_years, experience, experience)
-    return stringResource(Res.string.about_description, years)
+    val text = SettingsScreenText(
+        title = stringResource(Res.string.settings_title),
+        count = stringResource(Res.string.tokens_count),
+        change = stringResource(Res.string.change),
+        color = stringResource(Res.string.tokens_color),
+        select = stringResource(Res.string.select),
+        animation = stringResource(Res.string.win_animation),
+        sound = stringResource(Res.string.win_sound),
+        reinforcement = stringResource(Res.string.reinforcement_photo),
+        about = stringResource(Res.string.about_title),
+        youtube = stringResource(Res.string.youtube_channel),
+        otherApps = stringResource(Res.string.other_apps),
+        description = stringResource(Res.string.about_description, years),
+        loading = stringResource(Res.string.settings_loading),
+        readRetry = stringResource(Res.string.settings_read_retry),
+        writeRetry = stringResource(Res.string.save_retry),
+    )
+    SharedSettingsScreen(state, onAction = { action ->
+        onAction(when (action) {
+            SharedSettingsAction.SelectCountClicked -> IosSettingsAction.SelectCountClicked
+            SharedSettingsAction.SelectColorClicked -> IosSettingsAction.SelectColorClicked
+            is SharedSettingsAction.AnimationChanged -> IosSettingsAction.AnimationChanged(action.enabled)
+            is SharedSettingsAction.SoundChanged -> IosSettingsAction.SoundChanged(action.enabled)
+            is SharedSettingsAction.ReinforcementChanged -> IosSettingsAction.ReinforcementChanged(action.enabled)
+            SharedSettingsAction.RetryClicked -> IosSettingsAction.RetryClicked
+            SharedSettingsAction.YoutubeClicked -> IosSettingsAction.YoutubeClicked
+            SharedSettingsAction.OtherAppsClicked -> IosSettingsAction.OtherAppsClicked
+        })
+    }, text = text, author = painterResource(Res.drawable.author), navigationIcon = {
+        IconButton(onClick = { onAction(IosSettingsAction.BackClicked) }, enabled = !state.saving,
+            modifier = Modifier.semantics { contentDescription = backDescription }) {
+            Text("‹", color = MaterialTheme.colorScheme.primary,
+                fontSize = BACK_ICON_SIZE, lineHeight = BACK_ICON_SIZE)
+        }
+    })
 }
 
-@Composable
-private fun SettingsSwitchRow(
-    title: String,
-    checked: Boolean?,
-    enabled: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    tag: String,
-    verticalSpacing: Dp,
-) {
-    Row(Modifier.fillMaxWidth().padding(vertical = verticalSpacing),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(CONTROL_HORIZONTAL_SPACING)) {
-        Text(title, modifier = Modifier.weight(SETTINGS_LABEL_WEIGHT),
-            style = MaterialTheme.typography.bodyLarge)
-        Switch(checked = checked == true, onCheckedChange = onCheckedChange,
-            enabled = enabled, modifier = Modifier.testTag(tag),
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = SharedTokensColors.SwitchThumb,
-                checkedTrackColor = SharedTokensColors.SwitchCheckedTrack,
-                checkedBorderColor = Color.Transparent,
-                uncheckedThumbColor = SharedTokensColors.SwitchThumb,
-                uncheckedTrackColor = SharedTokensColors.SwitchUncheckedTrack,
-                uncheckedBorderColor = SharedTokensColors.Divider,
-                disabledCheckedThumbColor = SharedTokensColors.SwitchThumb,
-                disabledCheckedTrackColor = SharedTokensColors.SwitchCheckedTrack,
-                disabledCheckedBorderColor = Color.Transparent,
-                disabledUncheckedThumbColor = SharedTokensColors.SwitchThumb,
-                disabledUncheckedTrackColor = SharedTokensColors.SwitchUncheckedTrack,
-                disabledUncheckedBorderColor = SharedTokensColors.Divider,
-            ))
-    }
-}
-
-internal const val ANIMATION_SWITCH_TAG = "ios-settings-animation"
-internal const val SOUND_SWITCH_TAG = "ios-settings-sound"
-internal const val PHOTO_SWITCH_TAG = "ios-settings-photo"
-internal const val SETTINGS_COUNT_TAG = "ios-settings-count"
-internal const val SETTINGS_COLOR_TAG = "ios-settings-color"
-private val SETTINGS_HORIZONTAL_PADDING = 12.dp
-private val SETTINGS_VERTICAL_PADDING = 4.dp
-private val SETTINGS_PANE_GAP = 12.dp
-private val SETTINGS_SPACING = 12.dp
-private val COMPACT_CONTROL_SPACING = 4.dp
-private val COMPACT_SWITCH_PADDING = 0.dp
-private val REGULAR_CONTROL_SPACING = 8.dp
-private val CONTROL_HORIZONTAL_SPACING = 8.dp
-private val COLOR_PREVIEW_SIZE = 20.dp
-private val SECTION_TITLE_HORIZONTAL_PADDING = 8.dp
-private val AUTHOR_PHOTO_SIZE = 80.dp
-private val TWO_COLUMN_MIN_WIDTH = 600.dp
-private val BACK_BUTTON_SIZE = 48.dp
-private val BACK_BUTTON_GUTTER = 48.dp
 private val BACK_ICON_SIZE = 32.sp
-private val NO_TITLE_PADDING = 0.dp
-private const val SETTINGS_LABEL_WEIGHT = 1f
-private const val PANE_WEIGHT = 1f
 private const val YEAR_FORMAT = "yyyy"
 private const val CAREER_START_YEAR = 2013
 private const val CURRENT_YEAR_FALLBACK = 2026
