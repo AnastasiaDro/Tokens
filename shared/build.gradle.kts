@@ -33,6 +33,9 @@ kotlin {
             implementation(compose.material3)
             implementation(compose.ui)
             implementation(compose.components.resources)
+            implementation(libs.koinComposeViewModel)
+            implementation(libs.lifecycleKmpViewModelCompose)
+            implementation(libs.navigationKmpCompose)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))

@@ -3,9 +3,11 @@ agp = "9.3.1"
 kotlin = "2.4.21"
 composeMultiplatform = "1.12.2"
 navigation = "2.9.6"
+navigationKmp = "2.9.2"
 androidxCore = "1.17.0"
 appcompat = "1.7.1"
 lifecycle = "2.6.1"
+lifecycleKmp = "2.11.0"
 activity = "1.8.1"
 colorPickerCompose = "1.1.2"
 lottie = "6.6.7"
@@ -27,12 +29,15 @@ androidxAppcompat = { module = "androidx.appcompat:appcompat", version.ref = "ap
 androidxLifecycleRuntimeKtx = { module = "androidx.lifecycle:lifecycle-runtime-ktx", version.ref = "lifecycle" }
 androidxLifecycleRuntimeCompose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 androidxLifecycleViewmodelKtx = { module = "androidx.lifecycle:lifecycle-viewmodel-ktx", version.ref = "lifecycle" }
+lifecycleKmpViewModelCompose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycleKmp" }
 androidxActivityKtx = { module = "androidx.activity:activity-ktx", version.ref = "activity" }
 navigationCompose = { module = "androidx.navigation:navigation-compose", version.ref = "navigation" }
+navigationKmpCompose = { module = "org.jetbrains.androidx.navigation:navigation-compose", version.ref = "navigationKmp" }
 activityCompose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
 koinCore = { module = "io.insert-koin:koin-core", version.ref = "koin" }
 koinAndroid = { module = "io.insert-koin:koin-android", version.ref = "koin" }
 koinTest = { module = "io.insert-koin:koin-test", version.ref = "koin" }
+koinComposeViewModel = { module = "io.insert-koin:koin-compose-viewmodel", version.ref = "koin" }
 lottie = { module = "com.airbnb.android:lottie", version.ref = "lottie" }
 lottieCompose = { module = "com.airbnb.android:lottie-compose", version.ref = "lottie" }
 colorPickerCompose = { module = "com.github.skydoves:colorpicker-compose", version.ref = "colorPickerCompose" }
