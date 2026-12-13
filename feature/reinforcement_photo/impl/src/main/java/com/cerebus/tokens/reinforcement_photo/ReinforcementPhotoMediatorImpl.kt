@@ -11,13 +11,15 @@ import com.cerebus.tokens.reinforcement_photo.api.ReinforcementPhotoMediator
 import com.cerebus.tokens.reinforcement_photo.presentation.ChangePhotoViewModel
 import com.cerebus.tokens.reinforcement_photo.presentation.PhotoDestinationContent
 import navigation.photoDestination
-import navigation.popEntryIfCurrent
 
 internal class ReinforcementPhotoMediatorImpl : ReinforcementPhotoMediator {
     override fun registerGraph(builder: NavGraphBuilder, navController: NavHostController) {
-        builder.photoDestination<PhotoDestination>(properties = GuardedDialogProperties,
-            deepLinks = listOf(navDeepLink { uriPattern = PHOTO_DEEP_LINK })) { entry ->
-            PhotoDestinationContent(navigationViewModel<ChangePhotoViewModel>(entry)) { navController.popEntryIfCurrent(entry) }
+        builder.photoDestination<PhotoDestination>(
+            nav = navController,
+            properties = GuardedDialogProperties,
+            deepLinks = listOf(navDeepLink { uriPattern = PHOTO_DEEP_LINK }),
+        ) { entry, closeDialog ->
+            PhotoDestinationContent(navigationViewModel<ChangePhotoViewModel>(entry), closeDialog)
         }
     }
     override fun open(navController: NavController) {

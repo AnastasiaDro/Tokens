@@ -1,9 +1,12 @@
 package com.cerebus.tokens
 
+import android.content.Intent
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.core.net.toUri
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.cerebus.tokens.data.reinforcement.ReinforcementRepository
 import com.cerebus.tokens.feature.tokens_feature.api.*
 import com.cerebus.tokens.reinforcement_photo.api.*
@@ -145,4 +148,23 @@ class FeatureNavigationTest {
         }
     }
 
+    @Test fun settingsAndPhotoDeepLinksRestoreTheirDestinations() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val routes = listOf(SETTINGS_DEEP_LINK to TokensSettings::class, PHOTO_DEEP_LINK to PhotoDestination::class)
+        for ((uri, route) in routes) {
+            val intent = Intent(Intent.ACTION_VIEW, uri.toUri(), context, MainActivity::class.java)
+            ActivityScenario.launch<MainActivity>(intent).use { scenario ->
+                compose.waitForIdle()
+                scenario.onActivity { assertTrue(it.navController.currentDestination?.hasRoute(route) == true) }
+                scenario.recreate()
+                compose.waitForIdle()
+                scenario.onActivity { assertTrue(it.navController.currentDestination?.hasRoute(route) == true) }
+            }
+        }
+    }
+
+    private companion object {
+        const val SETTINGS_DEEP_LINK = "android-app://com.cerebus.tokens.tokens/settings"
+        const val PHOTO_DEEP_LINK = "android-app://com.cerebus.tokens.reinforcement_photo.presentation.dialog"
+    }
 }

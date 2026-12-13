@@ -1,5 +1,8 @@
 package com.cerebus.tokens.kmp.spike
 
+import androidx.navigation.NavController
+import androidx.navigation.NavDestination.Companion.hasRoute
+
 /** Scene and navigation state are independent of when the board content enters composition. */
 internal class IosBoardLifecycle {
     private var foreground = false
@@ -22,6 +25,18 @@ internal class IosBoardLifecycle {
     fun sceneChanged(active: Boolean) {
         foreground = active
         updateActiveBinding()
+    }
+
+    fun destinationChanged(nav: NavController) {
+        val destination = nav.currentDestination
+        val board = when {
+            destination?.hasRoute<Board>() == true -> nav.currentBackStackEntry
+            destination?.hasRoute<IosCountDestination>() == true ||
+                destination?.hasRoute<IosPhotoDestination>() == true ->
+                nav.previousBackStackEntry?.takeIf { it.destination.hasRoute<Board>() }
+            else -> null
+        }
+        destinationChanged(board?.id)
     }
 
     fun destinationChanged(boardEntry: String?) {

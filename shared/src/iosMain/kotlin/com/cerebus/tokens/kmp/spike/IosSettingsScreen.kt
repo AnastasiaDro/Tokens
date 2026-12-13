@@ -8,7 +8,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.sp
@@ -81,11 +81,15 @@ private fun IosSettingsScreen(state: SettingsUiState, onAction: (SettingsAction)
     })
 }
 
-internal fun UriHandler.openIosSettingsLink(link: SettingsLink) {
-    openUri(when (link) {
-        SettingsLink.Youtube -> YOUTUBE_URL
-        SettingsLink.OtherApps -> OTHER_APPS_URL
-    })
+@Composable
+internal fun iosSettingsLinks(): (SettingsLink) -> Unit {
+    val uriHandler = LocalUriHandler.current
+    return { link ->
+        uriHandler.openUri(when (link) {
+            SettingsLink.Youtube -> YOUTUBE_URL
+            SettingsLink.OtherApps -> OTHER_APPS_URL
+        })
+    }
 }
 
 private val BACK_ICON_SIZE = 32.sp
