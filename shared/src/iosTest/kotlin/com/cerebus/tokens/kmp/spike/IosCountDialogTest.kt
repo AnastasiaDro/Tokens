@@ -6,7 +6,6 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.ComposeNavigator
 import androidx.navigation.compose.DialogNavigator
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.dialog
 import androidx.navigation.createGraph
 import androidx.navigation.toRoute
 import data.persistence.IosRepositories
@@ -27,6 +26,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.Serializable
+import navigation.tokenDialogs
 import okio.FileSystem
 import okio.Path.Companion.toPath
 import org.koin.core.annotation.KoinInternalApi
@@ -78,7 +78,9 @@ class IosCountDialogTest {
             nav.navigatorProvider.addNavigator(DialogNavigator())
             nav.graph = nav.createGraph(startDestination = TestBoard) {
                 composable<TestBoard> {}
-                dialog<IosCountDestination> {}
+                tokenDialogs<IosCountDestination, IosColorDestination>(
+                    IosCountDialogProperties, IosColorDialogProperties, count = {}, color = {},
+                )
             }
             val boardEntry = nav.currentBackStackEntry
             fun resolve(entry: NavBackStackEntry): SelectTokensNumberViewModel = resolveViewModel(

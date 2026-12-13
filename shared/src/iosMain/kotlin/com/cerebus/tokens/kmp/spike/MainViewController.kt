@@ -9,7 +9,6 @@ import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.dialog
 import androidx.navigation.compose.rememberNavController
 import data.persistence.IosRepositories
 import data.persistence.iosStorageDirectory
@@ -22,6 +21,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.serialization.Serializable
+import navigation.photoDestination
+import navigation.tokenDialogs
 import navigation.tokensDestinations
 import org.koin.compose.KoinIsolatedContext
 import org.koin.dsl.koinApplication
@@ -138,17 +139,21 @@ internal object IosApp {
                             }
                         },
                     )
-                    dialog<IosCountDestination>(dialogProperties = IosCountDialogProperties) { entry ->
-                        IosCountDialog(entry, countDialogViewModel(entry)) {
-                            if (nav.currentBackStackEntry == entry) nav.popBackStack()
-                        }
-                    }
-                    dialog<IosColorDestination>(dialogProperties = IosColorDialogProperties) { entry ->
-                        IosColorDialog(colorDialogViewModel(entry)) {
-                            if (nav.currentBackStackEntry == entry) nav.popBackStack()
-                        }
-                    }
-                    dialog<IosPhotoDestination>(dialogProperties = IosPhotoDialogProperties) { entry ->
+                    tokenDialogs<IosCountDestination, IosColorDestination>(
+                        countProperties = IosCountDialogProperties,
+                        colorProperties = IosColorDialogProperties,
+                        count = { entry ->
+                            IosCountDialog(entry, countDialogViewModel(entry)) {
+                                if (nav.currentBackStackEntry == entry) nav.popBackStack()
+                            }
+                        },
+                        color = { entry ->
+                            IosColorDialog(colorDialogViewModel(entry)) {
+                                if (nav.currentBackStackEntry == entry) nav.popBackStack()
+                            }
+                        },
+                    )
+                    photoDestination<IosPhotoDestination>(IosPhotoDialogProperties) { entry ->
                         IosPhotoRoute(photoDialogViewModel(entry)) {
                             if (nav.currentBackStackEntry?.id == entry.id) nav.popBackStack()
                         }

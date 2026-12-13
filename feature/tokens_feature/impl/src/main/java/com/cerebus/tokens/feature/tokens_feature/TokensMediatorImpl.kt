@@ -2,7 +2,6 @@ package com.cerebus.tokens.feature.tokens_feature
 
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.*
-import androidx.navigation.compose.dialog
 import com.cerebus.tokens.core.ui.*
 import com.cerebus.tokens.feature.tokens_feature.api.*
 import com.cerebus.tokens.reinforcement_photo.api.ReinforcementPhotoMediator
@@ -12,6 +11,7 @@ import di.countDialogViewModel
 import di.settingsViewModel
 import di.tokensViewModel
 import org.koin.core.context.GlobalContext
+import navigation.tokenDialogs
 import navigation.tokensDestinations
 import presentation.settings_screen.*
 import presentation.tokens_screen.*
@@ -51,22 +51,26 @@ internal class TokensMediatorImpl : TokensMediator {
                     }
                 },
             )
-            dialog<CountDestination>(dialogProperties = GuardedDialogProperties) { entry ->
-                CountDialogRoute(countDialogViewModel(entry), entry.toRoute<CountDestination>().count,
-                    closeDialog = { navController.popEntryIfCurrent(entry) },
-                ) { state, onAction ->
-                    NavigationDialog({ onAction(SelectTokensNumberAction.Cancel) }) {
-                        SelectTokensNumberScreen(state, onAction)
+            tokenDialogs<CountDestination, ColorDestination>(
+                countProperties = GuardedDialogProperties,
+                colorProperties = GuardedDialogProperties,
+                count = { entry ->
+                    CountDialogRoute(countDialogViewModel(entry), entry.toRoute<CountDestination>().count,
+                        closeDialog = { navController.popEntryIfCurrent(entry) },
+                    ) { state, onAction ->
+                        NavigationDialog({ onAction(SelectTokensNumberAction.Cancel) }) {
+                            SelectTokensNumberScreen(state, onAction)
+                        }
                     }
-                }
-            }
-            dialog<ColorDestination>(dialogProperties = GuardedDialogProperties) { entry ->
-                ColorDialogRoute(colorDialogViewModel(entry), closeDialog = { navController.popEntryIfCurrent(entry) }) { state, onAction ->
-                    NavigationDialog({ onAction(ColorAction.Cancel) }) {
-                        SelectColorScreen(state, onAction)
+                },
+                color = { entry ->
+                    ColorDialogRoute(colorDialogViewModel(entry), closeDialog = { navController.popEntryIfCurrent(entry) }) { state, onAction ->
+                        NavigationDialog({ onAction(ColorAction.Cancel) }) {
+                            SelectColorScreen(state, onAction)
+                        }
                     }
-                }
-            }
+                },
+            )
         }
     }
     override fun open(navController: NavController, entry: TokensEntry) {

@@ -7,7 +7,6 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.ComposeNavigator
 import androidx.navigation.compose.DialogNavigator
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.dialog
 import androidx.navigation.createGraph
 import data.persistence.IosRepositories
 import domain.repository.TokenBoardRepository
@@ -22,6 +21,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.Serializable
+import navigation.tokenDialogs
 import okio.FileSystem
 import okio.Path.Companion.toPath
 import org.koin.core.annotation.KoinInternalApi
@@ -65,7 +65,9 @@ class IosColorDialogTest {
             nav.navigatorProvider.addNavigator(DialogNavigator())
             nav.graph = nav.createGraph(startDestination = TestSettings) {
                 composable<TestSettings> {}
-                dialog<IosColorDestination> {}
+                tokenDialogs<IosCountDestination, IosColorDestination>(
+                    IosCountDialogProperties, IosColorDialogProperties, count = {}, color = {},
+                )
             }
 
             val settingsEntry = requireNotNull(nav.currentBackStackEntry)
