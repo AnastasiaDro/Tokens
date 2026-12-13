@@ -2,6 +2,11 @@ package com.cerebus.tokens.reinforcement_photo
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import presentation.photo.PhotoAction
+import presentation.photo.PickedPhoto
 import com.cerebus.tokens.data.reinforcement.*
 import com.cerebus.tokens.reinforcement_photo.presentation.*
 import kotlinx.coroutines.*
@@ -24,8 +29,8 @@ class PhotoStateTest {
         create()
     }
     private fun create() {
-        vm = ChangePhotoViewModel(repository, files, handle)
-        store.put("photo", vm)
+        val factory = viewModelFactory { initializer { ChangePhotoViewModel(repository, files, handle) } }
+        vm = ViewModelProvider.create(store, factory)[ChangePhotoViewModel::class]
     }
     private fun restore() {
         val snapshot = handle.keys().associateWith { handle.get<Any?>(it) }
@@ -36,17 +41,17 @@ class PhotoStateTest {
     }
     @After fun after() { store.clear(); Dispatchers.resetMain() }
     private fun select() {
-        vm.chooseGallery()
+        vm.onAction(PhotoAction.Choose(ImageSource.GALLERY))
         vm.consumeLaunch()
-        vm.onGalleryResult(PHOTO_URI)
+        galleryResult(PHOTO_URI)
     }
 
     @Test fun cancelledSelectionIsNotSuccessAndKeepsPreviousPhoto() = runTest(dispatcher) {
         repository.values.value = ReinforcementSettings(photoUri = OLD_URI)
         runCurrent()
-        vm.chooseGallery()
+        vm.onAction(PhotoAction.Choose(ImageSource.GALLERY))
         vm.consumeLaunch()
-        vm.onGalleryResult(null)
+        galleryResult(null)
         assertFalse(vm.state.value.saved)
         assertEquals(OLD_URI, repository.values.value.photoUri)
         assertTrue(files.removed.isEmpty())
@@ -59,7 +64,7 @@ class PhotoStateTest {
         select()
         runCurrent()
         assertTrue(vm.state.value.saving)
-        assertFalse(vm.cancel())
+        assertFalse(closeRequested())
         assertFalse(vm.state.value.saved)
         gate.complete(Unit)
         runCurrent()
@@ -77,7 +82,7 @@ class PhotoStateTest {
         assertFalse(vm.state.value.saved)
         assertNull(repository.values.value.photoUri)
         repository.fail = false
-        vm.retry()
+        vm.onAction(PhotoAction.Retry)
         runCurrent()
         assertTrue(vm.state.value.saved)
         assertEquals(IMPORTED_URI, repository.values.value.photoUri)
@@ -102,7 +107,7 @@ class PhotoStateTest {
         repository.beforeWrite = {}
         repository.failRead = false
         repository.fail = false
-        vm.retry()
+        vm.onAction(PhotoAction.Retry)
         runCurrent()
         assertEquals(IMPORTED_URI, repository.values.value.photoUri)
         assertTrue(vm.state.value.saved)
@@ -114,18 +119,18 @@ class PhotoStateTest {
 
     @Test fun captureUriSurvivesNewViewModelWithoutRelaunchAndDuplicateResultIsIgnored() = runTest(dispatcher) {
         runCurrent()
-        vm.takePhoto()
-        vm.takePhoto()
+        vm.onAction(PhotoAction.Choose(ImageSource.CAMERA))
+        vm.onAction(PhotoAction.Choose(ImageSource.CAMERA))
         runCurrent()
-        assertEquals(ImageSource.CAMERA, vm.consumeLaunch())
-        assertNull(vm.consumeLaunch())
+        assertEquals(ImageSource.CAMERA, vm.consumeLaunch()?.source)
+        assertNull(vm.consumeLaunch()?.source)
         restore()
         runCurrent()
         assertEquals(CAPTURE_URI, vm.state.value.captureUri)
         assertEquals(ImageSource.CAMERA, vm.state.value.awaiting)
-        assertNull(vm.consumeLaunch())
-        vm.onCameraResult(true)
-        vm.onCameraResult(true)
+        assertNull(vm.consumeLaunch()?.source)
+        cameraResult(true)
+        cameraResult(true)
         runCurrent()
         assertEquals(CAPTURE_URI, repository.values.value.photoUri)
         assertEquals(SINGLE_OPERATION, files.captures)
@@ -134,20 +139,20 @@ class PhotoStateTest {
 
     @Test fun launchNotYetConsumedSurvivesRestoration() = runTest(dispatcher) {
         runCurrent()
-        vm.chooseGallery()
+        vm.onAction(PhotoAction.Choose(ImageSource.GALLERY))
         restore()
         runCurrent()
-        assertEquals(ImageSource.GALLERY, vm.consumeLaunch())
-        assertNull(vm.consumeLaunch())
+        assertEquals(ImageSource.GALLERY, vm.consumeLaunch()?.source)
+        assertNull(vm.consumeLaunch()?.source)
     }
 
     @Test fun cameraCancellationDeletesOnlyPendingCapture() = runTest(dispatcher) {
         repository.values.value = ReinforcementSettings(photoUri = OLD_URI)
         runCurrent()
-        vm.takePhoto()
+        vm.onAction(PhotoAction.Choose(ImageSource.CAMERA))
         runCurrent()
         vm.consumeLaunch()
-        vm.onCameraResult(false)
+        cameraResult(false)
         assertEquals(listOf(CAPTURE_URI), files.removed)
         assertEquals(OLD_URI, repository.values.value.photoUri)
         assertFalse(vm.state.value.saved)
@@ -156,10 +161,9 @@ class PhotoStateTest {
 
     @Test fun missingCameraDoesNotBlockGalleryOrSaveAnEmptyFile() = runTest(dispatcher) {
         runCurrent()
-        vm.takePhoto()
+        vm.onAction(PhotoAction.Choose(ImageSource.CAMERA))
         runCurrent()
-        vm.consumeLaunch()
-        vm.sourceUnavailable()
+        vm.sourceUnavailable(requireNotNull(vm.consumeLaunch()))
         assertEquals(PhotoError.SOURCE, vm.state.value.error)
         assertEquals(listOf(CAPTURE_URI), files.removed)
         assertTrue(vm.state.value.canSelect)
@@ -179,7 +183,7 @@ class PhotoStateTest {
         runCurrent()
         assertEquals(SINGLE_OPERATION, repository.writeAttempts)
         assertEquals(PhotoError.WRITE, vm.state.value.error)
-        vm.retry()
+        vm.onAction(PhotoAction.Retry)
         runCurrent()
         assertTrue(vm.state.value.saved)
         assertEquals(SINGLE_OPERATION, files.imports)
@@ -188,10 +192,10 @@ class PhotoStateTest {
 
     @Test fun earlyResultWaitsForInitialRead() = runTest(dispatcher) {
         runCurrent()
-        vm.chooseGallery()
+        vm.onAction(PhotoAction.Choose(ImageSource.GALLERY))
         vm.consumeLaunch()
         restore()
-        vm.onGalleryResult(PHOTO_URI)
+        galleryResult(PHOTO_URI)
         assertTrue(vm.state.value.loading)
         runCurrent()
         assertTrue(vm.state.value.saved)
@@ -206,9 +210,11 @@ class PhotoStateTest {
         repository.values.value = ReinforcementSettings(photoUri = IMPORTED_URI)
         restore()
         runCurrent()
-        assertTrue(vm.cancel())
+        assertTrue(vm.state.value.saved)
+        assertTrue(closeRequested())
         assertTrue(files.removed.isEmpty())
         assertEquals(IMPORTED_URI, repository.values.value.photoUri)
+        assertEquals(SINGLE_OPERATION, repository.writeAttempts)
     }
 
     @Test fun cancellationAfterFailedSaveDeletesOnlyPreparedCopy() = runTest(dispatcher) {
@@ -217,7 +223,7 @@ class PhotoStateTest {
         repository.fail = true
         select()
         runCurrent()
-        assertTrue(vm.cancel())
+        assertTrue(closeRequested())
         assertEquals(listOf(IMPORTED_URI), files.removed)
         assertEquals(OLD_URI, repository.values.value.photoUri)
     }
@@ -230,8 +236,24 @@ class PhotoStateTest {
         runCurrent()
         assertEquals(PhotoError.WRITE, vm.state.value.error)
         assertEquals(OLD_URI, repository.values.value.photoUri)
-        assertTrue(vm.cancel())
+        assertTrue(closeRequested())
         assertTrue(files.removed.isEmpty())
+    }
+
+    private fun galleryResult(uri: String?) {
+        vm.awaitingResult(ImageSource.GALLERY)?.let { vm.onResult(it, uri?.let(PickedPhoto::Uri)) }
+    }
+
+    private fun cameraResult(success: Boolean) {
+        vm.awaitingResult(ImageSource.CAMERA)?.let { request ->
+            vm.onResult(request, request.captureUri?.takeIf { success }?.let(PickedPhoto::Uri))
+        }
+    }
+
+    private fun closeRequested(): Boolean {
+        var closed = false
+        vm.navigator.bind { closed = true }.use { vm.onAction(PhotoAction.Close) }
+        return closed
     }
 
     private class FakeFiles : PhotoFiles {

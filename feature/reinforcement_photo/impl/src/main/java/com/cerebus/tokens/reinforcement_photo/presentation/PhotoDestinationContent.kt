@@ -1,6 +1,5 @@
 package com.cerebus.tokens.reinforcement_photo.presentation
 
-import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -11,31 +10,55 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.cerebus.tokens.core.ui.NavigationDialog
+import presentation.photo.PhotoAction
+import presentation.photo.PickedPhoto
 
 @Composable
 internal fun PhotoDestinationContent(viewModel: ChangePhotoViewModel, onClose: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val close by rememberUpdatedState(onClose)
-    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { viewModel.onGalleryResult(it?.toString()) }
-    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture(), viewModel::onCameraResult)
+    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        viewModel.awaitingResult(ImageSource.GALLERY)?.let { request ->
+            viewModel.onResult(request, uri?.let { PickedPhoto.Uri(it.toString()) })
+        }
+    }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
+        viewModel.awaitingResult(ImageSource.CAMERA)?.let { request ->
+            viewModel.onResult(request, request.captureUri?.takeIf { success }?.let(PickedPhoto::Uri))
+        }
+    }
+    DisposableEffect(viewModel.navigator) {
+        val binding = viewModel.navigator.bind { close() }
+        onDispose { binding.close() }
+    }
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(viewModel, owner) {
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             viewModel.state.collect { value ->
-                if (value.saved) close()
-                else try {
-                    when (viewModel.consumeLaunch()) {
-                        ImageSource.GALLERY -> gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                        ImageSource.CAMERA -> camera.launch(requireNotNull(value.captureUri).toUri())
-                        null -> Unit
+                if (value.saved) {
+                    close()
+                } else {
+                    val request = viewModel.consumeLaunch() ?: return@collect
+                    try {
+                        when (request.source) {
+                            ImageSource.GALLERY -> gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                            ImageSource.CAMERA -> camera.launch(requireNotNull(request.captureUri).toUri())
+                        }
+                    } catch (_: RuntimeException) {
+                        viewModel.sourceUnavailable(request)
                     }
-                } catch (_: ActivityNotFoundException) { viewModel.sourceUnavailable() }
-                catch (_: SecurityException) { viewModel.sourceUnavailable() }
+                }
             }
         }
     }
-    val cancel = { if (viewModel.cancel()) close() }
+    val cancel = { viewModel.onAction(PhotoAction.Close) }
     NavigationDialog(cancel) {
-        PhotoScreen(state, viewModel::takePhoto, viewModel::chooseGallery, viewModel::retry, cancel)
+        PhotoScreen(
+            state,
+            { viewModel.onAction(PhotoAction.Choose(ImageSource.CAMERA)) },
+            { viewModel.onAction(PhotoAction.Choose(ImageSource.GALLERY)) },
+            { viewModel.onAction(PhotoAction.Retry) },
+            cancel,
+        )
     }
 }

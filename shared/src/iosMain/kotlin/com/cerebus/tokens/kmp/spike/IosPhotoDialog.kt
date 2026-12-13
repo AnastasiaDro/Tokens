@@ -20,7 +20,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -32,36 +36,46 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import org.jetbrains.compose.resources.stringResource
 import presentation.photo.ImageSource
+import presentation.photo.PhotoAction
+import presentation.photo.PhotoSelectionState
+import presentation.photo.PhotoViewModel
+import presentation.photo.PickedPhoto
 import tokens.shared.generated.resources.*
 
 @Composable
 internal fun IosPhotoRoute(
-    viewModel: IosPhotoViewModel,
+    viewModel: PhotoViewModel,
     picker: IosPhotoPicker,
     onClose: () -> Unit,
 ) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val currentOnClose by rememberUpdatedState(onClose)
-    DisposableEffect(viewModel.navigator, picker) {
-        val binding = viewModel.navigator.bind { destination ->
-            when (destination) {
-                IosPhotoNavigator.Destination.Gallery -> picker.open { bytes ->
-                    viewModel.onAction(IosPhotoAction.ImageSelected(ImageSource.GALLERY, bytes))
+    val callbacks = rememberCoroutineScope()
+    DisposableEffect(viewModel.navigator) {
+        val binding = viewModel.navigator.bind { currentOnClose() }
+        onDispose { binding.close() }
+    }
+    LaunchedEffect(viewModel, state.saved, state.launch) {
+        if (state.saved) {
+            currentOnClose()
+        } else {
+            val request = viewModel.consumeLaunch() ?: return@LaunchedEffect
+            picker.open(request.source) { result ->
+                callbacks.launch(Dispatchers.Main.immediate) {
+                    result.fold(
+                        onSuccess = { bytes -> viewModel.onResult(request, bytes?.let(PickedPhoto::Jpeg)) },
+                        onFailure = { viewModel.sourceUnavailable(request) },
+                    )
                 }
-                IosPhotoNavigator.Destination.Camera -> picker.openCamera { bytes ->
-                    viewModel.onAction(IosPhotoAction.ImageSelected(ImageSource.CAMERA, bytes))
-                }
-                IosPhotoNavigator.Destination.Close -> currentOnClose()
             }
         }
-        onDispose { binding.close() }
     }
     IosPhotoDialog(state, viewModel::onAction)
 }
 
 @Composable
-private fun IosPhotoDialog(state: IosPhotoUiState, onAction: (IosPhotoAction) -> Unit) {
-    Dialog(onDismissRequest = { onAction(IosPhotoAction.CloseClicked) },
+private fun IosPhotoDialog(state: PhotoSelectionState, onAction: (PhotoAction) -> Unit) {
+    Dialog(onDismissRequest = { onAction(PhotoAction.Close) },
         properties = DialogProperties(usePlatformDefaultWidth = false)) {
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             val compactLayout = maxHeight < COMPACT_HEIGHT_THRESHOLD
@@ -76,7 +90,7 @@ private fun IosPhotoDialog(state: IosPhotoUiState, onAction: (IosPhotoAction) ->
                         verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(Res.string.reinforcement_photo),
                             style = MaterialTheme.typography.titleMedium)
-                        TextButton(onClick = { onAction(IosPhotoAction.CloseClicked) }, enabled = !state.saving) {
+                        TextButton(onClick = { onAction(PhotoAction.Close) }, enabled = !state.saving) {
                             Text(stringResource(Res.string.close))
                         }
                     }
@@ -110,22 +124,25 @@ private fun PhotoPreview(photoPath: String?, size: Dp) {
 }
 
 @Composable
-private fun PhotoActions(state: IosPhotoUiState, onAction: (IosPhotoAction) -> Unit,
+private fun PhotoActions(state: PhotoSelectionState, onAction: (PhotoAction) -> Unit,
     fillWidth: Boolean) {
     val widthModifier = if (fillWidth) Modifier.fillMaxWidth() else Modifier
     Column(widthModifier.verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(DIALOG_ITEM_SPACING)) {
-        if (state.readFailure || state.writeFailure) {
-            TextButton(onClick = { onAction(IosPhotoAction.RetryClicked) }, enabled = !state.saving) {
-                Text(stringResource(if (state.readFailure) Res.string.photo_read_retry
-                    else Res.string.photo_save_retry))
+        if (state.error != null) {
+            TextButton(onClick = { onAction(PhotoAction.Retry) }, enabled = !state.saving) {
+                Text(stringResource(when (state.error) {
+                    presentation.photo.PhotoError.READ -> Res.string.photo_read_retry
+                    presentation.photo.PhotoError.WRITE -> Res.string.photo_save_retry
+                    else -> Res.string.photo_source_retry
+                }))
             }
         }
-        Button(onClick = { onAction(IosPhotoAction.GalleryClicked) },
+        Button(onClick = { onAction(PhotoAction.Choose(ImageSource.GALLERY)) },
             enabled = state.canReselectAfterWriteFailure, modifier = widthModifier) {
             Text(stringResource(Res.string.from_gallery))
         }
-        Button(onClick = { onAction(IosPhotoAction.CameraClicked) },
+        Button(onClick = { onAction(PhotoAction.Choose(ImageSource.CAMERA)) },
             enabled = state.canReselectAfterWriteFailure && state.cameraAvailable,
             modifier = widthModifier) {
             Text(stringResource(Res.string.take_photo))

@@ -1,13 +1,22 @@
 package com.cerebus.tokens.kmp.spike
 
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import data.persistence.IosReinforcementRepository
 import data.persistence.IosRepositories
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
 import okio.FileSystem
 import okio.ForwardingFileSystem
 import okio.IOException
@@ -16,124 +25,115 @@ import okio.Path.Companion.toPath
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSUUID
 import presentation.photo.ImageSource
+import presentation.photo.PhotoAction
+import presentation.photo.PhotoNavigator
+import presentation.photo.PhotoViewModel
+import presentation.photo.PickedPhoto
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertSame
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class IosPhotoViewModelTest {
     @Test fun selectedPhotoIsSavedAndObserved() = runBlocking {
-        val directory = (NSTemporaryDirectory() + "tokens-photo-test-" + NSUUID().UUIDString).toPath()
-        val job = SupervisorJob()
-        try {
-            val scope = CoroutineScope(job + Dispatchers.Default)
-            val repositories = IosRepositories(directory, scope)
-            val source = IosTokensSource(repositories, scope)
-            val navigator = IosPhotoNavigator()
-            val viewModel = IosPhotoViewModel(source, repositories.reinforcement, navigator, scope,
-                cameraAvailable = true)
-            val ready = withTimeoutOrNull(TEST_TIMEOUT_MS) { viewModel.state.first { it.canReselectAfterWriteFailure } }
-            assertTrue(ready != null)
+        withRepository { repository, store ->
+            val viewModel = create(store, repository, cameraAvailable = true)
+            viewModel.whenReady()
 
-            var destination: IosPhotoNavigator.Destination? = null
-            val binding = navigator.bind { destination = it }
-            viewModel.onAction(IosPhotoAction.GalleryClicked)
-            assertEquals(IosPhotoNavigator.Destination.Gallery, destination)
-            viewModel.onAction(IosPhotoAction.ImageSelected(ImageSource.CAMERA, PHOTO_BYTES))
-            assertEquals(ImageSource.GALLERY, viewModel.state.value.awaiting)
-            viewModel.onAction(IosPhotoAction.ImageSelected(ImageSource.GALLERY, null))
-            viewModel.onAction(IosPhotoAction.CameraClicked)
-            assertEquals(IosPhotoNavigator.Destination.Camera, destination)
-            viewModel.onAction(IosPhotoAction.ImageSelected(ImageSource.CAMERA, null))
-            assertEquals(null, viewModel.state.value.photoUri)
-            assertEquals(IosPhotoNavigator.Destination.Camera, destination)
+            viewModel.onAction(PhotoAction.Choose(ImageSource.GALLERY))
+            val gallery = requireNotNull(viewModel.consumeLaunch())
+            assertEquals(ImageSource.GALLERY, gallery.source)
+            assertNull(viewModel.awaitingResult(ImageSource.CAMERA))
+            viewModel.onResult(gallery, null)
 
-            viewModel.onAction(IosPhotoAction.GalleryClicked)
-            viewModel.onAction(IosPhotoAction.ImageSelected(ImageSource.GALLERY, PHOTO_BYTES))
-            val saved = withTimeoutOrNull(TEST_TIMEOUT_MS) {
-                viewModel.state.first { it.photoUri != null && !it.saving }
-            }
-            assertTrue(saved != null, "Photo was not saved: ${viewModel.state.value}")
-            assertEquals(IosPhotoNavigator.Destination.Close, destination)
+            viewModel.onAction(PhotoAction.Choose(ImageSource.CAMERA))
+            withTimeout(TEST_TIMEOUT_MS) { viewModel.state.first { it.launch == ImageSource.CAMERA } }
+            val camera = requireNotNull(viewModel.consumeLaunch())
+            assertEquals(ImageSource.CAMERA, camera.source)
+            viewModel.onResult(gallery, PickedPhoto.Jpeg(PHOTO_BYTES))
+            assertSame(camera, viewModel.awaitingResult(ImageSource.CAMERA))
+            viewModel.onResult(camera, PickedPhoto.Jpeg(PHOTO_BYTES))
+
+            val saved = withTimeout(TEST_TIMEOUT_MS) { viewModel.state.first { it.saved } }
             val path = requireNotNull(saved.photoUri).toPath()
             assertContentEquals(PHOTO_BYTES, FileSystem.SYSTEM.read(path) { readByteArray() })
-            assertEquals(path.toString(), repositories.reinforcement.settings.first().photoUri)
-            binding.close()
+            assertEquals(path.toString(), repository.settings.first().photoUri)
 
-            val unavailableNavigator = IosPhotoNavigator()
-            val unavailable = IosPhotoViewModel(source, repositories.reinforcement,
-                unavailableNavigator, scope, cameraAvailable = false)
-            val unavailableReady = withTimeoutOrNull(TEST_TIMEOUT_MS) {
-                unavailable.state.first { it.canReselectAfterWriteFailure }
-            }
-            assertTrue(unavailableReady != null)
-            var unavailableDestination: IosPhotoNavigator.Destination? = null
-            val unavailableBinding = unavailableNavigator.bind { unavailableDestination = it }
-            unavailable.onAction(IosPhotoAction.CameraClicked)
-            assertEquals(null, unavailableDestination)
-            unavailableBinding.close()
-        } finally {
-            job.cancelAndJoin()
-            FileSystem.SYSTEM.deleteRecursively(directory, mustExist = false)
+            store.clear()
+            val unavailable = create(store, repository)
+            unavailable.whenReady()
+            unavailable.onAction(PhotoAction.Choose(ImageSource.CAMERA))
+            assertNull(unavailable.consumeLaunch())
+            assertFalse(unavailable.state.value.cameraAvailable)
+            unavailable.onAction(PhotoAction.Choose(ImageSource.GALLERY))
+            assertEquals(ImageSource.GALLERY, unavailable.consumeLaunch()?.source)
         }
     }
 
     @Test fun failedSettingWriteRemovesOnlyNewPhotoAndRetrySavesIt() = runBlocking {
-        val directory = (NSTemporaryDirectory() + "tokens-photo-failure-test-" + NSUUID().UUIDString).toPath()
-        val job = SupervisorJob()
         val storeFileSystem = FailingWritesFileSystem()
-        try {
-            val scope = CoroutineScope(job + Dispatchers.Default)
-            val repositories = IosRepositories(directory, scope, storeFileSystem)
-            val source = IosTokensSource(repositories, scope)
-            val navigator = IosPhotoNavigator()
-            val viewModel = IosPhotoViewModel(source, repositories.reinforcement, navigator, scope,
-                cameraAvailable = false)
-            assertTrue(withTimeoutOrNull(TEST_TIMEOUT_MS) { viewModel.state.first { it.canReselectAfterWriteFailure } } != null)
-            var destination: IosPhotoNavigator.Destination? = null
-            val binding = navigator.bind { destination = it }
-
-            viewModel.onAction(IosPhotoAction.GalleryClicked)
-            viewModel.onAction(IosPhotoAction.ImageSelected(ImageSource.GALLERY, PHOTO_BYTES))
-            val original = withTimeoutOrNull(TEST_TIMEOUT_MS) {
-                viewModel.state.first { it.photoUri != null && !it.saving }
-            }
-            assertTrue(original != null)
-            val originalPath = requireNotNull(original.photoUri).toPath()
-            val photoDirectory = repositories.reinforcement.photoDirectory()
-            destination = null
+        withRepository(storeFileSystem) { repository, store ->
+            val photoDirectory = repository.photoDirectory()
+            val originalPath = photoDirectory / ORIGINAL_NAME
+            FileSystem.SYSTEM.createDirectories(photoDirectory)
+            FileSystem.SYSTEM.write(originalPath) { write(PHOTO_BYTES) }
+            repository.setPhotoUri(originalPath.toString())
+            val viewModel = create(store, repository)
+            viewModel.whenReady()
 
             storeFileSystem.failWrites = true
-            viewModel.onAction(IosPhotoAction.GalleryClicked)
-            destination = null
-            viewModel.onAction(IosPhotoAction.ImageSelected(ImageSource.GALLERY, REPLACEMENT_BYTES))
-            val failed = withTimeoutOrNull(TEST_TIMEOUT_MS) {
-                viewModel.state.first { it.writeFailure && !it.saving }
-            }
-            assertTrue(failed != null)
+            viewModel.onAction(PhotoAction.Choose(ImageSource.GALLERY))
+            val request = requireNotNull(viewModel.consumeLaunch())
+            viewModel.onResult(request, PickedPhoto.Jpeg(REPLACEMENT_BYTES))
+            val failed = withTimeout(TEST_TIMEOUT_MS) { viewModel.state.first { it.writeFailure } }
             assertEquals(originalPath.toString(), failed.photoUri)
-            assertEquals(originalPath.toString(), repositories.reinforcement.settings.first().photoUri)
+            assertEquals(originalPath.toString(), repository.settings.first().photoUri)
             assertContentEquals(PHOTO_BYTES, FileSystem.SYSTEM.read(originalPath) { readByteArray() })
             assertEquals(listOf(originalPath), FileSystem.SYSTEM.list(photoDirectory))
-            assertEquals(null, destination)
 
             storeFileSystem.failWrites = false
-            viewModel.onAction(IosPhotoAction.RetryClicked)
-            val retried = withTimeoutOrNull(TEST_TIMEOUT_MS) {
-                viewModel.state.first { it.photoUri != null && it.photoUri != original.photoUri && !it.saving }
-            }
-            assertTrue(retried != null)
+            viewModel.onAction(PhotoAction.Retry)
+            val retried = withTimeout(TEST_TIMEOUT_MS) { viewModel.state.first { it.saved } }
             val newPath = requireNotNull(retried.photoUri).toPath()
             assertContentEquals(REPLACEMENT_BYTES, FileSystem.SYSTEM.read(newPath) { readByteArray() })
             assertContentEquals(PHOTO_BYTES, FileSystem.SYSTEM.read(originalPath) { readByteArray() })
-            assertEquals(newPath.toString(), repositories.reinforcement.settings.first().photoUri)
-            assertEquals(IosPhotoNavigator.Destination.Close, destination)
-            binding.close()
+            assertEquals(newPath.toString(), repository.settings.first().photoUri)
+        }
+    }
+
+    private suspend fun withRepository(
+        fileSystem: FileSystem = FileSystem.SYSTEM,
+        block: suspend (IosReinforcementRepository, ViewModelStore) -> Unit,
+    ) {
+        Dispatchers.setMain(Dispatchers.Default)
+        val directory = (NSTemporaryDirectory() + "tokens-photo-test-" + NSUUID().UUIDString).toPath()
+        val job = SupervisorJob()
+        val store = ViewModelStore()
+        try {
+            val repositories = IosRepositories(directory, CoroutineScope(job + Dispatchers.Default), fileSystem)
+            block(repositories.reinforcement, store)
         } finally {
+            store.clear()
             job.cancelAndJoin()
+            Dispatchers.resetMain()
             FileSystem.SYSTEM.deleteRecursively(directory, mustExist = false)
         }
     }
+
+    private fun create(store: ViewModelStore, repository: IosReinforcementRepository, cameraAvailable: Boolean = false): PhotoViewModel {
+        val factory = viewModelFactory {
+            initializer {
+                PhotoViewModel(repository, IosPhotoFiles(repository, cameraAvailable), SavedStateHandle(), PhotoNavigator())
+            }
+        }
+        return ViewModelProvider.create(store, factory)[PhotoViewModel::class]
+    }
+
+    private suspend fun PhotoViewModel.whenReady() =
+        withTimeout(TEST_TIMEOUT_MS) { state.first { it.canSelect } }
 
     private class FailingWritesFileSystem : ForwardingFileSystem(FileSystem.SYSTEM) {
         var failWrites = false
@@ -144,6 +144,7 @@ class IosPhotoViewModelTest {
     }
 
     private companion object {
+        const val ORIGINAL_NAME = "original.jpg"
         const val TEST_TIMEOUT_MS = 5_000L
         val PHOTO_BYTES = byteArrayOf(1, 2, 3)
         val REPLACEMENT_BYTES = byteArrayOf(4, 5, 6)

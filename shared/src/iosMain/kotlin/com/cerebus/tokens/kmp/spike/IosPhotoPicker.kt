@@ -19,6 +19,9 @@ import platform.UIKit.UIImagePickerControllerSourceType
 import platform.UIKit.UINavigationControllerDelegateProtocol
 import platform.darwin.NSObject
 import platform.posix.memcpy
+import platform.darwin.dispatch_async
+import platform.darwin.dispatch_get_main_queue
+import presentation.photo.ImageSource
 
 /** Presents the system photo picker without requesting photo-library access. */
 @OptIn(ExperimentalForeignApi::class)
@@ -30,9 +33,16 @@ internal class IosPhotoPicker {
         get() = UIImagePickerController.isSourceTypeAvailable(
             UIImagePickerControllerSourceType.UIImagePickerControllerSourceTypeCamera)
 
-    fun open(onSelected: (ByteArray?) -> Unit) {
+    fun open(source: ImageSource, onSelected: (Result<ByteArray?>) -> Unit) {
+        when (source) {
+            ImageSource.GALLERY -> openGallery(onSelected)
+            ImageSource.CAMERA -> openCamera(onSelected)
+        }
+    }
+
+    private fun openGallery(onSelected: (Result<ByteArray?>) -> Unit) {
         val presenting = presentingController() ?: run {
-            onSelected(null)
+            onSelected(Result.failure(IllegalStateException("Photo picker unavailable")))
             return
         }
         val configuration = PHPickerConfiguration().apply {
@@ -40,31 +50,41 @@ internal class IosPhotoPicker {
             selectionLimit = SINGLE_SELECTION
         }
         val picker = PHPickerViewController(configuration)
-        delegate = GalleryDelegate { bytes ->
-            delegate = null
-            onSelected(bytes)
+        val current = GalleryDelegate()
+        current.finish = { result ->
+            dispatch_async(dispatch_get_main_queue()) {
+                if (delegate === current) {
+                    delegate = null
+                    onSelected(result)
+                }
+            }
         }
-        picker.delegate = delegate
+        delegate = current
+        picker.delegate = current
         presenting.presentViewController(picker, animated = true, completion = null)
     }
 
-    fun openCamera(onSelected: (ByteArray?) -> Unit) {
+    private fun openCamera(onSelected: (Result<ByteArray?>) -> Unit) {
         if (!cameraAvailable) {
-            onSelected(null)
+            onSelected(Result.failure(IllegalStateException("Photo picker unavailable")))
             return
         }
         val presenting = presentingController() ?: run {
-            onSelected(null)
+            onSelected(Result.failure(IllegalStateException("Photo picker unavailable")))
             return
         }
         val picker = UIImagePickerController().apply {
             sourceType = UIImagePickerControllerSourceType.UIImagePickerControllerSourceTypeCamera
         }
-        cameraDelegate = CameraDelegate { bytes ->
-            cameraDelegate = null
-            onSelected(bytes)
+        val current = CameraDelegate()
+        current.finish = { result ->
+            if (cameraDelegate === current) {
+                cameraDelegate = null
+                onSelected(result)
+            }
         }
-        picker.delegate = cameraDelegate
+        cameraDelegate = current
+        picker.delegate = current
         presenting.presentViewController(picker, animated = true, completion = null)
     }
 
@@ -76,38 +96,44 @@ internal class IosPhotoPicker {
         return presenting
     }
 
-    private class GalleryDelegate(private val finish: (ByteArray?) -> Unit) : NSObject(),
+    private class GalleryDelegate : NSObject(),
         PHPickerViewControllerDelegateProtocol {
+        lateinit var finish: (Result<ByteArray?>) -> Unit
+
         override fun picker(picker: PHPickerViewController, didFinishPicking: List<*>) {
-            picker.dismissViewControllerAnimated(true, completion = null)
-            val result = didFinishPicking.firstOrNull() as? PHPickerResult
-            if (result == null) {
-                finish(null)
-                return
-            }
-            result.itemProvider.loadDataRepresentationForTypeIdentifier(IMAGE_TYPE_IDENTIFIER) { data, _ ->
-                val jpeg = data?.let { UIImage(data = it) }?.let {
-                    UIImageJPEGRepresentation(it, JPEG_QUALITY)
+            picker.dismissViewControllerAnimated(true) {
+                val result = didFinishPicking.firstOrNull() as? PHPickerResult
+                if (result == null) {
+                    finish(Result.success(null))
+                } else {
+                    result.itemProvider.loadDataRepresentationForTypeIdentifier(IMAGE_TYPE_IDENTIFIER) { data, _ ->
+                        finish(data?.let { UIImage(data = it) }.toPhotoResult())
+                    }
                 }
-                finish(jpeg?.toByteArray())
             }
         }
     }
 
-    private class CameraDelegate(private val finish: (ByteArray?) -> Unit) : NSObject(),
+    private class CameraDelegate : NSObject(),
         UIImagePickerControllerDelegateProtocol, UINavigationControllerDelegateProtocol {
+        lateinit var finish: (Result<ByteArray?>) -> Unit
+
         override fun imagePickerController(picker: UIImagePickerController,
             didFinishPickingMediaWithInfo: Map<Any?, *>) {
             val image = didFinishPickingMediaWithInfo[UIImagePickerControllerOriginalImage] as? UIImage
-            picker.dismissViewControllerAnimated(true, completion = null)
-            finish(image?.let { UIImageJPEGRepresentation(it, JPEG_QUALITY) }?.toByteArray())
+            picker.dismissViewControllerAnimated(true) { finish(image.toPhotoResult()) }
         }
 
         override fun imagePickerControllerDidCancel(picker: UIImagePickerController) {
-            picker.dismissViewControllerAnimated(true, completion = null)
-            finish(null)
+            picker.dismissViewControllerAnimated(true) { finish(Result.success(null)) }
         }
     }
+}
+
+private fun UIImage?.toPhotoResult(): Result<ByteArray?> {
+    val bytes = this?.let { UIImageJPEGRepresentation(it, JPEG_QUALITY) }?.toByteArray()
+    return if (bytes != null && bytes.isNotEmpty()) Result.success(bytes)
+    else Result.failure(IllegalStateException("Selected image cannot be decoded"))
 }
 
 @OptIn(ExperimentalForeignApi::class)

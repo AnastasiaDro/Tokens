@@ -2,6 +2,12 @@ package com.cerebus.tokens.kmp.spike
 
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.compose.ui.window.ComposeUIViewController
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
@@ -23,6 +29,8 @@ import navigation.tokensDestinations
 import org.koin.compose.KoinIsolatedContext
 import org.koin.dsl.koinApplication
 import presentation.settings_screen.SettingsNavigator
+import presentation.photo.PhotoNavigator
+import presentation.photo.PhotoViewModel
 import presentation.tokens_screen.TokensNavigator
 import presentation.tokens_screen.TokensRoute
 
@@ -48,8 +56,6 @@ internal object IosApp {
         modules(iosSettingsModule(source, repositories))
     }
     private val photoPicker = IosPhotoPicker()
-    private val photoViewModel = IosPhotoViewModel(source, repositories.reinforcement,
-        IosPhotoNavigator(), scope, photoPicker.cameraAvailable)
     private val lifecycle = IosBoardLifecycle()
 
     fun onStart() = lifecycle.sceneChanged(true)
@@ -128,7 +134,19 @@ internal object IosApp {
                 }
             }
             if (photoDialog.value) {
-                IosPhotoRoute(photoViewModel, photoPicker) { photoDialog.value = false }
+                val store = remember { ViewModelStore() }
+                val viewModel = remember(store) {
+                    val factory = viewModelFactory {
+                        initializer {
+                            PhotoViewModel(repositories.reinforcement,
+                                IosPhotoFiles(repositories.reinforcement, photoPicker.cameraAvailable),
+                                SavedStateHandle(), PhotoNavigator())
+                        }
+                    }
+                    ViewModelProvider.create(store, factory)[PhotoViewModel::class]
+                }
+                DisposableEffect(store) { onDispose { store.clear() } }
+                IosPhotoRoute(viewModel, photoPicker) { photoDialog.value = false }
             }
         }
     }
