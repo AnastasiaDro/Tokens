@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import presentation.photo.PhotoAction
+import presentation.photo.PhotoNavigator
 import presentation.photo.PickedPhoto
 import com.cerebus.tokens.data.reinforcement.*
 import com.cerebus.tokens.reinforcement_photo.presentation.*
@@ -29,7 +30,7 @@ class PhotoStateTest {
         create()
     }
     private fun create() {
-        val factory = viewModelFactory { initializer { ChangePhotoViewModel(repository, files, handle) } }
+        val factory = viewModelFactory { initializer { ChangePhotoViewModel(repository, files, handle, PhotoNavigator()) } }
         vm = ViewModelProvider.create(store, factory)[ChangePhotoViewModel::class]
     }
     private fun restore() {

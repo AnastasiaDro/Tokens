@@ -14,7 +14,8 @@ class ChangePhotoViewModel(
     repository: ReinforcementRepository,
     files: PhotoFiles,
     savedState: SavedStateHandle,
-) : PhotoViewModel(repository, AndroidPhotoFileAdapter(files), savedState, PhotoNavigator())
+    navigator: PhotoNavigator,
+) : PhotoViewModel(repository, AndroidPhotoFileAdapter(files), savedState, navigator)
 
 private class AndroidPhotoFileAdapter(private val files: PhotoFiles) : PhotoFileAdapter {
     override val cameraAvailable = true

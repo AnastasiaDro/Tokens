@@ -1,13 +1,6 @@
 package com.cerebus.tokens.kmp.spike
 
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.ViewModelStore
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.compose.ui.window.ComposeUIViewController
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
@@ -19,6 +12,7 @@ import data.persistence.IosRepositories
 import data.persistence.iosStorageDirectory
 import di.colorDialogViewModel
 import di.countDialogViewModel
+import di.photoDialogViewModel
 import di.settingsViewModel
 import di.tokensViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -29,8 +23,6 @@ import navigation.tokensDestinations
 import org.koin.compose.KoinIsolatedContext
 import org.koin.dsl.koinApplication
 import presentation.settings_screen.SettingsNavigator
-import presentation.photo.PhotoNavigator
-import presentation.photo.PhotoViewModel
 import presentation.tokens_screen.TokensNavigator
 import presentation.tokens_screen.TokensRoute
 
@@ -44,18 +36,17 @@ fun iosAppOnStop() = IosApp.onStop()
 @Serializable private data object Settings
 @Serializable internal data class IosCountDestination(val count: Int)
 @Serializable internal data object IosColorDestination
+@Serializable internal data object IosPhotoDestination
 
 /** Owns one set of file-backed repositories for the lifetime of the iOS application. */
 internal object IosApp {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var boardNav: NavHostController? = null
-    val photoDialog = mutableStateOf(false)
     val repositories = IosRepositories(iosStorageDirectory(), scope)
     private val source = IosTokensSource(repositories, scope)
     private val settingsKoinApplication = koinApplication {
-        modules(iosSettingsModule(source, repositories))
+        modules(iosSettingsModule(source, repositories), iosPhotoModule(repositories))
     }
-    private val photoPicker = IosPhotoPicker()
     private val lifecycle = IosBoardLifecycle()
 
     fun onStart() = lifecycle.sceneChanged(true)
@@ -81,7 +72,7 @@ internal object IosApp {
                     if (boardNav === nav) {
                         val boardEntry = when {
                             destination.hasRoute<Board>() -> controller.currentBackStackEntry
-                            destination.hasRoute<IosCountDestination>() ->
+                            destination.hasRoute<IosCountDestination>() || destination.hasRoute<IosPhotoDestination>() ->
                                 controller.previousBackStackEntry?.takeIf { it.destination.hasRoute<Board>() }
                             else -> null
                         }
@@ -108,7 +99,7 @@ internal object IosApp {
                                     when (destination) {
                                         TokensNavigator.Destination.Settings -> nav.navigate(Settings) { launchSingleTop = true }
                                         is TokensNavigator.Destination.SelectCount -> nav.navigate(IosCountDestination(destination.count))
-                                        TokensNavigator.Destination.Photo -> photoDialog.value = true
+                                        TokensNavigator.Destination.Photo -> nav.navigate(IosPhotoDestination) { launchSingleTop = true }
                                     }
                                 }
                             }, content = { state, onAction -> IosTokensScreen(state, onAction) })
@@ -131,22 +122,12 @@ internal object IosApp {
                             if (nav.currentBackStackEntry == entry) nav.popBackStack()
                         }
                     }
-                }
-            }
-            if (photoDialog.value) {
-                val store = remember { ViewModelStore() }
-                val viewModel = remember(store) {
-                    val factory = viewModelFactory {
-                        initializer {
-                            PhotoViewModel(repositories.reinforcement,
-                                IosPhotoFiles(repositories.reinforcement, photoPicker.cameraAvailable),
-                                SavedStateHandle(), PhotoNavigator())
+                    dialog<IosPhotoDestination>(dialogProperties = IosPhotoDialogProperties) { entry ->
+                        IosPhotoRoute(photoDialogViewModel(entry)) {
+                            if (nav.currentBackStackEntry?.id == entry.id) nav.popBackStack()
                         }
                     }
-                    ViewModelProvider.create(store, factory)[PhotoViewModel::class]
                 }
-                DisposableEffect(store) { onDispose { store.clear() } }
-                IosPhotoRoute(viewModel, photoPicker) { photoDialog.value = false }
             }
         }
     }

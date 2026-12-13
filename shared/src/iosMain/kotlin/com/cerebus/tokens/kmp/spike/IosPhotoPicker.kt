@@ -29,20 +29,29 @@ internal class IosPhotoPicker {
     private var delegate: GalleryDelegate? = null
     private var cameraDelegate: CameraDelegate? = null
 
-    val cameraAvailable: Boolean
-        get() = UIImagePickerController.isSourceTypeAvailable(
-            UIImagePickerControllerSourceType.UIImagePickerControllerSourceTypeCamera)
+    private var onSelected: ((Result<ByteArray?>) -> Unit)? = null
 
     fun open(source: ImageSource, onSelected: (Result<ByteArray?>) -> Unit) {
+        this.onSelected = onSelected
         when (source) {
-            ImageSource.GALLERY -> openGallery(onSelected)
-            ImageSource.CAMERA -> openCamera(onSelected)
+            ImageSource.GALLERY -> openGallery()
+            ImageSource.CAMERA -> openCamera()
         }
     }
 
-    private fun openGallery(onSelected: (Result<ByteArray?>) -> Unit) {
+    fun detach() {
+        onSelected = null
+    }
+
+    private fun finish(result: Result<ByteArray?>) {
+        val notify = onSelected
+        onSelected = null
+        notify?.invoke(result)
+    }
+
+    private fun openGallery() {
         val presenting = presentingController() ?: run {
-            onSelected(Result.failure(IllegalStateException("Photo picker unavailable")))
+            finish(Result.failure(IllegalStateException("Photo picker unavailable")))
             return
         }
         val configuration = PHPickerConfiguration().apply {
@@ -55,7 +64,7 @@ internal class IosPhotoPicker {
             dispatch_async(dispatch_get_main_queue()) {
                 if (delegate === current) {
                     delegate = null
-                    onSelected(result)
+                    finish(result)
                 }
             }
         }
@@ -64,13 +73,13 @@ internal class IosPhotoPicker {
         presenting.presentViewController(picker, animated = true, completion = null)
     }
 
-    private fun openCamera(onSelected: (Result<ByteArray?>) -> Unit) {
+    private fun openCamera() {
         if (!cameraAvailable) {
-            onSelected(Result.failure(IllegalStateException("Photo picker unavailable")))
+            finish(Result.failure(IllegalStateException("Photo picker unavailable")))
             return
         }
         val presenting = presentingController() ?: run {
-            onSelected(Result.failure(IllegalStateException("Photo picker unavailable")))
+            finish(Result.failure(IllegalStateException("Photo picker unavailable")))
             return
         }
         val picker = UIImagePickerController().apply {
@@ -80,7 +89,7 @@ internal class IosPhotoPicker {
         current.finish = { result ->
             if (cameraDelegate === current) {
                 cameraDelegate = null
-                onSelected(result)
+                finish(result)
             }
         }
         cameraDelegate = current
@@ -94,6 +103,13 @@ internal class IosPhotoPicker {
             presenting = requireNotNull(presenting.presentedViewController)
         }
         return presenting
+    }
+
+    companion object {
+        val cameraAvailable: Boolean
+            get() = UIImagePickerController.isSourceTypeAvailable(
+                UIImagePickerControllerSourceType.UIImagePickerControllerSourceTypeCamera,
+            )
     }
 
     private class GalleryDelegate : NSObject(),

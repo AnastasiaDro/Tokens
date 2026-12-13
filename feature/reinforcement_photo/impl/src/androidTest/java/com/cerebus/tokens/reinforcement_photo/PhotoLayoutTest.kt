@@ -37,6 +37,10 @@ import com.cerebus.tokens.data.reinforcement.ReinforcementRepository
 import com.cerebus.tokens.data.reinforcement.ReinforcementSettings
 import com.cerebus.tokens.reinforcement_photo.di.reinforcementModule
 import com.cerebus.tokens.reinforcement_photo.presentation.*
+import presentation.photo.PHOTO_CAMERA_TAG
+import presentation.photo.PHOTO_CLOSE_TAG
+import presentation.photo.PHOTO_GALLERY_TAG
+import presentation.photo.PHOTO_RETRY_TAG
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update

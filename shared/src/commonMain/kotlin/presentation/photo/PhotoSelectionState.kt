@@ -57,7 +57,7 @@ object PhotoSelectionReducer {
         captureUri = null,
     )
 
-    fun PhotoSelectionState.writeStarted() = copy(saving = true, writeFailure = false, sourceFailure = false)
+    fun PhotoSelectionState.writeStarted() = copy(saving = true)
     fun PhotoSelectionState.writeSucceeded(saved: Boolean = true) = copy(
         saving = false,
         saved = saved,

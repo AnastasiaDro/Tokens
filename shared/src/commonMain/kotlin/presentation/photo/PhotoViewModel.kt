@@ -95,6 +95,10 @@ open class PhotoViewModel(
         }
     }
 
+    override fun onCleared() {
+        closed = true
+    }
+
     private fun observe(retryPending: Boolean = false) {
         observation?.cancel()
         updateState { copy(loading = true) }

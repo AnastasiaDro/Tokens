@@ -13,6 +13,11 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.cerebus.tokens.core.ui.theme.TokensTheme
 import com.cerebus.tokens.core.ui.theme.TokensDimensions
 import com.cerebus.tokens.reinforcement_photo.presentation.*
+import presentation.photo.PhotoAction
+import presentation.photo.PHOTO_CAMERA_TAG
+import presentation.photo.PHOTO_CLOSE_TAG
+import presentation.photo.PHOTO_GALLERY_TAG
+import presentation.photo.PHOTO_RETRY_TAG
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -25,7 +30,7 @@ class PhotoScreenTest {
 
     @Test fun shortPhotoWindowKeepsCloseVisibleAndScrollsToSourceActions() {
         compose.setContent { TokensTheme {
-            Box(Modifier.size(320.dp, 200.dp)) { PhotoScreen(PhotoUiState(loading = false), {}, {}, {}, {}) }
+            Box(Modifier.size(320.dp, 200.dp)) { PhotoScreen(PhotoUiState(loading = false), {}) }
         } }
         compose.onNodeWithTag(PHOTO_CLOSE_TAG).assertIsDisplayed().assertIsEnabled()
             .assertWidthIsEqualTo(TokensDimensions.MinimumTouchTarget)
@@ -41,7 +46,13 @@ class PhotoScreenTest {
         var retried = false
         var cancelled = false
         compose.setContent { TokensTheme {
-            PhotoScreen(state.value, {}, {}, { retried = true }, { cancelled = true })
+            PhotoScreen(state.value, { action ->
+                when (action) {
+                    PhotoAction.Retry -> retried = true
+                    PhotoAction.Close -> cancelled = true
+                    is PhotoAction.Choose -> error("Source selection is disabled")
+                }
+            })
         } }
         listOf(PHOTO_CAMERA_TAG, PHOTO_GALLERY_TAG).forEach {
             compose.onNodeWithTag(it).performScrollTo().assertIsNotEnabled()
@@ -59,7 +70,7 @@ class PhotoScreenTest {
     @Test fun selectingSourceDoesNotKeepLocalSelectionAndAwaitingResultDisablesBothButtons() {
         val state = mutableStateOf(PhotoUiState(loading = false))
         var gallerySelected = false
-        compose.setContent { TokensTheme { PhotoScreen(state.value, {}, { gallerySelected = true }, {}, {}) } }
+        compose.setContent { TokensTheme { PhotoScreen(state.value, { gallerySelected = it == PhotoAction.Choose(ImageSource.GALLERY) }) } }
         compose.onNodeWithTag(PHOTO_GALLERY_TAG).performScrollTo().performClick()
         compose.runOnIdle {
             assertTrue(gallerySelected)
