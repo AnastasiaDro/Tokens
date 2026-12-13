@@ -1,5 +1,8 @@
 package com.cerebus.tokens.kmp.spike
 
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.window.ComposeUIViewController
 import androidx.navigation.NavController
@@ -37,6 +40,9 @@ fun iosAppOnStop() = IosApp.onStop()
 @Serializable internal data class IosCountDestination(val count: Int)
 @Serializable internal data object IosColorDestination
 @Serializable internal data object IosPhotoDestination
+
+private const val SETTINGS_TRANSITION_MILLIS = 200
+private const val BOARD_SLIDE_FRACTION = 0.3f
 
 /** Owns one set of file-backed repositories for the lifetime of the iOS application. */
 internal object IosApp {
@@ -89,7 +95,27 @@ internal object IosApp {
                 }
             }
             KoinIsolatedContext(settingsKoinApplication) {
-                NavHost(nav, startDestination = Board) {
+                // Explicit slides keep the interactive back gesture without the default blackout layer.
+                NavHost(
+                    nav,
+                    startDestination = Board,
+                    enterTransition = {
+                        slideIntoContainer(SlideDirection.Start, tween(SETTINGS_TRANSITION_MILLIS, easing = LinearEasing))
+                    },
+                    exitTransition = {
+                        slideOutOfContainer(SlideDirection.Start, tween(SETTINGS_TRANSITION_MILLIS, easing = LinearEasing)) {
+                            (it * BOARD_SLIDE_FRACTION).toInt()
+                        }
+                    },
+                    popEnterTransition = {
+                        slideIntoContainer(SlideDirection.End, tween(SETTINGS_TRANSITION_MILLIS, easing = LinearEasing)) {
+                            (it * BOARD_SLIDE_FRACTION).toInt()
+                        }
+                    },
+                    popExitTransition = {
+                        slideOutOfContainer(SlideDirection.End, tween(SETTINGS_TRANSITION_MILLIS, easing = LinearEasing))
+                    },
+                ) {
                     tokensDestinations<Board, Settings>(
                         board = { entry ->
                             val viewModel = tokensViewModel(entry)

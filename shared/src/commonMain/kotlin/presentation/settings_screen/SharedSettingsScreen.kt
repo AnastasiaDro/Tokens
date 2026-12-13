@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -79,7 +78,7 @@ fun SharedSettingsScreen(
         val wideLayout = maxWidth >= TWO_COLUMN_MIN_WIDTH
         val controlSpacing = if (wideLayout) COMPACT_CONTROL_SPACING else REGULAR_CONTROL_SPACING
         val switchPadding = if (wideLayout) COMPACT_SWITCH_PADDING else controlSpacing
-        val titleStartPadding = if (!wideLayout && navigationIcon != null) BACK_BUTTON_SIZE else NO_TITLE_PADDING
+        val titleStartPadding = if (navigationIcon != null) BACK_BUTTON_SIZE else NO_TITLE_PADDING
         if (wideLayout) {
             Row(horizontalArrangement = Arrangement.spacedBy(SETTINGS_PANE_GAP)) {
                 Column(Modifier.weight(PANE_WEIGHT).verticalScroll(rememberScrollState())) {
@@ -97,9 +96,7 @@ fun SharedSettingsScreen(
             }
         }
         if (navigationIcon != null) {
-            Box(Modifier.align(Alignment.TopStart)
-                .offset(x = if (wideLayout) -BACK_BUTTON_SIZE else NO_TITLE_PADDING)
-                .size(BACK_BUTTON_SIZE), contentAlignment = Alignment.Center) {
+            Box(Modifier.align(Alignment.TopStart).size(BACK_BUTTON_SIZE), contentAlignment = Alignment.Center) {
                 navigationIcon()
             }
         }
