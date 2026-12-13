@@ -11,6 +11,10 @@ import di.countDialogViewModel
 import di.settingsViewModel
 import di.tokensViewModel
 import org.koin.core.context.GlobalContext
+import navigation.SettingsLink
+import navigation.navigateFromBoard
+import navigation.navigateFromSettings
+import navigation.popEntryIfCurrent
 import navigation.tokenDialogs
 import navigation.tokensDestinations
 import presentation.settings_screen.*
@@ -28,26 +32,29 @@ internal class TokensMediatorImpl : TokensMediator {
                     val vm = tokensViewModel(entry)
                     TokensLifecycle(vm)
                     TokensRoute(vm, onNavigate = { destination ->
-                        if (navController.currentBackStackEntry == entry) {
-                            when (destination) {
-                                is TokensNavigator.Destination.SelectCount -> navController.navigate(CountDestination(destination.count))
-                                TokensNavigator.Destination.Settings -> navController.navigate(TokensSettings)
-                                TokensNavigator.Destination.Photo -> GlobalContext.get().get<ReinforcementPhotoMediator>().open(navController)
-                            }
-                        }
+                        navController.navigateFromBoard(
+                            entry, destination,
+                            openSettings = { navController.navigate(TokensSettings) { launchSingleTop = true } },
+                            openCount = { navController.navigate(CountDestination(it)) },
+                            openPhoto = { GlobalContext.get().get<ReinforcementPhotoMediator>().open(navController) },
+                        )
                     }) { state, onAction -> AndroidTokensContent(state, onAction) }
                 },
                 settings = { entry ->
                     val vm = settingsViewModel(entry)
                     val context = LocalContext.current
                     SettingsRoute(vm) { destination ->
-                        when (destination) {
-                            SettingsNavigator.Destination.Back -> navController.popBackStack()
-                            is SettingsNavigator.Destination.SelectCount -> navController.navigate(CountDestination(destination.count))
-                            SettingsNavigator.Destination.SelectColor -> navController.navigate(ColorDestination)
-                            SettingsNavigator.Destination.Youtube -> context.openSettingsLink(R.string.youtube_link)
-                            SettingsNavigator.Destination.OtherApps -> context.openSettingsLink(R.string.other_apps)
-                        }
+                        navController.navigateFromSettings(
+                            entry, destination,
+                            openCount = { navController.navigate(CountDestination(it)) },
+                            openColor = { navController.navigate(ColorDestination) },
+                            openLink = { link ->
+                                context.openSettingsLink(when (link) {
+                                    SettingsLink.Youtube -> R.string.youtube_link
+                                    SettingsLink.OtherApps -> R.string.other_apps
+                                })
+                            },
+                        )
                     }
                 },
             )

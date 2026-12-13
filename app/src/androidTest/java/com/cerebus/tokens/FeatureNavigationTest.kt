@@ -5,9 +5,12 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cerebus.tokens.data.reinforcement.ReinforcementRepository
-import com.cerebus.tokens.core.ui.popEntryIfCurrent
 import com.cerebus.tokens.feature.tokens_feature.api.*
 import com.cerebus.tokens.reinforcement_photo.api.*
+import navigation.SettingsLink
+import navigation.navigateFromSettings
+import navigation.popEntryIfCurrent
+import presentation.settings_screen.SettingsNavigator.Destination
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -104,4 +107,42 @@ class FeatureNavigationTest {
             }
         }
     }
+
+    @Test fun staleCommandsCannotAffectReopenedSettingsOrPhoto() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            compose.waitForIdle()
+            scenario.onActivity { activity ->
+                val nav = activity.navController
+                val tokens = koin.get<TokensMediator>()
+                val photo = koin.get<ReinforcementPhotoMediator>()
+                val links = mutableListOf<SettingsLink>()
+
+                tokens.open(nav, TokensEntry.SETTINGS)
+                val oldSettings = requireNotNull(nav.currentBackStackEntry)
+                assertTrue(nav.popEntryIfCurrent(oldSettings))
+                tokens.open(nav, TokensEntry.SETTINGS)
+                val newSettings = requireNotNull(nav.currentBackStackEntry)
+                assertNotEquals(oldSettings.id, newSettings.id)
+
+                nav.navigateFromSettings(oldSettings, Destination.Back, {}, {}, { links += it })
+                nav.navigateFromSettings(oldSettings, Destination.Youtube, {}, {}, { links += it })
+                assertEquals(newSettings.id, nav.currentBackStackEntry?.id)
+                assertTrue(links.isEmpty())
+                nav.navigateFromSettings(newSettings, Destination.Youtube, {}, {}, { links += it })
+                assertEquals(listOf(SettingsLink.Youtube), links)
+
+                photo.open(nav)
+                val oldPhoto = requireNotNull(nav.currentBackStackEntry)
+                assertTrue(nav.popEntryIfCurrent(oldPhoto))
+                photo.open(nav)
+                val newPhoto = requireNotNull(nav.currentBackStackEntry)
+                assertNotEquals(oldPhoto.id, newPhoto.id)
+                assertFalse(nav.popEntryIfCurrent(oldPhoto))
+                assertEquals(newPhoto.id, nav.currentBackStackEntry?.id)
+                assertTrue(nav.popEntryIfCurrent(newPhoto))
+                assertEquals(newSettings.id, nav.currentBackStackEntry?.id)
+            }
+        }
+    }
+
 }

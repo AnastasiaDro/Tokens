@@ -5,7 +5,6 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.NavBackStackEntry
-import androidx.navigation.NavController
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -21,7 +20,3 @@ inline fun <reified T : ViewModel> navigationViewModel(entry: NavBackStackEntry)
     ViewModelProvider.create(entry, factory,
         entry.defaultViewModelCreationExtras)[T::class]
 }
-
-/** Late/repeated completion must never pop the screen underneath an already closed dialog. */
-fun NavController.popEntryIfCurrent(entry: NavBackStackEntry): Boolean =
-    currentBackStackEntry?.id == entry.id && popBackStack()

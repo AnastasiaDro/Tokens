@@ -26,6 +26,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.Serializable
+import navigation.popEntryIfCurrent
 import navigation.tokenDialogs
 import okio.FileSystem
 import okio.Path.Companion.toPath
@@ -104,7 +105,7 @@ class IosCountDialogTest {
             val original = tokens.board.first()
             val (cancelledEntry, cancelled) = open(original.count)
             assertSame(cancelled, resolve(cancelledEntry))
-            cancelled.navigator.bind { if (nav.currentBackStackEntry == cancelledEntry) nav.popBackStack() }.use {
+            cancelled.navigator.bind { nav.popEntryIfCurrent(cancelledEntry) }.use {
                 cancelled.onAction(Select(NEW_COUNT))
                 cancelled.onAction(Cancel)
             }

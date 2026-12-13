@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.window.ComposeUIViewController
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
@@ -21,13 +22,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.serialization.Serializable
+import navigation.navigateFromBoard
+import navigation.navigateFromSettings
 import navigation.photoDestination
+import navigation.popEntryIfCurrent
 import navigation.tokenDialogs
 import navigation.tokensDestinations
 import org.koin.compose.KoinIsolatedContext
 import org.koin.dsl.koinApplication
-import presentation.settings_screen.SettingsNavigator
-import presentation.tokens_screen.TokensNavigator
 import presentation.tokens_screen.TokensRoute
 
 fun mainViewController() = IosApp.createViewController()
@@ -59,16 +61,6 @@ internal object IosApp {
     fun onStart() = lifecycle.sceneChanged(true)
 
     fun onStop() = lifecycle.sceneChanged(false)
-
-    private fun navigateSettings(destination: SettingsNavigator.Destination, nav: NavController) {
-        when (destination) {
-            SettingsNavigator.Destination.Back -> nav.popBackStack()
-            is SettingsNavigator.Destination.SelectCount -> nav.navigate(IosCountDestination(destination.count))
-            SettingsNavigator.Destination.SelectColor -> nav.navigate(IosColorDestination)
-            SettingsNavigator.Destination.Youtube,
-            SettingsNavigator.Destination.OtherApps -> Unit
-        }
-    }
 
     fun createViewController() = ComposeUIViewController {
         TokensSharedApp {
@@ -122,20 +114,23 @@ internal object IosApp {
                             val viewModel = tokensViewModel(entry)
                             IosTokensEffects(entry.id, viewModel, lifecycle)
                             TokensRoute(viewModel, onNavigate = { destination ->
-                                if (nav.currentBackStackEntry == entry) {
-                                    when (destination) {
-                                        TokensNavigator.Destination.Settings -> nav.navigate(Settings) { launchSingleTop = true }
-                                        is TokensNavigator.Destination.SelectCount -> nav.navigate(IosCountDestination(destination.count))
-                                        TokensNavigator.Destination.Photo -> nav.navigate(IosPhotoDestination) { launchSingleTop = true }
-                                    }
-                                }
+                                nav.navigateFromBoard(
+                                    entry, destination,
+                                    openSettings = { nav.navigate(Settings) { launchSingleTop = true } },
+                                    openCount = { nav.navigate(IosCountDestination(it)) },
+                                    openPhoto = { nav.navigate(IosPhotoDestination) { launchSingleTop = true } },
+                                )
                             }, content = { state, onAction -> IosTokensScreen(state, onAction) })
                         },
                         settings = { entry ->
+                            val uriHandler = LocalUriHandler.current
                             IosSettingsRoute(settingsViewModel(entry)) { destination ->
-                                if (nav.currentBackStackEntry == entry) {
-                                    navigateSettings(destination, nav)
-                                }
+                                nav.navigateFromSettings(
+                                    entry, destination,
+                                    openCount = { nav.navigate(IosCountDestination(it)) },
+                                    openColor = { nav.navigate(IosColorDestination) },
+                                    openLink = { uriHandler.openIosSettingsLink(it) },
+                                )
                             }
                         },
                     )
@@ -144,18 +139,18 @@ internal object IosApp {
                         colorProperties = IosColorDialogProperties,
                         count = { entry ->
                             IosCountDialog(entry, countDialogViewModel(entry)) {
-                                if (nav.currentBackStackEntry == entry) nav.popBackStack()
+                                nav.popEntryIfCurrent(entry)
                             }
                         },
                         color = { entry ->
                             IosColorDialog(colorDialogViewModel(entry)) {
-                                if (nav.currentBackStackEntry == entry) nav.popBackStack()
+                                nav.popEntryIfCurrent(entry)
                             }
                         },
                     )
                     photoDestination<IosPhotoDestination>(IosPhotoDialogProperties) { entry ->
                         IosPhotoRoute(photoDialogViewModel(entry)) {
-                            if (nav.currentBackStackEntry?.id == entry.id) nav.popBackStack()
+                            nav.popEntryIfCurrent(entry)
                         }
                     }
                 }

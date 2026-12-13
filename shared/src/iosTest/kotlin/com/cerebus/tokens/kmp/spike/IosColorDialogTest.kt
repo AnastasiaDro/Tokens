@@ -21,6 +21,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.Serializable
+import navigation.popEntryIfCurrent
 import navigation.tokenDialogs
 import okio.FileSystem
 import okio.Path.Companion.toPath
@@ -93,7 +94,8 @@ class IosColorDialogTest {
             }
 
             val cancelled = open()
-            cancelled.navigator.bind { nav.popBackStack() }.use {
+            val cancelledEntry = requireNotNull(nav.currentBackStackEntry)
+            cancelled.navigator.bind { nav.popEntryIfCurrent(cancelledEntry) }.use {
                 cancelled.onAction(Select(ANOTHER_COLOR))
                 cancelled.onAction(Cancel)
             }

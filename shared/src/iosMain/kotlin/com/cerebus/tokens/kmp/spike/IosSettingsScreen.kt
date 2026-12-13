@@ -8,7 +8,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.sp
@@ -16,6 +16,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import navigation.SettingsLink
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -36,15 +37,8 @@ internal fun IosSettingsRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val currentOnNavigate by rememberUpdatedState(onNavigate)
-    val uriHandler = LocalUriHandler.current
-    DisposableEffect(viewModel.navigator, uriHandler) {
-        val binding = viewModel.navigator.bind { destination ->
-            when (destination) {
-                SettingsNavigator.Destination.Youtube -> uriHandler.openUri(YOUTUBE_URL)
-                SettingsNavigator.Destination.OtherApps -> uriHandler.openUri(OTHER_APPS_URL)
-                else -> currentOnNavigate(destination)
-            }
-        }
+    DisposableEffect(viewModel.navigator) {
+        val binding = viewModel.navigator.bind { currentOnNavigate(it) }
         onDispose { binding.close() }
     }
     NavigationBackHandler(
@@ -84,6 +78,13 @@ private fun IosSettingsScreen(state: SettingsUiState, onAction: (SettingsAction)
             Text("‹", color = MaterialTheme.colorScheme.primary,
                 fontSize = BACK_ICON_SIZE, lineHeight = BACK_ICON_SIZE)
         }
+    })
+}
+
+internal fun UriHandler.openIosSettingsLink(link: SettingsLink) {
+    openUri(when (link) {
+        SettingsLink.Youtube -> YOUTUBE_URL
+        SettingsLink.OtherApps -> OTHER_APPS_URL
     })
 }
 

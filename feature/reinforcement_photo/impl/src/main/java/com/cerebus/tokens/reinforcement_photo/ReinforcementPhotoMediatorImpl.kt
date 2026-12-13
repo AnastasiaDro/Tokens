@@ -6,12 +6,12 @@ import androidx.navigation.NavHostController
 import androidx.navigation.navDeepLink
 import com.cerebus.tokens.core.ui.GuardedDialogProperties
 import com.cerebus.tokens.core.ui.navigationViewModel
-import com.cerebus.tokens.core.ui.popEntryIfCurrent
 import com.cerebus.tokens.reinforcement_photo.api.PhotoDestination
 import com.cerebus.tokens.reinforcement_photo.api.ReinforcementPhotoMediator
 import com.cerebus.tokens.reinforcement_photo.presentation.ChangePhotoViewModel
 import com.cerebus.tokens.reinforcement_photo.presentation.PhotoDestinationContent
 import navigation.photoDestination
+import navigation.popEntryIfCurrent
 
 internal class ReinforcementPhotoMediatorImpl : ReinforcementPhotoMediator {
     override fun registerGraph(builder: NavGraphBuilder, navController: NavHostController) {
