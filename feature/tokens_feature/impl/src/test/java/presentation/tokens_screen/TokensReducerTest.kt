@@ -5,26 +5,24 @@ import domain.repository.EffectsSettings
 import org.junit.Assert.*
 import org.junit.Test
 import presentation.FakeBoardRepository
-import presentation.state.SettingsSnapshot
-import presentation.state.SettingsSnapshotState
 import presentation.state.toState
 import presentation.tokens_screen.TokensReducer.effectsChanged
 import presentation.tokens_screen.TokensReducer.loadingStarted
 import presentation.tokens_screen.TokensReducer.readFailed
-import presentation.tokens_screen.snapshotLoaded
-import presentation.tokens_screen.snapshotObserved
+import presentation.tokens_screen.TokensReducer.boardLoaded
+import presentation.tokens_screen.TokensReducer.boardObserved
 import presentation.tokens_screen.TokensReducer.writeFailed
 import presentation.tokens_screen.TokensReducer.writeStarted
 import presentation.tokens_screen.TokensReducer.writeSucceeded
 
 class TokensReducerTest {
     private val board = FakeBoardRepository().values.value
-    private val snapshot = SettingsSnapshot(board, EffectsSettings(), ReinforcementSettings(enabled = true))
+    private val snapshot = TokensSnapshot(board, EffectsSettings(), ReinforcementSettings(enabled = true))
     private val ready = TokensUiState(board = board.toState(), reinforcement = ReinforcementUiState(true, null), loading = false)
 
     @Test fun loadedSnapshotDoesNotMutateOriginalAndKeepsWriteFailure() {
         val original = TokensUiState(readFailure = true, writeFailure = true)
-        val result = original.snapshotLoaded(snapshot)
+        val result = original.boardLoaded(snapshot.board.toState(), snapshot.reinforcement)
         assertEquals(board.toState(), result.board)
         assertEquals(ReinforcementUiState(true, null), result.reinforcement)
         assertFalse(result.loading)
@@ -37,21 +35,21 @@ class TokensReducerTest {
 
     @Test fun observedSnapshotUsesSourceReadFlagsWithoutClearingWriteFailure() {
         val original = TokensUiState(writeFailure = true)
-        val observed = SettingsSnapshotState(snapshot, loading = true, readFailure = true)
-        val result = original.snapshotObserved(observed)
+        val observed = TokensObservation(snapshot, loading = true, readFailure = true)
+        val result = original.boardObserved(snapshot.board.toState(), snapshot.reinforcement, observed.loading, observed.readFailure)
         assertEquals(board.toState(), result.board)
         assertTrue(result.loading)
         assertTrue(result.readFailure)
         assertTrue(result.writeFailure)
         assertNull(original.board)
-        val recovered = result.snapshotObserved(SettingsSnapshotState(snapshot, loading = false))
+        val recovered = result.boardObserved(snapshot.board.toState(), snapshot.reinforcement, loading = false, readFailure = false)
         assertFalse(recovered.loading)
         assertFalse(recovered.readFailure)
         assertTrue(recovered.writeFailure)
     }
 
     @Test fun missingSnapshotDoesNotErasePreviouslyLoadedData() {
-        val result = ready.snapshotObserved(SettingsSnapshotState(loading = false, readFailure = true))
+        val result = ready.boardObserved(null, null, loading = false, readFailure = true)
         assertEquals(ready.board, result.board)
         assertEquals(ready.reinforcement, result.reinforcement)
         assertTrue(result.readFailure)

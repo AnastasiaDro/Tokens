@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -24,6 +25,7 @@ import presentation.settings_screen.recentColorTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.navigation.NavDestination.Companion.hasRoute
 import com.cerebus.tokens.feature.tokens_feature.ColorDestination
+import com.cerebus.tokens.feature.tokens_feature.api.TokensBoard
 import com.cerebus.tokens.feature.tokens_feature.api.TokensSettings
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
@@ -43,6 +45,7 @@ import domain.repository.*
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -70,6 +73,8 @@ import androidx.compose.ui.geometry.Offset
 import org.junit.Assert.assertNotEquals
 import presentation.tokens_screen.COUNT_VALUE_TAG
 import presentation.tokens_screen.COUNT_WHEEL_TAG
+import presentation.tokens_screen.WinSoundOutput
+import presentation.tokens_screen.sharedTokenTag
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
 import com.cerebus.tokens.core.ui.R as CoreR
@@ -79,21 +84,45 @@ class SettingsFlowTest {
     @get:Rule val compose = createEmptyComposeRule()
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val board = TestBoardRepository()
+    private val boardReads = AtomicInteger()
+    private val effectsReads = AtomicInteger()
+    private val photoReads = AtomicInteger()
 
     @Before fun before() {
         startKoin {
             androidContext(context)
             modules(tokensFeatureModule, module {
-                single<TokenBoardRepository> { board }
-                single<WinEffectsRepository> { TestEffectsRepository() }
-                single<ReinforcementRepository> { TestReinforcementRepository() }
+                single<TokenBoardRepository> {
+                    object : TokenBoardRepository by board {
+                        override val board = this@SettingsFlowTest.board.board.onStart { boardReads.incrementAndGet() }
+                    }
+                }
+                single<WinEffectsRepository> {
+                    val repository = TestEffectsRepository()
+                    object : WinEffectsRepository by repository {
+                        override val settings = repository.settings.onStart { effectsReads.incrementAndGet() }
+                    }
+                }
+                single<ReinforcementRepository> {
+                    val repository = TestReinforcementRepository()
+                    object : ReinforcementRepository by repository {
+                        override val settings = repository.settings.onStart { photoReads.incrementAndGet() }
+                    }
+                }
+                factory<WinSoundOutput> {
+                    object : WinSoundOutput {
+                        override fun play() = Unit
+                        override fun stop() = Unit
+                    }
+                }
             })
         }
     }
     @After fun after() { stopKoin() }
 
-    private fun launch() = ActivityScenario.launch<SettingsTestActivity>(
-        Intent(InstrumentationRegistry.getInstrumentation().context, SettingsTestActivity::class.java),
+    private fun launch(startBoard: Boolean = false) = ActivityScenario.launch<SettingsTestActivity>(
+        Intent(InstrumentationRegistry.getInstrumentation().context, SettingsTestActivity::class.java)
+            .putExtra(SettingsTestActivity.EXTRA_START_BOARD, startBoard),
     )
 
     private fun openCount() {
@@ -107,6 +136,36 @@ class SettingsFlowTest {
                 assertTrue(setProgress(count.toFloat()))
             }
         compose.onNodeWithTag(COUNT_VALUE_TAG).assertTextEquals(count.toString())
+    }
+
+    @Test fun boardAndSettingsShareOneRepositoryObservationAcrossNavigation() {
+        launch(startBoard = true).use { scenario ->
+            compose.onNodeWithTag(sharedTokenTag(board.board.value.tokens.first().id)).assertIsDisplayed()
+            var boardEntryId: String? = null
+            scenario.onActivity { boardEntryId = it.navController.currentBackStackEntry?.id }
+            assertTrue(boardEntryId != null)
+            repeat(REOPEN_ATTEMPTS) {
+                compose.onNodeWithContentDescription(context.getString(R.string.tokens_menu)).performClick()
+                compose.onNodeWithText(context.getString(R.string.settings)).performClick()
+                compose.onNodeWithTag(SETTINGS_COUNT_TAG).assertIsDisplayed()
+                if (it == INITIAL_VISIT) {
+                    openCount()
+                    selectCount(CHANGED_COUNT)
+                    compose.onNodeWithText(context.getString(CoreR.string.OK)).performClick()
+                }
+                compose.onNodeWithTag(SETTINGS_COUNT_TAG).assertTextEquals(CHANGED_COUNT.toString())
+                scenario.onActivity { activity -> activity.onBackPressedDispatcher.onBackPressed() }
+                compose.onNodeWithTag(sharedTokenTag("test-token-$INITIAL_COUNT")).assertIsDisplayed()
+                scenario.onActivity { activity ->
+                    assertTrue(activity.navController.currentDestination?.hasRoute<TokensBoard>() == true)
+                    assertEquals(boardEntryId, activity.navController.currentBackStackEntry?.id)
+                }
+            }
+            assertEquals(SINGLE_WRITE, board.writes.get())
+            listOf(boardReads, effectsReads, photoReads).forEach {
+                assertEquals(SINGLE_OBSERVATION, it.get())
+            }
+        }
     }
 
     @Test fun settingsAndColorDraftRemainUsableInBothOrientations() {
@@ -468,5 +527,8 @@ class SettingsFlowTest {
         const val Y_AXIS = 1
         const val WINDOW_IDLE_MS = 500L
         const val SCREENSHOT_TIMEOUT_MS = 5_000L
+        const val REOPEN_ATTEMPTS = 2
+        const val INITIAL_VISIT = 0
+        const val SINGLE_OBSERVATION = 1
     }
 }

@@ -13,7 +13,7 @@ import org.junit.Before
 import org.junit.Test
 import presentation.*
 import presentation.state.StorageFailure
-import presentation.state.SettingsSnapshotSource
+import presentation.state.TokensObservationSource
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TokensViewModelTest {
@@ -26,13 +26,13 @@ class TokensViewModelTest {
     private val destinations = mutableListOf<TokensNavigator.Destination>()
     private lateinit var navigationBinding: AutoCloseable
     private lateinit var vm: TokensViewModel
-    private lateinit var source: SettingsSnapshotSource
+    private lateinit var source: TokensObservationSource
     @Before fun setUp() {
         Dispatchers.setMain(dispatcher)
-        source = SettingsSnapshotSource(tokens, effects, reinforcement,
+        source = TokensObservationSource(tokens, effects, reinforcement,
             CoroutineScope(SupervisorJob() + dispatcher))
         navigationBinding = navigator.bind { destinations += it }
-        val factory = viewModelFactory { initializer { TokensViewModel(tokens, source.asTokensSource(), navigator) } }
+        val factory = viewModelFactory { initializer { TokensViewModel(tokens, source.tokensSource, navigator) } }
         vm = ViewModelProvider.create(store, factory)[TokensViewModel::class]
         vm.onStart()
     }

@@ -15,13 +15,12 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.Assert.*
 import presentation.settings_screen.*
-import presentation.settings_screen.SettingsReducer.snapshotLoaded
+import presentation.settings_screen.SettingsReducer.observed
 import presentation.settings_screen.SettingsReducer.writeFailed
 import presentation.tokens_screen.*
-import presentation.tokens_screen.snapshotLoaded
+import presentation.tokens_screen.TokensReducer.boardLoaded
 import presentation.tokens_screen.TokensReducer.writeFailed
 import presentation.state.*
-import presentation.state.SettingsSnapshot as AndroidSettingsSnapshot
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ScreenStateTest {
@@ -30,24 +29,24 @@ class ScreenStateTest {
     private val tokens = FakeBoardRepository()
     private val effects = FakeEffectsRepository()
     private val reinforcement = FakeReinforcementRepository()
-    private lateinit var source: SettingsSnapshotSource
+    private lateinit var source: TokensObservationSource
     private inline fun <reified T : ViewModel> track(value: T): T {
         val factory = viewModelFactory { initializer { value } }
         return ViewModelProvider.create(store, factory)[java.util.UUID.randomUUID().toString(), T::class]
     }
 
     private fun settingsViewModel() = track(SettingsViewModel(
-        source.asSettingsSource(), SettingsWriteDelegate(effects, reinforcement), SettingsNavigator(),
+        source.settingsSource, SettingsWriteDelegate(effects, reinforcement), SettingsNavigator(),
     ))
 
     @Before fun before() {
         Dispatchers.setMain(dispatcher)
-        source = SettingsSnapshotSource(tokens, effects, reinforcement, CoroutineScope(SupervisorJob() + dispatcher))
+        source = TokensObservationSource(tokens, effects, reinforcement, CoroutineScope(SupervisorJob() + dispatcher))
     }
     @After fun after() { store.clear(); source.close(); Dispatchers.resetMain() }
 
     @Test fun twoScreensAndLateSubscriberSeeSameSavedSettings() = runTest(dispatcher) {
-        val board = track(TokensViewModel(tokens, source.asTokensSource(), TokensNavigator()))
+        val board = track(TokensViewModel(tokens, source.tokensSource, TokensNavigator()))
         val settings = settingsViewModel()
         assertTrue(board.state.value.loading)
         runCurrent()
@@ -71,7 +70,7 @@ class ScreenStateTest {
     }
 
     @Test fun boardPreloadsSettingsAndClosingViewModelsDoesNotDiscardSnapshot() = runTest(dispatcher) {
-        val board = track(TokensViewModel(tokens, source.asTokensSource(), TokensNavigator()))
+        val board = track(TokensViewModel(tokens, source.tokensSource, TokensNavigator()))
         effects.setAnimation(false)
         reinforcement.setEnabled(true)
         runCurrent()
@@ -115,7 +114,7 @@ class ScreenStateTest {
 
     @Test fun readFailureIsNotAnEmptyBoardAndCanRetry() = runTest(dispatcher) {
         tokens.failRead = true
-        val vm = track(TokensViewModel(tokens, source.asTokensSource(), TokensNavigator()))
+        val vm = track(TokensViewModel(tokens, source.tokensSource, TokensNavigator()))
         runCurrent()
         assertNull(vm.state.value.board)
         assertEquals(StorageFailure.READ, vm.state.value.error)
@@ -178,17 +177,16 @@ class ScreenStateTest {
         assertEquals(COLOR, vm.state.value.color)
     }
 
-    @Test fun reducersPreserveSavedDataOnFailureWithoutMutatingOldState() {
+    @Test fun reducersPreserveSavedDataOnFailureWithoutMutatingOldState() = runTest(dispatcher) {
+        runCurrent()
         val initial = TokensUiState()
-        val snapshot = AndroidSettingsSnapshot(tokens.values.value, effects.values.value,
-            reinforcement.settings.value)
-        val loaded = initial.snapshotLoaded(snapshot)
+        val snapshot = requireNotNull(source.tokensSource.current().snapshot)
+        val loaded = initial.boardLoaded(snapshot.board.toState(), snapshot.reinforcement)
         val failed = loaded.writeFailed()
         assertNull(initial.board)
         assertEquals(loaded.board, failed.board)
         assertNull(loaded.error)
-        val settings = SettingsUiState().snapshotLoaded(
-            SettingsSnapshotState(snapshot, loading = false).toSettingsObservation().snapshot!!)
+        val settings = SettingsUiState().observed(source.settingsSource.current())
         assertEquals(settings.tokens, settings.writeFailed().tokens)
     }
 

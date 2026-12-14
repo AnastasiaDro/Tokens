@@ -17,13 +17,15 @@ import domain.repository.WinEffectsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import org.koin.core.qualifier.named
 import org.koin.dsl.module
 import org.koin.dsl.onClose
-import presentation.settings_screen.asSettingsSource
-import presentation.state.SettingsSnapshotSource
-import presentation.tokens_screen.asTokensSource
+import presentation.state.TokensObservationSource
 import presentation.tokens_screen.WinSoundOutput
 import presentation.tokens_screen.WinSoundPlayer
+
+private val observationScope = named("tokens-observation")
 
 val tokensFeatureModule = module {
     includes(settingsModule(), countDialogModule(), colorDialogModule(), tokensModule())
@@ -32,10 +34,11 @@ val tokensFeatureModule = module {
     single<TokensMediator> { TokensMediatorImpl() }
     single<TokenBoardRepository> { DataStoreTokenBoardRepository(tokensStore(get<android.content.Context>())) }
     single<WinEffectsRepository> { DataStoreWinEffectsRepository(effectsStore(get<android.content.Context>())) }
+    single(observationScope) { CoroutineScope(SupervisorJob() + Dispatchers.Default) } onClose { it?.cancel() }
     single {
-        SettingsSnapshotSource(get(), get(), get(), CoroutineScope(SupervisorJob() + Dispatchers.Default))
+        TokensObservationSource(get(), get(), get(), get(observationScope))
     } onClose { it?.close() }
-    single { get<SettingsSnapshotSource>().asTokensSource() }
-    single { get<SettingsSnapshotSource>().asSettingsSource() }
+    single { get<TokensObservationSource>().tokensSource }
+    single { get<TokensObservationSource>().settingsSource }
     single<domain.repository.ReinforcementRepository> { get<ReinforcementRepository>() }
 }

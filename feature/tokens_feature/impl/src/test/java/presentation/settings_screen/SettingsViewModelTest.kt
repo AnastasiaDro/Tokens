@@ -14,7 +14,7 @@ import org.junit.Test
 import presentation.FakeBoardRepository
 import presentation.FakeEffectsRepository
 import presentation.FakeReinforcementRepository
-import presentation.state.SettingsSnapshotSource
+import presentation.state.TokensObservationSource
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingsViewModelTest {
@@ -26,15 +26,15 @@ class SettingsViewModelTest {
     private val navigator = SettingsNavigator()
     private val destinations = mutableListOf<SettingsNavigator.Destination>()
     private lateinit var binding: AutoCloseable
-    private lateinit var source: SettingsSnapshotSource
+    private lateinit var source: TokensObservationSource
     private lateinit var vm: SettingsViewModel
 
     @Before fun setUp() {
         Dispatchers.setMain(dispatcher)
-        source = SettingsSnapshotSource(tokens, effects, reinforcement, CoroutineScope(SupervisorJob() + dispatcher))
+        source = TokensObservationSource(tokens, effects, reinforcement, CoroutineScope(SupervisorJob() + dispatcher))
         binding = navigator.bind { destinations += it }
         val factory = viewModelFactory {
-            initializer { SettingsViewModel(source.asSettingsSource(), SettingsWriteDelegate(effects, reinforcement), navigator) }
+            initializer { SettingsViewModel(source.settingsSource, SettingsWriteDelegate(effects, reinforcement), navigator) }
         }
         vm = ViewModelProvider.create(store, factory)[SettingsViewModel::class]
     }
