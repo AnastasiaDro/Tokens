@@ -1,6 +1,6 @@
 # KMP. Логика приложения и общие настройки
 
-Обновлено после шага 13. Поле и настройки наблюдают один снимок. Поле, настройки и диалоги количества, цвета и фото используют общие экраны, действия, состояния, ViewModel и навигацию в отдельных корневых NavHost.
+Обновлено после шага 14. Поле и настройки наблюдают один снимок. Поле, настройки и диалоги количества, цвета и фото используют общие экраны, действия, состояния, ViewModel и навигацию в отдельных корневых NavHost.
 
 ## Что находится в `shared/commonMain`
 
@@ -22,6 +22,7 @@
 
 ## Что остаётся платформенным
 
+- Android и iOS передают обязательный контент в `TokensSharedApp`, который применяет `SharedTokensTheme`. Swift открывает Kotlin-хост через `MainViewControllerKt.mainViewController()`. Фото автора Android получает из `R.drawable.me1`, iOS — из `author.png`.
 - **Android:** `feature/tokens_feature/impl` и `feature/reinforcement_photo/impl` связывают общую логику с ViewModel, Compose Navigation и Activity Result. Создание DataStore и миграция старых SharedPreferences выполняются в Android-модулях. Выбор из галереи копируется в приватный файл; для камеры используется временный файл и FileProvider URI. `SavedStateHandle` хранит ожидающий источник, URI съёмки и незавершённую запись при пересоздании экрана. Отмена удаляет только собственный временный файл, не сохранённое ранее фото.
 - **iOS:** `IosRepositories` создаёт DataStore в `Application Support/Tokens`. `IosApp` один раз запускает `TokensObservationSource` в scope приложения и передаёт его адаптеры в изолированный Koin. Уход в фон меняет активность поля, наблюдение и хранилище принадлежат приложению. Диалог фото открывается через `IosPhotoDestination` в том же NavHost. `IosPhotoPicker` возвращает JPEG через PHPicker или UIImagePickerController. `IosPhotoFiles` пишет JPEG в приватную папку `Photos`, а в документе хранится безопасное имя файла. После подтверждённого сбоя удаляется только новый приватный файл. Байты для повтора остаются в текущей ViewModel.
 - Android app подключает вложенный `TokensGraph` и отдельный фотодиалог через публичные Mediator. Он владеет стартовым маршрутом, отключёнными анимациями, восстановлением стека и ориентацией по базовой записи под диалогом. Оба deep link задаются реализациями Mediator.
@@ -61,6 +62,7 @@
 - `WinSoundTransitionTest` проверяет общий переход на обеих платформах. `TokensFlowTest` и `IosTokensEffectsTest` проверяют команды проигрывателю при победе, остановке и возврате. Слышимость проверяется отдельно на устройстве.
 - `ColorDialogTest` проверяет чтение, повтор, историю, блокировку двойного подтверждения и восстановление черновика на Android host и iOS Simulator. `IosColorDialogTest` проверяет точность HSV и возврат в ту же запись настроек. `ColorPickerTest` и цветовые сценарии `SettingsFlowTest` проверяют связку элементов управления на Android.
 - Платформенное связывание: `PhotoStateTest` и тесты DataStore на Android. На iOS — `IosPhotoViewModelTest`, `IosSettingsViewModelTest`, `IosRepositoriesTest`, `IosCountDialogTest` и `IosBoardLifecycleTest`.
+- `PhotoSelectionStateTest` проверяет доступность действий, а `PhotoViewModelTest` принимает результаты через действующий контракт `PhotoRequest` и подсчитывает записи. Переходы чтения поля и настроек проверяются через `observed` и Android `boardObserved`: начальная загрузка, сохранение последнего снимка, повтор чтения и независимая ошибка записи.
 - `FeatureNavigationTest` проверяет внешние входы, оба deep link и устаревшие команды при повторном открытии. `OrientationNavigationTest` проверяет базовую ориентацию при диалогах и пересоздании. На iOS проверять стрелку и оба исхода жеста возврата, включая покадровое сравнение по `docs/kmp-ios-settings-back.md`.
 - Для фотодиалога проверять адресные сценарии `PhotoScreenTest` и `PhotoLayoutTest` на Android. Системные камера, галерея и восстановление процесса проверяются отдельно на debug APK. На iOS проверять PHPicker, уход в фон, возврат на поле, перезапуск, повторный вход и landscape на iPhone SE.
 - Android `SettingsFlowTest` проверяет переходы и восстановление диалогов, `TokenCountWheelTest` — фиксацию выделенного числа. На iOS проверять оба входа, системную отмену и уход в фон с открытым диалогом количества.

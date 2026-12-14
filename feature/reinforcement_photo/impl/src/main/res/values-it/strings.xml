@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="photo_title">Foto di rinforzo</string>
-    <string name="photo_saving">Salvataggio della foto…</string>
     <string name="make_a_photo">Scatta una foto</string>
     <string name="from_gallery">Dalla galleria</string>
     <string name="photo_source_unavailable">Impossibile aprire la fotocamera o la galleria oppure leggere la foto. Prova un’altra sorgente.</string>
