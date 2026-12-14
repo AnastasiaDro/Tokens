@@ -1,12 +1,11 @@
 package presentation.tokens_screen
 
-import presentation.state.BoardState
+import domain.repository.EffectsSettings
+import domain.repository.TokenBoard
 import presentation.state.StorageFailure
-import presentation.tokens_screen.TokensReducer.boardLoaded
-import presentation.tokens_screen.TokensReducer.boardObserved
+import presentation.state.toState
 import presentation.tokens_screen.TokensReducer.effectsChanged
-import presentation.tokens_screen.TokensReducer.loadingStarted
-import presentation.tokens_screen.TokensReducer.readFailed
+import presentation.tokens_screen.TokensReducer.observed
 import presentation.tokens_screen.TokensReducer.writeFailed
 import presentation.tokens_screen.TokensReducer.writeStarted
 import presentation.tokens_screen.TokensReducer.writeSucceeded
@@ -17,12 +16,17 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class TokensReducerTest {
-    private val board = BoardState(emptyList(), COLOR, REVISION)
+    private val storedBoard = TokenBoard(emptyList(), COLOR, REVISION)
+    private val board = storedBoard.toState()
     private val reinforcement = ReinforcementUiState(enabled = true, photoUri = PHOTO_URI)
+    private val available = TokensObservation(
+        TokensSnapshot(storedBoard, EffectsSettings(), reinforcement),
+        loading = false,
+    )
 
     @Test fun loadedBoardClearsReadFailureButPreservesWriteFailure() {
         val original = TokensUiState(readFailure = true, writeFailure = true)
-        val loaded = original.boardLoaded(board, reinforcement)
+        val loaded = original.observed(available)
         assertEquals(board, loaded.board)
         assertEquals(reinforcement, loaded.reinforcement)
         assertFalse(loaded.loading)
@@ -31,14 +35,23 @@ class TokensReducerTest {
         assertNull(original.board)
     }
 
-    @Test fun failedObservationKeepsPreviousBoardAndWriteStatus() {
-        val loaded = TokensUiState().boardObserved(board, reinforcement, loading = false, readFailure = false)
-        val failed = loaded.boardObserved(null, null, loading = false, readFailure = true)
+    @Test fun loadingFailureAndRetryPreservePreviousBoardAndWriteStatus() {
+        val initial = TokensUiState(writeFailure = true)
+        assertEquals(initial, initial.observed(TokensObservation()))
+        assertNull(initial.board)
+        assertTrue(initial.loading)
+        val loaded = initial.observed(available)
+        val failed = loaded.observed(TokensObservation(loading = false, readFailure = true))
         assertEquals(board, failed.board)
         assertEquals(reinforcement, failed.reinforcement)
         assertEquals(StorageFailure.READ, failed.error)
+        assertTrue(failed.writeFailure)
         assertTrue(failed.writeStarted().writeFailed().writeFailure)
-        assertEquals(loaded, failed.boardObserved(board, reinforcement, loading = false, readFailure = false))
+        val retrying = failed.observed(available.copy(loading = true, readFailure = true))
+        assertEquals(failed.copy(loading = true), retrying)
+        assertEquals(loaded, retrying.observed(available))
+        assertFalse(failed.loading)
+        assertFalse(loaded.readFailure)
     }
 
     @Test fun writeAndEffectTransitionsPreserveOtherState() {
@@ -51,8 +64,6 @@ class TokensReducerTest {
         val win = WinEffectsState(true, true, CELEBRATION_ID)
         assertEquals(win, original.effectsChanged(win).effects)
         assertEquals(board, original.effectsChanged(win).board)
-        assertTrue(original.loadingStarted().loading)
-        assertTrue(original.readFailed().readFailure)
     }
 
     private companion object {

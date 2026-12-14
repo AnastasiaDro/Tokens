@@ -5,8 +5,6 @@ import org.junit.Assert.*
 import org.junit.Test
 import presentation.FakeBoardRepository
 import presentation.tokens_screen.ReinforcementUiState
-import presentation.settings_screen.SettingsReducer.loadingStarted
-import presentation.settings_screen.SettingsReducer.readFailed
 import presentation.settings_screen.SettingsReducer.snapshotLoaded
 import presentation.settings_screen.SettingsReducer.observed
 import presentation.settings_screen.SettingsReducer.writeFailed
@@ -57,9 +55,13 @@ class SettingsReducerTest {
 
     @Test fun loadingAndReadFailurePreserveSavedDataAndWriteStatus() {
         val original = ready.copy(saving = true, writeFailure = true)
-        val loading = original.loadingStarted()
-        assertEquals(original.copy(loading = true), loading)
-        assertEquals(original.copy(readFailure = true), loading.readFailed())
+        val initial = SettingsUiState()
+        assertEquals(initial, initial.observed(SettingsObservation()))
+        val failed = original.observed(SettingsObservation(loading = false, readFailure = true))
+        assertEquals(original.copy(readFailure = true), failed)
+        val retrying = failed.observed(SettingsObservation(snapshot, loading = true, readFailure = true))
+        assertEquals(failed.copy(loading = true), retrying)
+        assertEquals(original, retrying.observed(SettingsObservation(snapshot, loading = false)))
         assertFalse(original.loading)
         assertFalse(original.readFailure)
     }

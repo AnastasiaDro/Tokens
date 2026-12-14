@@ -7,8 +7,6 @@ import org.junit.Test
 import presentation.FakeBoardRepository
 import presentation.state.toState
 import presentation.tokens_screen.TokensReducer.effectsChanged
-import presentation.tokens_screen.TokensReducer.loadingStarted
-import presentation.tokens_screen.TokensReducer.readFailed
 import presentation.tokens_screen.TokensReducer.boardLoaded
 import presentation.tokens_screen.TokensReducer.boardObserved
 import presentation.tokens_screen.TokensReducer.writeFailed
@@ -58,9 +56,11 @@ class TokensReducerTest {
 
     @Test fun loadingAndReadFailurePreserveSavedDataAndWriteStatus() {
         val original = ready.copy(saving = true, writeFailure = true)
-        val loading = original.loadingStarted()
-        assertEquals(original.copy(loading = true), loading)
-        assertEquals(original.copy(readFailure = true), loading.readFailed())
+        val failed = original.boardObserved(null, null, loading = false, readFailure = true)
+        assertEquals(original.copy(readFailure = true), failed)
+        val retrying = failed.boardObserved(ready.board, ready.reinforcement, loading = true, readFailure = true)
+        assertEquals(failed.copy(loading = true), retrying)
+        assertEquals(original, retrying.boardObserved(ready.board, ready.reinforcement, loading = false, readFailure = false))
         assertFalse(original.loading)
         assertFalse(original.readFailure)
     }
@@ -83,7 +83,9 @@ class TokensReducerTest {
         assertEquals(ready.copy(effects = win), result)
         assertFalse(ready.effects.isAnimationRunning)
         val other = TokensUiState()
-        assertEquals(other.copy(loading = false, readFailure = true), other.readFailed())
+        assertEquals(other, other.boardObserved(null, null, loading = true, readFailure = false))
+        assertEquals(other.copy(loading = false, readFailure = true),
+            other.boardObserved(null, null, loading = false, readFailure = true))
         assertEquals(win, result.effects)
     }
 

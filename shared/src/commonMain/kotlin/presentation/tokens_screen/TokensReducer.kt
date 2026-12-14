@@ -21,10 +21,6 @@ object TokensReducer {
     fun TokensUiState.boardLoaded(board: BoardState, reinforcement: ReinforcementUiState): TokensUiState =
         copy(board = board, reinforcement = reinforcement, loading = false, readFailure = false)
 
-    fun TokensUiState.loadingStarted(): TokensUiState = copy(loading = true)
-
-    fun TokensUiState.readFailed(): TokensUiState = copy(loading = false, readFailure = true)
-
     fun TokensUiState.writeStarted(): TokensUiState = copy(saving = true, writeFailure = false)
 
     fun TokensUiState.writeSucceeded(): TokensUiState = copy(saving = false, writeFailure = false)
