@@ -40,7 +40,8 @@
     <string name="no_recent_colors">Nessun colore recente</string>
     <string name="photo_read_retry">Impossibile caricare la foto. Riprova</string>
     <string name="photo_save_retry">Impossibile salvare la foto. Riprova</string>
-    <string name="photo_source_retry">Impossibile aprire la sorgente o leggere la foto. Scegli di nuovo una foto.</string>
+    <string name="photo_previous_write_retry">Riprova a salvare la selezione precedente</string>
+    <string name="photo_source_failure">Impossibile aprire la sorgente o leggere la foto. Scegli di nuovo una foto.</string>
     <string name="from_gallery">Dalla galleria</string>
     <string name="take_photo">Scatta una foto</string>
     <string name="photo_unavailable">Foto non disponibile</string>

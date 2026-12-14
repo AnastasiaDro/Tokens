@@ -33,7 +33,7 @@ internal fun PhotoScreen(
             close = close,
             readRetry = stringResource(CoreR.string.storage_read_error),
             writeRetry = stringResource(CoreR.string.storage_write_error),
-            sourceRetry = stringResource(R.string.photo_source_unavailable),
+            sourceFailure = stringResource(R.string.photo_source_unavailable),
         ),
         appearance = PhotoDialogAppearance.Android,
         modifier = modifier,

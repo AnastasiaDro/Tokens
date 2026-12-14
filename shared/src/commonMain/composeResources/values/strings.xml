@@ -40,7 +40,8 @@
     <string name="no_recent_colors">No colors yet</string>
     <string name="photo_read_retry">Could not load photo. Retry</string>
     <string name="photo_save_retry">Could not save photo. Retry</string>
-    <string name="photo_source_retry">Could not open the source or read the photo. Choose a photo again.</string>
+    <string name="photo_previous_write_retry">Retry saving the previous selection</string>
+    <string name="photo_source_failure">Could not open the source or read the photo. Choose a photo again.</string>
     <string name="from_gallery">From gallery</string>
     <string name="take_photo">Take photo</string>
     <string name="photo_unavailable">Photo unavailable</string>

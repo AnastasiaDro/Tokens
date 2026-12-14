@@ -14,6 +14,9 @@ import com.cerebus.tokens.core.ui.theme.TokensTheme
 import com.cerebus.tokens.core.ui.theme.TokensDimensions
 import com.cerebus.tokens.reinforcement_photo.presentation.*
 import presentation.photo.PhotoAction
+import presentation.photo.PhotoDialogAppearance
+import presentation.photo.PhotoDialogText
+import presentation.photo.SharedPhotoDialog
 import presentation.photo.PHOTO_CAMERA_TAG
 import presentation.photo.PHOTO_CLOSE_TAG
 import presentation.photo.PHOTO_GALLERY_TAG
@@ -80,6 +83,46 @@ class PhotoScreenTest {
             compose.onNodeWithTag(it).performScrollTo().assertIsNotEnabled()
         }
         compose.runOnIdle { state.value = PhotoUiState(loading = false, sourceFailure = true) }
+        compose.onNodeWithText(context.getString(R.string.photo_source_unavailable))
+            .performScrollTo().assertIsDisplayed().assertHasNoClickAction()
+        compose.onNodeWithTag(PHOTO_RETRY_TAG).assertDoesNotExist()
         compose.onNodeWithTag(PHOTO_GALLERY_TAG).performScrollTo().assertIsEnabled()
+    }
+
+    @Test fun compactIosLayoutSeparatesSourceMessageAndPreviousWriteRetry() {
+        val state = mutableStateOf(PhotoUiState(loading = false, writeFailure = true, sourceFailure = true))
+        val source = "Choose a photo again"
+        val retry = "Retry saving the previous selection"
+        val actions = mutableListOf<PhotoAction>()
+        compose.setContent {
+            TokensTheme {
+                Box(Modifier.size(COMPACT_WIDTH_DP.dp, COMPACT_HEIGHT_DP.dp)) {
+                    SharedPhotoDialog(
+                        state.value,
+                        { actions += it },
+                        PhotoDialogText("Photo", "Gallery", "Camera", "Close", "Retry read", "Retry save", source, retry),
+                        PhotoDialogAppearance.Ios,
+                    ) { _, modifier -> Box(modifier) }
+                }
+            }
+        }
+        compose.onNodeWithText(source).performScrollTo().assertIsDisplayed().assertHasNoClickAction()
+        compose.onNodeWithTag(PHOTO_GALLERY_TAG).performScrollTo().assertIsEnabled()
+        val button = compose.onNodeWithTag(PHOTO_RETRY_TAG)
+        button.performScrollTo().assertTextEquals(retry).performClick()
+        val bounds = button.fetchSemanticsNode().boundsInRoot
+        compose.runOnIdle {
+            assertEquals(listOf(PhotoAction.Retry), actions)
+            state.value = state.value.copy(saving = true, sourceFailure = false)
+        }
+        button.assertIsNotEnabled().assertTextEquals(retry)
+        assertEquals(bounds, button.fetchSemanticsNode().boundsInRoot)
+        compose.onNodeWithText(source).assertDoesNotExist()
+        compose.onNodeWithTag(PHOTO_CLOSE_TAG).assertIsDisplayed().assertIsNotEnabled()
+    }
+
+    private companion object {
+        const val COMPACT_WIDTH_DP = 320
+        const val COMPACT_HEIGHT_DP = 200
     }
 }

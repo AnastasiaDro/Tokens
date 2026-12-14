@@ -35,6 +35,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class IosPhotoViewModelTest {
@@ -93,6 +94,13 @@ class IosPhotoViewModelTest {
             assertEquals(originalPath.toString(), repository.settings.first().photoUri)
             assertContentEquals(PHOTO_BYTES, FileSystem.SYSTEM.read(originalPath) { readByteArray() })
             assertEquals(listOf(originalPath), FileSystem.SYSTEM.list(photoDirectory))
+
+            viewModel.onAction(PhotoAction.Choose(ImageSource.GALLERY))
+            val replacementRequest = requireNotNull(viewModel.consumeLaunch())
+            viewModel.sourceUnavailable(replacementRequest)
+            assertTrue(viewModel.state.value.showSourceFailure)
+            assertTrue(viewModel.state.value.canRetry)
+            assertEquals(originalPath.toString(), repository.settings.first().photoUri)
 
             storeFileSystem.failWrites = false
             viewModel.onAction(PhotoAction.Retry)

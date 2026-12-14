@@ -20,9 +20,16 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
@@ -33,7 +40,8 @@ data class PhotoDialogText(
     val close: String,
     val readRetry: String,
     val writeRetry: String,
-    val sourceRetry: String,
+    val sourceFailure: String,
+    val previousWriteRetry: String = writeRetry,
 )
 
 enum class PhotoDialogAppearance { Android, Ios }
@@ -139,8 +147,15 @@ private fun PhotoActions(
     canReplaceAfterFailure: Boolean,
     fullWidth: Boolean,
 ) {
-    val error = state.error
-    if (state.showSourceFailure) Text(text.sourceRetry)
+    val errors = state.error to state.showSourceFailure
+    var idleErrors by remember { mutableStateOf(errors) }
+    SideEffect { if (!state.saving) idleErrors = errors }
+    // Keep the action positions stable while a retry clears the previous source message.
+    val (error, showSource) = if (state.saving) idleErrors else errors
+    if (showSource) {
+        val visibility = if (state.saving) Modifier.alpha(HIDDEN).clearAndSetSemantics {} else Modifier
+        Text(text.sourceFailure, visibility)
+    }
     if (error != null) {
         TextButton(
             onClick = { onAction(PhotoAction.Retry) },
@@ -149,7 +164,7 @@ private fun PhotoActions(
         ) {
             Text(when (error) {
                 PhotoError.READ -> text.readRetry
-                PhotoError.WRITE -> text.writeRetry
+                PhotoError.WRITE -> if (showSource) text.previousWriteRetry else text.writeRetry
             })
         }
     }
@@ -191,3 +206,4 @@ private val PREVIEW_CORNER_RADIUS = 12.dp
 private val CLOSE_TARGET = 48.dp
 private const val DIALOG_HEIGHT_FRACTION = 0.9f
 private const val FULL_WEIGHT = 1f
+private const val HIDDEN = 0f
