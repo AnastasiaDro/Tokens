@@ -1,31 +1,45 @@
 package com.cerebus.tokens.kmp.spike
 
-import presentation.tokens_screen.boardContentGeometry
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import presentation.isIosTabletWindow
 import presentation.tokens_screen.overlapsTopEndControl
-
+import presentation.tokens_screen.planIosBoard
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class IosBoardContentGeometryTest {
     @Test
     fun photoKeepsEveryTokenVisibleWithoutShrinkingIt() {
-        for ((width, height, wideLayout) in WINDOWS) {
+        for ((width, height) in WINDOWS) {
             for (count in MIN_COUNT..MAX_COUNT) {
-                val withoutPhoto = plan(width, height, count, wideLayout, showPhoto = false)
-                val withPhoto = plan(width, height, count, wideLayout, showPhoto = true)
+                val withoutPhoto = plan(width, height, count, showPhoto = false)
+                val withPhoto = plan(width, height, count)
                 assertTrue(withPhoto.tokens.diameter > NO_SIZE)
-                assertTrue(withPhoto.tokens.diameter >= withoutPhoto.tokens.diameter)
+                assertEquals(withoutPhoto.tokens.diameter, withPhoto.tokens.diameter)
                 assertTrue(withPhoto.tokens.rowWidth(withPhoto.tokens.columns) <= withPhoto.boardWidth)
                 assertTrue(withPhoto.tokens.height <= withPhoto.boardHeight)
-                if (withPhoto.photoSize > NO_SIZE) {
-                    assertTrue(withPhoto.photoSize >= MINIMUM_DIAMETER)
-                    if (withPhoto.photoBelow) {
-                        assertTrue(withPhoto.boardHeight + withPhoto.photoSize <= height)
-                    } else {
-                        assertTrue(withPhoto.boardWidth + withPhoto.photoSize <= width)
+                assertTrue(withPhoto.boardLeft + withPhoto.boardWidth <= width)
+                if (withPhoto.photoSize == NO_SIZE) continue
+                assertTrue(withPhoto.photoSize >= MINIMUM_DIAMETER)
+                val photoTop = withPhoto.photoTop ?: if (withPhoto.photoBelow) height - withPhoto.photoSize
+                    else (height - withPhoto.photoSize) / CENTER_DIVISOR
+                assertTrue(photoTop >= NO_SIZE && photoTop + withPhoto.photoSize <= height)
+                when {
+                    withPhoto.photoBelow -> assertTrue(photoTop >= withPhoto.boardHeight)
+                    withPhoto.photoLeft != null -> {
+                        assertTrue(assertNotNull(withPhoto.photoLeft) >= withPhoto.boardLeft + withPhoto.boardWidth)
+                        assertTrue(assertNotNull(withPhoto.photoLeft) + withPhoto.photoSize <= width)
                     }
+                    withPhoto.photoTop != null -> {
+                        val tokensTop = (withPhoto.boardHeight - withPhoto.tokens.height) / CENTER_DIVISOR
+                        assertTrue(photoTop + withPhoto.photoSize <= tokensTop)
+                    }
+                    else -> assertTrue(withPhoto.boardWidth + withPhoto.photoSize <= width)
                 }
             }
         }
@@ -33,34 +47,65 @@ class IosBoardContentGeometryTest {
 
     @Test
     fun twentyTokensUsePhoneAndTabletGrids() {
-        val phone = plan(PHONE_WIDTH, PHONE_HEIGHT, MAX_COUNT, wideLayout = false, showPhoto = true)
-        val tablet = plan(TABLET_WIDTH, TABLET_HEIGHT, MAX_COUNT, wideLayout = true, showPhoto = true)
-        val portrait = plan(PORTRAIT_WIDTH, PORTRAIT_HEIGHT, MAX_COUNT,
-            wideLayout = true, showPhoto = true)
+        val phone = plan(PHONE_WIDTH, PHONE_HEIGHT, MAX_COUNT)
+        val tablet = plan(AIR_WIDTH, AIR_HEIGHT, MAX_COUNT)
+        val portrait = plan(AIR_HEIGHT, AIR_WIDTH, MAX_COUNT)
+        val narrowPortrait = plan(NARROW_WIDTH, AIR_WIDTH, MAX_COUNT)
         assertEquals(PHONE_COLUMNS, phone.tokens.columns)
         assertEquals(TABLET_COLUMNS, tablet.tokens.columns)
         assertEquals(TABLET_COLUMNS, portrait.tokens.columns)
+        assertEquals(PHONE_COLUMNS, narrowPortrait.tokens.columns)
         assertTrue(phone.photoSize >= MINIMUM_DIAMETER)
         assertTrue(tablet.photoSize >= MINIMUM_DIAMETER)
-        assertTrue(portrait.photoSize >= MINIMUM_DIAMETER)
-        assertTrue(portrait.photoBelow)
+        assertTrue(portrait.photoSize in PORTRAIT_PHOTO_RANGE)
+        assertFalse(portrait.photoBelow)
+        assertNotNull(portrait.photoTop)
+        assertTrue(narrowPortrait.photoBelow)
+        assertNull(narrowPortrait.photoTop)
+    }
+
+    @Test
+    fun landscapeCentersTheGroupAndFitsTheTargetPhotoWhenSpaceAllows() {
+        val air = plan(AIR_WIDTH, AIR_HEIGHT, MAX_COUNT)
+        val roomy = plan(ROOMY_WIDTH, ROOMY_HEIGHT, MAX_COUNT)
+        val one = plan(AIR_WIDTH, AIR_HEIGHT, MIN_COUNT)
+        assertTrue(air.photoSize in AIR_LANDSCAPE_PHOTO_RANGE)
+        assertEquals(LANDSCAPE_PHOTO_LIMIT, roomy.photoSize)
+        assertEquals(LANDSCAPE_PHOTO_LIMIT, one.photoSize)
+
+        for ((width, height, geometry) in listOf(
+            Triple(AIR_WIDTH, AIR_HEIGHT, air), Triple(ROOMY_WIDTH, ROOMY_HEIGHT, roomy),
+            Triple(AIR_WIDTH, AIR_HEIGHT, one),
+        )) {
+            val left = assertNotNull(geometry.photoLeft)
+            val top = assertNotNull(geometry.photoTop)
+            val rightInset = width - left - geometry.photoSize
+            assertTrue(kotlin.math.abs(geometry.boardLeft - rightInset) <= ROUNDING_TOLERANCE)
+            assertTrue(rightInset >= SCREEN_PADDING)
+            assertEquals(PHOTO_GAP, left - geometry.boardLeft - geometry.boardWidth)
+            assertTrue(kotlin.math.abs(height - top * CENTER_DIVISOR - geometry.photoSize) <= ROUNDING_TOLERANCE)
+            assertFalse(geometry.overlapsTopEndControl(width, height, MINIMUM_DIAMETER))
+        }
     }
 
     @Test
     fun photoYieldsToTokensAndMenuInTightWindow() {
-        val full = plan(TIGHT_WIDTH, TIGHT_HEIGHT, MAX_COUNT, wideLayout = false, showPhoto = true)
+        val full = plan(TIGHT_WIDTH, TIGHT_HEIGHT, MAX_COUNT)
         assertEquals(NO_SIZE, full.photoSize)
         assertTrue(full.overlapsTopEndControl(TIGHT_WIDTH, TIGHT_HEIGHT, MINIMUM_DIAMETER))
 
         val reservedWidth = TIGHT_WIDTH - MINIMUM_DIAMETER - PREFERRED_GAP
-        val reserved = plan(reservedWidth, TIGHT_HEIGHT, MAX_COUNT, wideLayout = false, showPhoto = true)
+        val reserved = plan(reservedWidth, TIGHT_HEIGHT, MAX_COUNT, viewportWidth = TIGHT_WIDTH)
         assertFalse(reserved.overlapsTopEndControl(TIGHT_WIDTH, TIGHT_HEIGHT, MINIMUM_DIAMETER))
         assertTrue(reserved.tokens.diameter > NO_SIZE)
     }
 
-    private fun plan(width: Int, height: Int, count: Int, wideLayout: Boolean, showPhoto: Boolean) =
-        boardContentGeometry(width, height, count, PREFERRED_DIAMETER, PREFERRED_GAP,
-            MINIMUM_DIAMETER, wideLayout, showPhoto, PREFERRED_PHOTO_SIZE)
+    private fun plan(width: Int, height: Int, count: Int, showPhoto: Boolean = true, viewportWidth: Int = width) =
+        with(Density(1f)) {
+            val tablet = isIosTabletWindow((viewportWidth + SCREEN_PADDING * CENTER_DIVISOR).dp,
+                (height + SCREEN_PADDING * CENTER_DIVISOR).dp)
+            planIosBoard(width, height, count, PREFERRED_DIAMETER.dp, showPhoto, tablet, viewportWidth)
+        }
 
     private companion object {
         const val MIN_COUNT = 1
@@ -71,20 +116,25 @@ class IosBoardContentGeometryTest {
         const val PREFERRED_DIAMETER = 68
         const val PREFERRED_GAP = 8
         const val MINIMUM_DIAMETER = 48
-        const val PREFERRED_PHOTO_SIZE = 150
-        const val PHONE_WIDTH = 800
-        const val PHONE_HEIGHT = 320
-        const val TABLET_WIDTH = 1200
-        const val TABLET_HEIGHT = 700
-        const val PORTRAIT_WIDTH = 700
-        const val PORTRAIT_HEIGHT = 1100
+        const val SCREEN_PADDING = 16
+        const val CENTER_DIVISOR = 2
+        const val ROUNDING_TOLERANCE = 1
+        const val PHOTO_GAP = 28
+        const val PHONE_WIDTH = 635
+        const val PHONE_HEIGHT = 342
+        const val AIR_WIDTH = 1148
+        const val AIR_HEIGHT = 756
+        const val ROOMY_WIDTH = 1334
+        const val ROOMY_HEIGHT = 946
+        const val NARROW_WIDTH = 520
         const val TIGHT_WIDTH = 320
         const val TIGHT_HEIGHT = 300
+        const val LANDSCAPE_PHOTO_LIMIT = 450
+        val PORTRAIT_PHOTO_RANGE = 300..400
+        val AIR_LANDSCAPE_PHOTO_RANGE = 300..375
         val WINDOWS = listOf(
-            Triple(PHONE_WIDTH, PHONE_HEIGHT, false),
-            Triple(TABLET_WIDTH, TABLET_HEIGHT, true),
-            Triple(PORTRAIT_WIDTH, PORTRAIT_HEIGHT, true),
-            Triple(TIGHT_WIDTH, TIGHT_HEIGHT, false),
+            PHONE_WIDTH to PHONE_HEIGHT, AIR_WIDTH to AIR_HEIGHT, AIR_HEIGHT to AIR_WIDTH,
+            ROOMY_WIDTH to ROOMY_HEIGHT, NARROW_WIDTH to AIR_WIDTH, TIGHT_WIDTH to TIGHT_HEIGHT,
         )
     }
 }
