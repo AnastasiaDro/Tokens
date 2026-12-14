@@ -9,6 +9,7 @@ import platform.PhotosUI.PHPickerFilter
 import platform.PhotosUI.PHPickerResult
 import platform.PhotosUI.PHPickerViewController
 import platform.PhotosUI.PHPickerViewControllerDelegateProtocol
+import platform.UIKit.UIAdaptivePresentationControllerDelegateProtocol
 import platform.UIKit.UIApplication
 import platform.UIKit.UIImage
 import platform.UIKit.UIImageJPEGRepresentation
@@ -17,6 +18,8 @@ import platform.UIKit.UIImagePickerControllerDelegateProtocol
 import platform.UIKit.UIImagePickerControllerOriginalImage
 import platform.UIKit.UIImagePickerControllerSourceType
 import platform.UIKit.UINavigationControllerDelegateProtocol
+import platform.UIKit.UIPresentationController
+import platform.UIKit.presentationController
 import platform.darwin.NSObject
 import platform.posix.memcpy
 import platform.darwin.dispatch_async
@@ -70,6 +73,7 @@ internal class IosPhotoPicker {
         }
         delegate = current
         picker.delegate = current
+        picker.presentationController?.delegate = current
         presenting.presentViewController(picker, animated = true, completion = null)
     }
 
@@ -113,10 +117,19 @@ internal class IosPhotoPicker {
     }
 
     private class GalleryDelegate : NSObject(),
-        PHPickerViewControllerDelegateProtocol {
+        PHPickerViewControllerDelegateProtocol, UIAdaptivePresentationControllerDelegateProtocol {
         lateinit var finish: (Result<ByteArray?>) -> Unit
+        private var finishing = false
+
+        override fun presentationControllerDidDismiss(presentationController: UIPresentationController) {
+            if (finishing) return
+            finishing = true
+            finish(Result.success(null))
+        }
 
         override fun picker(picker: PHPickerViewController, didFinishPicking: List<*>) {
+            if (finishing) return
+            finishing = true
             picker.dismissViewControllerAnimated(true) {
                 val result = didFinishPicking.firstOrNull() as? PHPickerResult
                 if (result == null) {
