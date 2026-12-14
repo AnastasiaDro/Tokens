@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okio.IOException
+import presentation.photo.PhotoSelectionReducer.photoUnreadable
 import presentation.photo.PhotoSelectionReducer.sourceFinished
 import presentation.photo.PhotoSelectionReducer.sourceRequested
 import presentation.photo.PhotoSelectionReducer.writeFailed
@@ -30,6 +32,9 @@ sealed interface PickedPhoto {
     data class Uri(val value: String) : PickedPhoto
     data class Jpeg(val bytes: ByteArray) : PickedPhoto
 }
+
+/** The adapter could not open or decode the input before creating a usable private copy. */
+class PhotoSourceReadException(cause: Throwable? = null) : IOException("Selected photo cannot be read", cause)
 
 /** Identity is local to the dialog owner. Restoring the owner reconstructs its pending request. */
 class PhotoRequest internal constructor(val source: ImageSource, val captureUri: String?)
@@ -132,11 +137,11 @@ open class PhotoViewModel(
 
     private fun retry() {
         val current = state.value
-        when {
-            current.saving || current.saved -> Unit
-            current.readFailure -> observe(current.writeFailure)
-            current.writeFailure -> savePending()
-            else -> updateState { copy(sourceFailure = false) }
+        if (!current.canRetry) return
+        when (current.error) {
+            PhotoError.READ -> observe(current.writeFailure)
+            PhotoError.WRITE -> savePending()
+            null -> Unit
         }
     }
 
@@ -231,11 +236,17 @@ open class PhotoViewModel(
         updateState { writeStarted() }
         viewModelScope.launch {
             try {
-                val uri = prepared ?: if (files.keepPreparedForRetry) {
-                    files.prepare(source, selected).also(::storePrepared)
-                } else {
-                    // Record the iOS file before a cancelled continuation can lose its path.
-                    withContext(NonCancellable) { files.prepare(source, selected).also(::storePrepared) }
+                val uri = try {
+                    prepared ?: if (files.keepPreparedForRetry) {
+                        files.prepare(source, selected).also(::storePrepared)
+                    } else {
+                        // Record the iOS file before a cancelled continuation can lose its path.
+                        withContext(NonCancellable) { files.prepare(source, selected).also(::storePrepared) }
+                    }
+                } catch (_: PhotoSourceReadException) {
+                    discardPending()
+                    updateState { photoUnreadable() }
+                    return@launch
                 }
                 ensureActive()
                 if (!uncertainWrite || repository.settings.first().photoUri != uri) {

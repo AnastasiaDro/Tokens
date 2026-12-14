@@ -6,6 +6,23 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class PhotoSelectionStateTest {
+    @Test fun sourceMessageAndWriteRetryRemainIndependentAndReadHasPriority() {
+        val source = PhotoSelectionState(loading = false, sourceFailure = true)
+        assertTrue(source.showSourceFailure)
+        assertFalse(source.canRetry)
+        val both = source.copy(writeFailure = true)
+        assertTrue(both.showSourceFailure)
+        assertEquals(PhotoError.WRITE, both.error)
+        assertTrue(both.canRetry)
+        assertFalse(both.copy(awaiting = ImageSource.GALLERY).canRetry)
+
+        val read = both.copy(readFailure = true)
+        assertEquals(PhotoError.READ, read.error)
+        assertFalse(read.showSourceFailure)
+        assertFalse(read.canReselectAfterWriteFailure)
+        assertTrue(read.canRetry)
+    }
+
     @Test fun writeFailureKeepsRetryAvailableAndCanPermitAnotherSource() {
         val failed = with(PhotoSelectionReducer) {
             PhotoSelectionState(loading = false).writeStarted().writeFailed()

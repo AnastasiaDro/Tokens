@@ -42,7 +42,7 @@
     <string name="no_recent_colors">Пока нет</string>
     <string name="photo_read_retry">Не удалось прочитать фото. Повторить</string>
     <string name="photo_save_retry">Не удалось сохранить фото. Повторить</string>
-    <string name="photo_source_retry">Не удалось открыть или прочитать выбранное фото. Повторить</string>
+    <string name="photo_source_retry">Не удалось открыть источник или прочитать фото. Выберите фото ещё раз.</string>
     <string name="from_gallery">Из галереи</string>
     <string name="take_photo">Сделать фото</string>
     <string name="photo_unavailable">Фото недоступно</string>

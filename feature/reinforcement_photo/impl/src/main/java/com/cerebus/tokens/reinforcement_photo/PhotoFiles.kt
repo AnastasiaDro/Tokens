@@ -2,6 +2,7 @@ package com.cerebus.tokens.reinforcement_photo
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.graphics.BitmapFactory
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
@@ -10,6 +11,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import java.util.UUID
+import presentation.photo.PhotoSourceReadException
 
 interface PhotoFiles {
     suspend fun createCapture(): String
@@ -37,8 +39,16 @@ class AndroidPhotoFiles(context: Context, private val authority: String = PHOTO_
         catch (_: IllegalArgumentException) { /* The provider may not support persistent grants. */ }
         val file = newFile(IMPORT_SUFFIX)
         try {
-            val input = context.contentResolver.openInputStream(source) ?: throw IOException("Image unavailable")
-            input.use { stream -> file.outputStream().use { stream.copyTo(it) } }
+            readImage { openInput(source) }.use { input ->
+                file.outputStream().use { output ->
+                    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                    var length = readImage { input.read(buffer) }
+                    while (length != END_OF_IMAGE) {
+                        output.write(buffer, BUFFER_START, length)
+                        length = readImage { input.read(buffer) }
+                    }
+                }
+            }
             val result = photoUri(file)
             validateCapture(result)
             result
@@ -50,9 +60,19 @@ class AndroidPhotoFiles(context: Context, private val authority: String = PHOTO_
 
     override suspend fun validateCapture(uri: String) = withContext(Dispatchers.IO) {
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        val input = context.contentResolver.openInputStream(uri.toUri()) ?: throw IOException("Image unavailable")
-        input.use { BitmapFactory.decodeStream(it, null, options) }
-        if (options.outWidth <= EMPTY_SIZE || options.outHeight <= EMPTY_SIZE) throw IOException("Invalid image")
+        readImage { openInput(uri.toUri()).use { BitmapFactory.decodeStream(it, null, options) } }
+        if (options.outWidth <= EMPTY_SIZE || options.outHeight <= EMPTY_SIZE) throw PhotoSourceReadException()
+    }
+
+    private fun openInput(uri: Uri) =
+        context.contentResolver.openInputStream(uri) ?: throw IOException("Image unavailable")
+
+    private inline fun <T> readImage(read: () -> T): T = try {
+        read()
+    } catch (failure: IOException) {
+        throw PhotoSourceReadException(failure)
+    } catch (failure: SecurityException) {
+        throw PhotoSourceReadException(failure)
     }
 
     override fun discard(uri: String) {
@@ -88,6 +108,8 @@ class AndroidPhotoFiles(context: Context, private val authority: String = PHOTO_
         const val CAMERA_SUFFIX = ".jpg"
         const val IMPORT_SUFFIX = ".img"
         const val EMPTY_SIZE = 0
+        const val BUFFER_START = 0
+        const val END_OF_IMAGE = -1
         const val OWNED_PATH_SEGMENTS = 2
         val OWNED_FILE = Regex("photo-[A-Za-z0-9-]+\\.(jpg|img)")
     }

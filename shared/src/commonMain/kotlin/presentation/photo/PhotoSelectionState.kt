@@ -2,7 +2,7 @@ package presentation.photo
 
 enum class ImageSource { CAMERA, GALLERY }
 
-enum class PhotoError { READ, WRITE, SOURCE }
+enum class PhotoError { READ, WRITE }
 
 sealed interface PhotoSelectionResult<out T> {
     data object Ignored : PhotoSelectionResult<Nothing>
@@ -36,11 +36,12 @@ data class PhotoSelectionState(
     val cancellable get() = !loading && !saving
     val canSelect get() = !loading && !saving && !saved && !readFailure && !writeFailure && awaiting == null
     val canReselectAfterWriteFailure get() = !loading && !saving && !saved && !readFailure && awaiting == null
+    val showSourceFailure get() = sourceFailure && !readFailure
+    val canRetry get() = !loading && !saving && !saved && awaiting == null && error != null
     val error: PhotoError?
         get() = when {
             readFailure -> PhotoError.READ
             writeFailure -> PhotoError.WRITE
-            sourceFailure -> PhotoError.SOURCE
             else -> null
         }
 }
@@ -57,11 +58,14 @@ object PhotoSelectionReducer {
         captureUri = null,
     )
 
-    fun PhotoSelectionState.writeStarted() = copy(saving = true)
+    fun PhotoSelectionState.writeStarted() = copy(saving = true, sourceFailure = false)
     fun PhotoSelectionState.writeSucceeded(saved: Boolean = true) = copy(
         saving = false,
         saved = saved,
         writeFailure = false,
+        sourceFailure = false,
     )
+    fun PhotoSelectionState.photoUnreadable() = copy(saving = false, writeFailure = false, sourceFailure = true)
+
     fun PhotoSelectionState.writeFailed() = copy(saving = false, writeFailure = true)
 }

@@ -205,7 +205,9 @@ class PhotoLayoutTest {
         launch().use { scenario ->
             scenario.onActivity { it.failCamera = true }
             click(PHOTO_CAMERA_TAG)
-            compose.onNodeWithTag(PHOTO_RETRY_TAG).performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText(instrumentation.targetContext.getString(R.string.photo_source_unavailable))
+                .performScrollTo().assertIsDisplayed()
+            compose.onNodeWithTag(PHOTO_RETRY_TAG).assertDoesNotExist()
             assertEquals(listOf(CAPTURE_URI), files.removed)
             click(PHOTO_GALLERY_TAG)
             scenario.onActivity { it.completeResult(Activity.RESULT_OK, Intent().setData(SELECTED_URI.toUri())) }

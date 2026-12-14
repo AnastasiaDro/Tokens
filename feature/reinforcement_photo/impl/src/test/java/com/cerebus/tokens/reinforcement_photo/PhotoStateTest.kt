@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import presentation.photo.PhotoAction
+import presentation.photo.PhotoSourceReadException
 import presentation.photo.PhotoNavigator
 import presentation.photo.PickedPhoto
 import com.cerebus.tokens.data.reinforcement.*
@@ -165,7 +166,8 @@ class PhotoStateTest {
         vm.onAction(PhotoAction.Choose(ImageSource.CAMERA))
         runCurrent()
         vm.sourceUnavailable(requireNotNull(vm.consumeLaunch()))
-        assertEquals(PhotoError.SOURCE, vm.state.value.error)
+        assertNull(vm.state.value.error)
+        assertTrue(vm.state.value.showSourceFailure)
         assertEquals(listOf(CAPTURE_URI), files.removed)
         assertTrue(vm.state.value.canSelect)
         select()
@@ -235,7 +237,9 @@ class PhotoStateTest {
         runCurrent()
         select()
         runCurrent()
-        assertEquals(PhotoError.WRITE, vm.state.value.error)
+        assertTrue(vm.state.value.showSourceFailure)
+        assertFalse(vm.state.value.canRetry)
+        assertTrue(vm.state.value.canSelect)
         assertEquals(OLD_URI, repository.values.value.photoUri)
         assertTrue(closeRequested())
         assertTrue(files.removed.isEmpty())
@@ -267,7 +271,7 @@ class PhotoStateTest {
         override suspend fun importGallery(uri: String): String {
             imports++
             beforeImport()
-            if (failImport) throw IOException("Unavailable")
+            if (failImport) throw PhotoSourceReadException()
             return IMPORTED_URI
         }
         override suspend fun validateCapture(uri: String) = Unit

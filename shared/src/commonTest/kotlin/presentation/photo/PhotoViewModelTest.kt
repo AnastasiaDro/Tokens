@@ -98,9 +98,123 @@ class PhotoViewModelTest {
         }
     }
 
-    private fun create(store: ViewModelStore, repository: Repository): PhotoViewModel {
+    @Test fun sourceOnlyRetryLeavesTheFailureAndDoesNotLaunchOrWrite() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val store = ViewModelStore()
+        try {
+            val repository = Repository()
+            val model = create(store, repository)
+            runCurrent()
+            model.sourceUnavailable(model.openGallery())
+            model.onAction(PhotoAction.Retry)
+            runCurrent()
+            assertTrue(model.state.value.sourceFailure)
+            assertEquals(null, model.consumeLaunch())
+            assertEquals(NO_WRITES, repository.attempts)
+            assertEquals(OLD_PHOTO, model.state.value.photoUri)
+            val next = model.openGallery()
+            assertFalse(model.state.value.sourceFailure)
+            model.onResult(next, null)
+            assertFalse(model.state.value.sourceFailure)
+            assertEquals(NO_WRITES, repository.attempts)
+        } finally {
+            store.clear()
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test fun failedReplacementShowsSourceFailureAndRetriesOnlyPreviousPhoto() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val store = ViewModelStore()
+        try {
+            val repository = Repository().apply { failWrite = true }
+            val files = Files(keepPreparedForRetry = false)
+            val model = create(store, repository, files)
+            runCurrent()
+            model.onResult(model.openGallery(), PickedPhoto.Uri(NEW_PHOTO))
+            runCurrent()
+            val replacement = model.openGallery()
+            model.onAction(PhotoAction.Retry)
+            runCurrent()
+            assertEquals(listOf(NEW_PHOTO), repository.writes)
+            model.sourceUnavailable(replacement)
+            assertTrue(model.state.value.sourceFailure)
+            assertTrue(model.state.value.writeFailure)
+            assertEquals(OLD_PHOTO, model.state.value.photoUri)
+            model.onResult(replacement, PickedPhoto.Uri(REPLACEMENT_PHOTO))
+            model.onAction(PhotoAction.Retry)
+            model.onAction(PhotoAction.Retry)
+            assertFalse(model.state.value.sourceFailure)
+            runCurrent()
+            assertEquals(listOf(NEW_PHOTO, NEW_PHOTO), repository.writes)
+            assertEquals(listOf(NEW_PHOTO, NEW_PHOTO), files.prepared)
+        } finally {
+            store.clear()
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test fun aSuccessfulReplacementMakesSubsequentRetryReferOnlyToIt() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val store = ViewModelStore()
+        try {
+            val repository = Repository().apply { failWrite = true }
+            val files = Files(keepPreparedForRetry = false)
+            val model = create(store, repository, files)
+            runCurrent()
+            model.onResult(model.openGallery(), PickedPhoto.Uri(NEW_PHOTO))
+            runCurrent()
+            model.onResult(model.openGallery(), null)
+            runCurrent()
+            assertEquals(listOf(NEW_PHOTO), repository.writes)
+            assertFalse(model.state.value.sourceFailure)
+            model.onResult(model.openGallery(), PickedPhoto.Uri(REPLACEMENT_PHOTO))
+            runCurrent()
+            assertTrue(model.state.value.writeFailure)
+            assertEquals(OLD_PHOTO, repository.value.value.photoUri)
+
+            repository.failWrite = false
+            model.onAction(PhotoAction.Retry)
+            runCurrent()
+            val expected = listOf(NEW_PHOTO, REPLACEMENT_PHOTO, REPLACEMENT_PHOTO)
+            assertEquals(expected, repository.writes)
+            assertEquals(expected, files.prepared)
+            assertEquals(REPLACEMENT_PHOTO, repository.value.value.photoUri)
+            assertTrue(model.state.value.saved)
+            assertFalse(model.state.value.sourceFailure)
+        } finally {
+            store.clear()
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test fun preparedCopyPolicyBlocksReplacementAndDoesNotImportAgain() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val store = ViewModelStore()
+        try {
+            val repository = Repository().apply { failWrite = true }
+            val files = Files()
+            val model = create(store, repository, files)
+            runCurrent()
+            model.onResult(model.openGallery(), PickedPhoto.Uri(NEW_PHOTO))
+            runCurrent()
+            model.onAction(PhotoAction.Choose(ImageSource.GALLERY))
+            assertEquals(null, model.consumeLaunch())
+            repository.failWrite = false
+            model.onAction(PhotoAction.Retry)
+            runCurrent()
+            assertEquals(listOf(NEW_PHOTO, NEW_PHOTO), repository.writes)
+            assertEquals(listOf(NEW_PHOTO), files.prepared)
+            assertEquals(NEW_PHOTO, repository.value.value.photoUri)
+        } finally {
+            store.clear()
+            Dispatchers.resetMain()
+        }
+    }
+
+    private fun create(store: ViewModelStore, repository: Repository, files: Files = Files()): PhotoViewModel {
         val factory = viewModelFactory {
-            initializer { PhotoViewModel(repository, Files, SavedStateHandle(), PhotoNavigator()) }
+            initializer { PhotoViewModel(repository, files, SavedStateHandle(), PhotoNavigator()) }
         }
         return ViewModelProvider.create(store, factory)[PhotoViewModel::class]
     }
@@ -110,12 +224,13 @@ class PhotoViewModelTest {
         return assertNotNull(consumeLaunch())
     }
 
-    private object Files : PhotoFileAdapter {
+    private class Files(override val keepPreparedForRetry: Boolean = true) : PhotoFileAdapter {
         override val cameraAvailable = true
-        override val keepPreparedForRetry = true
+        val prepared = mutableListOf<String>()
         override suspend fun createCapture(): String? = null
-        override suspend fun prepare(source: ImageSource, photo: PickedPhoto) = (photo as PickedPhoto.Uri).value
-        override fun discard(uri: String) = error("No temporary file expected")
+        override suspend fun prepare(source: ImageSource, photo: PickedPhoto) =
+            (photo as PickedPhoto.Uri).value.also { prepared += it }
+        override fun discard(uri: String) { check(uri != OLD_PHOTO) }
         override fun releaseSource(photo: PickedPhoto) = Unit
     }
 
@@ -123,13 +238,16 @@ class PhotoViewModelTest {
         val value = MutableStateFlow(ReinforcementSettings(photoUri = OLD_PHOTO))
         val readFailure = MutableStateFlow(false)
         var failAfterCommit = false
-        var attempts = NO_WRITES
+        var failWrite = false
+        val writes = mutableListOf<String>()
+        val attempts get() = writes.size
         override val settings = combine(value, readFailure) { settings, failed ->
             check(!failed)
             settings
         }
         override suspend fun setPhotoUri(uri: String) {
-            attempts++
+            writes += uri
+            check(!failWrite)
             value.value = value.value.copy(photoUri = uri)
             check(!failAfterCommit)
         }
@@ -139,6 +257,7 @@ class PhotoViewModelTest {
     private companion object {
         const val OLD_PHOTO = "old-photo"
         const val NEW_PHOTO = "new-photo"
+        const val REPLACEMENT_PHOTO = "replacement-photo"
         const val NO_WRITES = 0
         const val SINGLE_WRITE = 1
     }

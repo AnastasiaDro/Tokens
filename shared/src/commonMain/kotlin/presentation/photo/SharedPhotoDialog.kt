@@ -140,16 +140,16 @@ private fun PhotoActions(
     fullWidth: Boolean,
 ) {
     val error = state.error
+    if (state.showSourceFailure) Text(text.sourceRetry)
     if (error != null) {
         TextButton(
             onClick = { onAction(PhotoAction.Retry) },
-            enabled = !state.saving && !state.loading && state.awaiting == null,
+            enabled = state.canRetry,
             modifier = Modifier.testTag(PHOTO_RETRY_TAG),
         ) {
             Text(when (error) {
                 PhotoError.READ -> text.readRetry
                 PhotoError.WRITE -> text.writeRetry
-                PhotoError.SOURCE -> text.sourceRetry
             })
         }
     }
