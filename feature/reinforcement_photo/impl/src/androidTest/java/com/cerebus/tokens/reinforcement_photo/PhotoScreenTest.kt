@@ -12,10 +12,12 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.cerebus.tokens.core.ui.theme.TokensTheme
 import com.cerebus.tokens.core.ui.theme.TokensDimensions
-import com.cerebus.tokens.reinforcement_photo.presentation.*
+import com.cerebus.tokens.reinforcement_photo.presentation.PhotoScreen
+import presentation.photo.ImageSource
 import presentation.photo.PhotoAction
 import presentation.photo.PhotoDialogAppearance
 import presentation.photo.PhotoDialogText
+import presentation.photo.PhotoSelectionState
 import presentation.photo.SharedPhotoDialog
 import presentation.photo.PHOTO_CAMERA_TAG
 import presentation.photo.PHOTO_CLOSE_TAG
@@ -33,7 +35,7 @@ class PhotoScreenTest {
 
     @Test fun shortPhotoWindowKeepsCloseVisibleAndScrollsToSourceActions() {
         compose.setContent { TokensTheme {
-            Box(Modifier.size(320.dp, 200.dp)) { PhotoScreen(PhotoUiState(loading = false), {}) }
+            Box(Modifier.size(320.dp, 200.dp)) { PhotoScreen(PhotoSelectionState(loading = false), {}) }
         } }
         compose.onNodeWithTag(PHOTO_CLOSE_TAG).assertIsDisplayed().assertIsEnabled()
             .assertWidthIsEqualTo(TokensDimensions.MinimumTouchTarget)
@@ -45,7 +47,7 @@ class PhotoScreenTest {
     }
 
     @Test fun readFailureAllowsRetryAndCancellationButNotSourceSelection() {
-        val state = mutableStateOf(PhotoUiState())
+        val state = mutableStateOf(PhotoSelectionState())
         var retried = false
         var cancelled = false
         compose.setContent { TokensTheme {
@@ -61,7 +63,7 @@ class PhotoScreenTest {
             compose.onNodeWithTag(it).performScrollTo().assertIsNotEnabled()
         }
         compose.onNodeWithTag(PHOTO_CLOSE_TAG).assertIsDisplayed().assertIsNotEnabled()
-        compose.runOnIdle { state.value = PhotoUiState(loading = false, readFailure = true) }
+        compose.runOnIdle { state.value = PhotoSelectionState(loading = false, readFailure = true) }
         listOf(PHOTO_CAMERA_TAG, PHOTO_GALLERY_TAG).forEach {
             compose.onNodeWithTag(it).performScrollTo().assertIsNotEnabled()
         }
@@ -71,7 +73,7 @@ class PhotoScreenTest {
     }
 
     @Test fun selectingSourceDoesNotKeepLocalSelectionAndAwaitingResultDisablesBothButtons() {
-        val state = mutableStateOf(PhotoUiState(loading = false))
+        val state = mutableStateOf(PhotoSelectionState(loading = false))
         var gallerySelected = false
         compose.setContent { TokensTheme { PhotoScreen(state.value, { gallerySelected = it == PhotoAction.Choose(ImageSource.GALLERY) }) } }
         compose.onNodeWithTag(PHOTO_GALLERY_TAG).performScrollTo().performClick()
@@ -82,7 +84,7 @@ class PhotoScreenTest {
         listOf(PHOTO_CAMERA_TAG, PHOTO_GALLERY_TAG).forEach {
             compose.onNodeWithTag(it).performScrollTo().assertIsNotEnabled()
         }
-        compose.runOnIdle { state.value = PhotoUiState(loading = false, sourceFailure = true) }
+        compose.runOnIdle { state.value = PhotoSelectionState(loading = false, sourceFailure = true) }
         compose.onNodeWithText(context.getString(R.string.photo_source_unavailable))
             .performScrollTo().assertIsDisplayed().assertHasNoClickAction()
         compose.onNodeWithTag(PHOTO_RETRY_TAG).assertDoesNotExist()
@@ -90,7 +92,7 @@ class PhotoScreenTest {
     }
 
     @Test fun compactIosLayoutSeparatesSourceMessageAndPreviousWriteRetry() {
-        val state = mutableStateOf(PhotoUiState(loading = false, writeFailure = true, sourceFailure = true))
+        val state = mutableStateOf(PhotoSelectionState(loading = false, writeFailure = true, sourceFailure = true))
         val source = "Choose a photo again"
         val retry = "Retry saving the previous selection"
         val actions = mutableListOf<PhotoAction>()

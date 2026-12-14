@@ -20,6 +20,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -32,11 +34,22 @@ class PhotoViewModelTest {
             val first = create(store, repository)
             runCurrent()
             val cancelled = first.openGallery()
+            val wrongSource = PhotoRequest(ImageSource.CAMERA, captureUri = null)
+            assertNull(first.awaitingResult(ImageSource.CAMERA))
+            first.onResult(wrongSource, PickedPhoto.Uri(NEW_PHOTO))
+            assertSame(cancelled, first.awaitingResult(ImageSource.GALLERY))
+            assertEquals(NO_WRITES, repository.attempts)
             first.onResult(cancelled, null)
+            runCurrent()
+            assertEquals(OLD_PHOTO, first.state.value.photoUri)
+            assertEquals(OLD_PHOTO, repository.value.value.photoUri)
+            assertEquals(NO_WRITES, repository.attempts)
+            assertFalse(first.state.value.saved)
+            assertFalse(first.state.value.sourceFailure)
             val active = first.openGallery()
             first.onResult(cancelled, PickedPhoto.Uri(NEW_PHOTO))
             first.sourceUnavailable(cancelled)
-            assertEquals(ImageSource.GALLERY, first.state.value.awaiting)
+            assertSame(active, first.awaitingResult(ImageSource.GALLERY))
             first.onResult(active, null)
             first.navigator.bind { }.use { first.onAction(PhotoAction.Close) }
             store.clear()
@@ -45,11 +58,14 @@ class PhotoViewModelTest {
             runCurrent()
             val next = second.openGallery()
             second.onResult(active, PickedPhoto.Uri(NEW_PHOTO))
-            assertEquals(ImageSource.GALLERY, second.state.value.awaiting)
+            assertSame(next, second.awaitingResult(ImageSource.GALLERY))
+            assertEquals(NO_WRITES, repository.attempts)
             second.onResult(next, PickedPhoto.Uri(NEW_PHOTO))
+            second.onResult(next, PickedPhoto.Uri(REPLACEMENT_PHOTO))
             runCurrent()
             assertTrue(second.state.value.saved)
             assertEquals(NEW_PHOTO, repository.value.value.photoUri)
+            assertEquals(SINGLE_WRITE, repository.attempts)
         } finally {
             store.clear()
             Dispatchers.resetMain()

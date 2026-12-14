@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import presentation.photo.PhotoAction
+import presentation.photo.PhotoError
 import presentation.photo.PhotoSourceReadException
 import presentation.photo.PhotoNavigator
 import presentation.photo.PickedPhoto

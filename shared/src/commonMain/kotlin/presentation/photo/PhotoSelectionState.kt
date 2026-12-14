@@ -4,22 +4,6 @@ enum class ImageSource { CAMERA, GALLERY }
 
 enum class PhotoError { READ, WRITE }
 
-sealed interface PhotoSelectionResult<out T> {
-    data object Ignored : PhotoSelectionResult<Nothing>
-    data object Cancelled : PhotoSelectionResult<Nothing>
-    data class Selected<T>(val value: T) : PhotoSelectionResult<T>
-}
-
-fun <T : Any> resolvePhotoSelection(
-    awaiting: ImageSource?,
-    source: ImageSource,
-    value: T?,
-): PhotoSelectionResult<T> = when {
-    awaiting != source -> PhotoSelectionResult.Ignored
-    value == null -> PhotoSelectionResult.Cancelled
-    else -> PhotoSelectionResult.Selected(value)
-}
-
 data class PhotoSelectionState(
     val photoUri: String? = null,
     val cameraAvailable: Boolean = true,
