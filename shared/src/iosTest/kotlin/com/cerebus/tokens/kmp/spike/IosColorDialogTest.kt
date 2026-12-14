@@ -9,6 +9,7 @@ import androidx.navigation.compose.DialogNavigator
 import androidx.navigation.compose.composable
 import androidx.navigation.createGraph
 import data.persistence.IosRepositories
+import presentation.state.TokensObservationSource
 import domain.repository.TokenBoardRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -51,7 +52,10 @@ class IosColorDialogTest {
         val repositories = IosRepositories(directory, ioScope)
         val tokens = repositories.tokens
         val application = koinApplication {
-            modules(iosSettingsModule(IosTokensSource(repositories, ioScope), repositories))
+            val source = TokensObservationSource(
+                repositories.tokens, repositories.effects, repositories.reinforcement, ioScope,
+            )
+            modules(iosSettingsModule(source, repositories))
         }
         val store = ViewModelStore()
         Dispatchers.setMain(Dispatchers.Unconfined)

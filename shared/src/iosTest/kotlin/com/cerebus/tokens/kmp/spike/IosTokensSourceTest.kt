@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import data.persistence.IosRepositories
+import presentation.state.TokensObservationSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -20,11 +21,16 @@ import okio.Path.Companion.toPath
 import org.koin.dsl.koinApplication
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSUUID
+import presentation.settings_screen.SettingsAction
+import presentation.settings_screen.SettingsSource
+import presentation.settings_screen.SettingsViewModel
 import presentation.tokens_screen.TokensAction
+import presentation.tokens_screen.TokensSource
 import presentation.tokens_screen.TokensViewModel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -39,9 +45,14 @@ class IosTokensSourceTest {
         try {
             val scope = CoroutineScope(firstJob + Dispatchers.Default)
             val repositories = IosRepositories(directory, scope)
-            val source = IosTokensSource(repositories, scope)
+            val source = TokensObservationSource(repositories.tokens, repositories.effects, repositories.reinforcement, scope)
             application.modules(iosSettingsModule(source, repositories))
-            val factory = viewModelFactory { initializer { application.koin.get<TokensViewModel>() } }
+            assertSame(source.tokensSource, application.koin.get<TokensSource>())
+            assertSame(source.settingsSource, application.koin.get<SettingsSource>())
+            val factory = viewModelFactory {
+                initializer { application.koin.get<TokensViewModel>() }
+                initializer { application.koin.get<SettingsViewModel>() }
+            }
             val viewModel = ViewModelProvider.create(store, factory)[TokensViewModel::class]
             val observed = withTimeoutOrNull(TEST_TIMEOUT_MS) { source.state.first { it.ready } }
             assertTrue(observed?.ready == true, "Source state: ${source.state.value}")
@@ -55,18 +66,24 @@ class IosTokensSourceTest {
             }
             assertTrue(saved != null, "ViewModel did not publish the saved click")
             assertFalse(requireNotNull(saved).writeFailure)
-            repositories.reinforcement.setEnabled(true)
+            val settings = ViewModelProvider.create(store, factory)[SettingsViewModel::class]
+            settings.onAction(SettingsAction.ReinforcementChanged(true))
             val photoEnabled = withTimeoutOrNull(TEST_TIMEOUT_MS) {
-                source.state.first { it.snapshot?.reinforcement?.enabled == true }
+                viewModel.state.first { it.reinforcement?.enabled == true }
             }
             assertTrue(photoEnabled != null, "Source did not observe the photo setting")
             store.clear()
+            source.close()
+            repositories.effects.setSound(false)
+            assertFalse(repositories.effects.settings.first().sound)
             firstJob.cancelAndJoin()
 
             val reopened = IosRepositories(directory, CoroutineScope(secondJob + Dispatchers.Default))
             assertEquals(saved.board?.revision, reopened.tokens.board.first().revision)
             assertTrue(reopened.tokens.board.first().tokens.first().isChecked)
             assertEquals(id, reopened.tokens.board.first().tokens.first().id)
+            assertTrue(reopened.reinforcement.settings.first().enabled)
+            assertFalse(reopened.effects.settings.first().sound)
         } finally {
             store.clear()
             application.close()

@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import data.persistence.IosRepositories
+import presentation.state.TokensObservationSource
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -48,7 +49,7 @@ class IosSettingsViewModelTest {
         try {
             val scope = CoroutineScope(firstJob + Dispatchers.Default)
             val repositories = IosRepositories(directory, scope)
-            val source = IosTokensSource(repositories, scope)
+            val source = TokensObservationSource(repositories.tokens, repositories.effects, repositories.reinforcement, scope)
             application.modules(iosSettingsModule(source, repositories))
             val factory = viewModelFactory { initializer { application.koin.get<SettingsViewModel>() } }
             val viewModel = ViewModelProvider.create(store, factory)[SettingsViewModel::class]
@@ -109,7 +110,7 @@ class IosSettingsViewModelTest {
         try {
             val scope = CoroutineScope(job + Dispatchers.Default)
             val repositories = IosRepositories(directory, scope)
-            val source = IosTokensSource(repositories, scope)
+            val source = TokensObservationSource(repositories.tokens, repositories.effects, repositories.reinforcement, scope)
             application.modules(iosSettingsModule(source, repositories))
             val factory = viewModelFactory { initializer { application.koin.get<SettingsViewModel>() } }
             val viewModel = ViewModelProvider.create(store, factory)[SettingsViewModel::class]

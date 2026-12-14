@@ -24,6 +24,7 @@ import navigation.photoDestination
 import navigation.tokensDestinations
 import org.koin.compose.KoinIsolatedContext
 import org.koin.dsl.koinApplication
+import presentation.state.TokensObservationSource
 import presentation.tokens_screen.TokensRoute
 
 fun mainViewController() = IosApp.createViewController()
@@ -46,7 +47,9 @@ internal object IosApp {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var boardNav: NavHostController? = null
     val repositories = IosRepositories(iosStorageDirectory(), scope)
-    private val source = IosTokensSource(repositories, scope)
+    private val source = TokensObservationSource(
+        repositories.tokens, repositories.effects, repositories.reinforcement, scope,
+    )
     private val settingsKoinApplication = koinApplication {
         modules(iosSettingsModule(source, repositories), iosPhotoModule(repositories))
     }
