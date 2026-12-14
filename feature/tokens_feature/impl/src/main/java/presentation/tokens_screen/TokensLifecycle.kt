@@ -27,12 +27,13 @@ internal fun TokensLifecycle(viewModel: TokensViewModel) {
     LaunchedEffect(owner, viewModel, sound) {
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             viewModel.state.collect { state ->
-                val effects = state.effects
-                if (effects.celebrationId != lastCelebration) {
-                    lastCelebration = effects.celebrationId
-                    if (effects.isSoundPlaying) sound.play()
+                val transition = state.effects.soundTransition(lastCelebration)
+                lastCelebration = transition.lastCelebrationId
+                when (transition.command) {
+                    WinSoundCommand.Play -> sound.play()
+                    WinSoundCommand.Stop -> sound.stop()
+                    WinSoundCommand.KeepPlaying -> Unit
                 }
-                if (!effects.isSoundPlaying) sound.stop()
             }
         }
     }

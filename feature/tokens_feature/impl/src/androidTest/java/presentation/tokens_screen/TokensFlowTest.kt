@@ -188,6 +188,7 @@ class TokensFlowTest {
             scenario.moveToState(Lifecycle.State.RESUMED)
             compose.onNodeWithTag(CELEBRATION_TAG).assertDoesNotExist()
             compose.onNodeWithTag(tokenTag(LAST_ID)).assertIsOn()
+            compose.runOnIdle { assertTrue(sound.plays.isEmpty()); assertFalse(sound.playing) }
         }
     }
 
