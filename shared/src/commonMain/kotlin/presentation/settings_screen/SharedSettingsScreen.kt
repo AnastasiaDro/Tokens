@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -28,6 +29,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +43,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.cerebus.tokens.kmp.spike.SharedTokensColors
+import presentation.isIosTabletWindow
 import presentation.state.StorageFailure
 
 data class SettingsScreenText(
@@ -70,11 +73,54 @@ fun SharedSettingsScreen(
     modifier: Modifier = Modifier,
     navigationIcon: (@Composable () -> Unit)? = null,
 ) {
+    SettingsScreenContent(state, onAction, text, author, modifier, navigationIcon)
+}
+
+@Composable
+internal fun SharedSettingsScreen(
+    state: SettingsUiState,
+    onAction: (SettingsAction) -> Unit,
+    text: SettingsScreenText,
+    author: Painter,
+    tabletTypography: Typography,
+    navigationIcon: @Composable () -> Unit,
+) {
+    SettingsScreenContent(state, onAction, text, author, Modifier, navigationIcon, tabletTypography)
+}
+
+@Composable
+private fun SettingsScreenContent(
+    state: SettingsUiState,
+    onAction: (SettingsAction) -> Unit,
+    text: SettingsScreenText,
+    author: Painter,
+    modifier: Modifier,
+    navigationIcon: (@Composable () -> Unit)?,
+    tabletTypography: Typography? = null,
+) {
     BoxWithConstraints(
         modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(horizontal = SETTINGS_HORIZONTAL_PADDING, vertical = SETTINGS_VERTICAL_PADDING),
     ) {
+        val tablet = isIosTabletWindow(maxWidth + SETTINGS_HORIZONTAL_PADDING * PADDING_SIDES,
+            maxHeight + SETTINGS_VERTICAL_PADDING * PADDING_SIDES)
+        if (tabletTypography != null && navigationIcon != null && tablet) {
+            MaterialTheme(typography = tabletTypography) {
+                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(SETTINGS_PANE_GAP)) {
+                    Box(Modifier.weight(PANE_WEIGHT).fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
+                        Box(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                            SettingsControls(state, onAction, text, COMPACT_CONTROL_SPACING, COMPACT_SWITCH_PADDING,
+                                NO_TITLE_PADDING, navigationIcon)
+                        }
+                    }
+                    Column(Modifier.weight(PANE_WEIGHT).verticalScroll(rememberScrollState())) {
+                        AboutApp(onAction, text, author)
+                    }
+                }
+            }
+            return@BoxWithConstraints
+        }
         val wideLayout = maxWidth >= TWO_COLUMN_MIN_WIDTH
         val controlSpacing = if (wideLayout) COMPACT_CONTROL_SPACING else REGULAR_CONTROL_SPACING
         val switchPadding = if (wideLayout) COMPACT_SWITCH_PADDING else controlSpacing
@@ -111,10 +157,20 @@ private fun SettingsControls(
     verticalSpacing: Dp,
     switchPadding: Dp,
     titleStartPadding: Dp,
+    navigationIcon: (@Composable () -> Unit)? = null,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(verticalSpacing)) {
-        SectionTitle(text.title,
-            Modifier.fillMaxWidth().padding(start = titleStartPadding), verticalSpacing)
+        if (navigationIcon != null) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(BACK_BUTTON_SIZE), contentAlignment = Alignment.Center) {
+                    navigationIcon()
+                }
+                SectionTitle(text.title, Modifier.weight(SETTINGS_LABEL_WEIGHT), verticalSpacing)
+            }
+        } else {
+            SectionTitle(text.title,
+                Modifier.fillMaxWidth().padding(start = titleStartPadding), verticalSpacing)
+        }
         when {
             state.error != null -> Button(
                 onClick = { onAction(SettingsAction.RetryClicked) },
@@ -264,3 +320,4 @@ private val BACK_BUTTON_SIZE = 48.dp
 private val NO_TITLE_PADDING = 0.dp
 private const val SETTINGS_LABEL_WEIGHT = 1f
 private const val PANE_WEIGHT = 1f
+private const val PADDING_SIDES = 2
