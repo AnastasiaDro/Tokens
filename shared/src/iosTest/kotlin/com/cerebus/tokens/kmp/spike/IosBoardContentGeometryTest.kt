@@ -51,10 +51,15 @@ class IosBoardContentGeometryTest {
         val tablet = plan(AIR_WIDTH, AIR_HEIGHT, MAX_COUNT)
         val portrait = plan(AIR_HEIGHT, AIR_WIDTH, MAX_COUNT)
         val narrowPortrait = plan(NARROW_WIDTH, AIR_WIDTH, MAX_COUNT)
-        assertEquals(PHONE_COLUMNS, phone.tokens.columns)
-        assertEquals(TABLET_COLUMNS, tablet.tokens.columns)
-        assertEquals(TABLET_COLUMNS, portrait.tokens.columns)
-        assertEquals(PHONE_COLUMNS, narrowPortrait.tokens.columns)
+        assertEquals(GRID_COLUMNS, phone.tokens.columns)
+        assertEquals(GRID_COLUMNS, tablet.tokens.columns)
+        assertEquals(GRID_COLUMNS, portrait.tokens.columns)
+        assertEquals(GRID_COLUMNS, narrowPortrait.tokens.columns)
+        assertEquals(ROWS_AT_MAX_COUNT, tablet.tokens.rows)
+        assertEquals(ROWS_AT_MAX_COUNT, portrait.tokens.rows)
+        assertEquals(PREFERRED_DIAMETER, phone.tokens.diameter)
+        assertEquals(TABLET_DIAMETER, tablet.tokens.diameter)
+        assertEquals(TABLET_DIAMETER, portrait.tokens.diameter)
         assertTrue(phone.photoSize >= MINIMUM_DIAMETER)
         assertTrue(tablet.photoSize >= MINIMUM_DIAMETER)
         assertTrue(portrait.photoSize in PORTRAIT_PHOTO_RANGE)
@@ -69,7 +74,7 @@ class IosBoardContentGeometryTest {
         val air = plan(AIR_WIDTH, AIR_HEIGHT, MAX_COUNT)
         val roomy = plan(ROOMY_WIDTH, ROOMY_HEIGHT, MAX_COUNT)
         val one = plan(AIR_WIDTH, AIR_HEIGHT, MIN_COUNT)
-        assertTrue(air.photoSize in AIR_LANDSCAPE_PHOTO_RANGE)
+        assertEquals(LANDSCAPE_PHOTO_LIMIT, air.photoSize)
         assertEquals(LANDSCAPE_PHOTO_LIMIT, roomy.photoSize)
         assertEquals(LANDSCAPE_PHOTO_LIMIT, one.photoSize)
 
@@ -111,8 +116,9 @@ class IosBoardContentGeometryTest {
         const val MIN_COUNT = 1
         const val MAX_COUNT = 20
         const val NO_SIZE = 0
-        const val PHONE_COLUMNS = 5
-        const val TABLET_COLUMNS = 10
+        const val GRID_COLUMNS = 5
+        const val ROWS_AT_MAX_COUNT = 4
+        const val TABLET_DIAMETER = 96
         const val PREFERRED_DIAMETER = 68
         const val PREFERRED_GAP = 8
         const val MINIMUM_DIAMETER = 48
@@ -131,7 +137,6 @@ class IosBoardContentGeometryTest {
         const val TIGHT_HEIGHT = 300
         const val LANDSCAPE_PHOTO_LIMIT = 450
         val PORTRAIT_PHOTO_RANGE = 300..400
-        val AIR_LANDSCAPE_PHOTO_RANGE = 300..375
         val WINDOWS = listOf(
             PHONE_WIDTH to PHONE_HEIGHT, AIR_WIDTH to AIR_HEIGHT, AIR_HEIGHT to AIR_WIDTH,
             ROOMY_WIDTH to ROOMY_HEIGHT, NARROW_WIDTH to AIR_WIDTH, TIGHT_WIDTH to TIGHT_HEIGHT,

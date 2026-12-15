@@ -74,8 +74,7 @@ internal fun iosTabletBoardContentGeometry(
     photoGap: Int,
     groupInset: Int,
 ): BoardContentGeometry {
-    val base = calculateTokenBoardGeometry(width, height, count, preferredDiameter, preferredGap, minimumDiameter,
-        wideLayout = true)
+    val base = calculateTokenBoardGeometry(width, height, count, preferredDiameter, preferredGap, minimumDiameter)
     if (!showPhoto) return BoardContentGeometry(width, height, base, NO_SIZE, height > width)
     if (height > width) {
         return photoAboveCenteredBoard(width, height, base, photoLimit, photoGap, minimumDiameter)

@@ -165,7 +165,8 @@ internal fun Density.planIosBoard(
     val minimum = MINIMUM_TOUCH_TARGET.roundToPx()
     if (tabletLayout) {
         val limit = if (height > width) IOS_TABLET_PORTRAIT_PHOTO_LIMIT else IOS_TABLET_LANDSCAPE_PHOTO_LIMIT
-        return iosTabletBoardContentGeometry(width, height, count, diameter, gap, minimum, showPhoto,
+        return iosTabletBoardContentGeometry(width, height, count, IOS_TABLET_TOKEN_DIAMETER.roundToPx(),
+            gap, minimum, showPhoto,
             limit.roundToPx(), IOS_TABLET_PHOTO_GAP.roundToPx(), SCREEN_PADDING.roundToPx())
     }
     val wideLayout = windowBoardWidth >= IOS_WIDE_WIDTH.roundToPx() && height >= IOS_WIDE_HEIGHT.roundToPx()
@@ -184,6 +185,7 @@ private val ANDROID_WIDE_WIDTH = 840.dp
 private val ANDROID_WIDE_HEIGHT = 480.dp
 private val IOS_WIDE_WIDTH = 600.dp
 private val IOS_WIDE_HEIGHT = 400.dp
+private val IOS_TABLET_TOKEN_DIAMETER = 96.dp
 private val IOS_TABLET_PORTRAIT_PHOTO_LIMIT = 400.dp
 private val IOS_TABLET_LANDSCAPE_PHOTO_LIMIT = 450.dp
 private val IOS_TABLET_PHOTO_GAP = 28.dp
