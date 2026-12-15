@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import presentation.isIosTabletWindow
+import presentation.isTabletBoardWindow
 import presentation.state.StorageFailure
 
 data class TokensScreenText(
@@ -56,10 +56,11 @@ fun SharedTokensScreen(
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(safeDrawingInsets)) {
             val windowWidth = maxWidth
-            val iosTablet = !android && isIosTabletWindow(windowWidth, maxHeight)
             val landscape = windowWidth > maxHeight
+            val tablet = isTabletBoardWindow(windowWidth, maxHeight)
+            val androidLandscapeTablet = android && landscape && tablet
             val statusMaxHeight = maxHeight / STATUS_HEIGHT_DIVISOR
-            val content = if (android) {
+            val content = if (android && !androidLandscapeTablet) {
                 val designInsets = WindowInsets(left = SCREEN_PADDING, right = SCREEN_PADDING)
                 // Align the photo to the visible menu dots, keeping the touch target free.
                 val menuEndInset = MENU_TOUCH_TARGET / CENTER_DIVISOR - ANDROID_MENU_DOT_RADIUS
@@ -93,7 +94,9 @@ fun SharedTokensScreen(
                         val count = state.board?.count ?: NO_SIZE
                         val height = maxHeight.roundToPx()
                         if (!android) return@with planIosBoard(width, height, count, tokenDiameter, showPhoto,
-                            iosTablet, windowBoardWidth = maxWidth.roundToPx())
+                            tablet, windowBoardWidth = maxWidth.roundToPx())
+                        if (androidLandscapeTablet) return@with planTabletBoard(width, height, count, showPhoto,
+                            portrait = false)
                         boardContentGeometry(
                             width, height, count,
                             tokenDiameter.roundToPx(), TOKEN_GAP.roundToPx(), MINIMUM_TOUCH_TARGET.roundToPx(),
@@ -164,16 +167,26 @@ internal fun Density.planIosBoard(
     val gap = TOKEN_GAP.roundToPx()
     val minimum = MINIMUM_TOUCH_TARGET.roundToPx()
     if (tabletLayout) {
-        val limit = if (height > width) IOS_TABLET_PORTRAIT_PHOTO_LIMIT else IOS_TABLET_LANDSCAPE_PHOTO_LIMIT
-        return iosTabletBoardContentGeometry(width, height, count, IOS_TABLET_TOKEN_DIAMETER.roundToPx(),
-            IOS_TABLET_TOKEN_GAP.roundToPx(), minimum, showPhoto,
-            limit.roundToPx(), IOS_TABLET_PHOTO_GAP.roundToPx(), SCREEN_PADDING.roundToPx(),
-            portraitHorizontalGap = IOS_TABLET_PORTRAIT_HORIZONTAL_GAP.roundToPx(),
-            portraitShift = IOS_TABLET_PORTRAIT_SHIFT.roundToPx())
+        return planTabletBoard(width, height, count, showPhoto, portrait = height > width)
     }
     val wideLayout = windowBoardWidth >= IOS_WIDE_WIDTH.roundToPx() && height >= IOS_WIDE_HEIGHT.roundToPx()
     return boardContentGeometry(width, height, count, diameter, gap, minimum, wideLayout, showPhoto,
         PHOTO_MAX_SIZE.roundToPx())
+}
+
+private fun Density.planTabletBoard(
+    width: Int,
+    height: Int,
+    count: Int,
+    showPhoto: Boolean,
+    portrait: Boolean,
+): BoardContentGeometry {
+    val limit = if (portrait) IOS_TABLET_PORTRAIT_PHOTO_LIMIT else TABLET_LANDSCAPE_PHOTO_LIMIT
+    return tabletBoardContentGeometry(width, height, count, TABLET_TOKEN_DIAMETER.roundToPx(),
+        TABLET_TOKEN_GAP.roundToPx(), MINIMUM_TOUCH_TARGET.roundToPx(), showPhoto,
+        limit.roundToPx(), TABLET_PHOTO_GAP.roundToPx(), SCREEN_PADDING.roundToPx(), portrait = portrait,
+        portraitHorizontalGap = IOS_TABLET_PORTRAIT_HORIZONTAL_GAP.roundToPx(),
+        portraitShift = IOS_TABLET_PORTRAIT_SHIFT.roundToPx())
 }
 
 private val SCREEN_PADDING = 16.dp
@@ -187,13 +200,13 @@ private val ANDROID_WIDE_WIDTH = 840.dp
 private val ANDROID_WIDE_HEIGHT = 480.dp
 private val IOS_WIDE_WIDTH = 600.dp
 private val IOS_WIDE_HEIGHT = 400.dp
-private val IOS_TABLET_TOKEN_DIAMETER = 96.dp
-private val IOS_TABLET_TOKEN_GAP = 14.dp
+private val TABLET_TOKEN_DIAMETER = 96.dp
+private val TABLET_TOKEN_GAP = 14.dp
 private val IOS_TABLET_PORTRAIT_HORIZONTAL_GAP = 40.dp
 private val IOS_TABLET_PORTRAIT_SHIFT = 28.dp
 private val IOS_TABLET_PORTRAIT_PHOTO_LIMIT = 400.dp
-private val IOS_TABLET_LANDSCAPE_PHOTO_LIMIT = 450.dp
-private val IOS_TABLET_PHOTO_GAP = 28.dp
+private val TABLET_LANDSCAPE_PHOTO_LIMIT = 450.dp
+private val TABLET_PHOTO_GAP = 28.dp
 private const val NO_SIZE = 0
 private const val BOARD_WEIGHT = 1f
 private const val CENTER_DIVISOR = 2

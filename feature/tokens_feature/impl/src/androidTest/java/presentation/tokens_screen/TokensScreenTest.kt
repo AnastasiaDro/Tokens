@@ -400,18 +400,37 @@ class TokensScreenTest {
         }
     }
 
-    @Test fun phoneUsesFourRowsAndWideWindowUsesTwoRows() {
+    @Test fun phoneAndLandscapeTabletShowFourRowsWithPhoto() {
         val window = mutableStateOf(PHONE_WINDOW)
         compose.setContent {
             CompositionLocalProvider(LocalDensity provides Density(TEST_DENSITY)) {
-                TokensTheme { Box(Modifier.size(window.value).consumeWindowInsets(WindowInsets.systemBars)) {
-                    TokensScreen(ready(), {})
-                } }
+                TokensTheme {
+                    Box(Modifier.size(window.value).testTag(WINDOW_TAG)) {
+                        TokensScreen(ready().copy(reinforcement = ReinforcementUiState(true, null)),
+                            {}, safeDrawingInsets = WindowInsets(NO_SAFE_INSET))
+                    }
+                }
             }
         }
-        assertEquals(PHONE_ROWS, assertTokensFit(MAX_TOKEN_COUNT).map { it.top }.distinct().size)
+        assertEquals(ROWS_AT_MAX_COUNT, assertTokensFit(MAX_TOKEN_COUNT).map { it.top }.distinct().size)
         compose.runOnIdle { window.value = TABLET_WINDOW }
-        assertEquals(TABLET_ROWS, assertTokensFit(MAX_TOKEN_COUNT).map { it.top }.distinct().size)
+        val tokens = assertTokensFit(MAX_TOKEN_COUNT)
+        val rows = tokens.groupBy { it.top }.toSortedMap()
+        val firstRow = rows.values.first().sortedBy { it.left }
+        val photo = compose.onNodeWithTag(REINFORCEMENT_TAG).assertIsDisplayed()
+            .fetchSemanticsNode().boundsInRoot
+        val viewport = compose.onNodeWithTag(WINDOW_TAG).fetchSemanticsNode().boundsInRoot
+        assertEquals(ROWS_AT_MAX_COUNT, rows.size)
+        rows.values.forEach { assertEquals(PHONE_COLUMNS, it.size) }
+        assertEquals(SHARED_TABLET_DIAMETER, tokens.first().width, PIXEL_TOLERANCE)
+        assertEquals(SHARED_TABLET_TOKEN_GAP, firstRow[SINGLE_SIZE].left - firstRow.first().right, PIXEL_TOLERANCE)
+        assertEquals(SHARED_TABLET_TOKEN_GAP,
+            rows.keys.elementAt(SINGLE_SIZE) - firstRow.first().bottom, PIXEL_TOLERANCE)
+        assertEquals(SHARED_TABLET_PHOTO_GAP, photo.left - tokens.maxOf { it.right }, PIXEL_TOLERANCE)
+        assertEquals(photo.width, photo.height, PIXEL_TOLERANCE)
+        assertEquals(viewport.center.y, photo.center.y, PIXEL_TOLERANCE)
+        assertEquals(tokens.minOf { it.left } - viewport.left, viewport.right - photo.right, PIXEL_TOLERANCE)
+        tokens.forEach { assertFalse(photo.overlaps(it)) }
     }
 
     @Test fun boardIsVerticallyCenteredAndMenuDoesNotOverlapTokensInBothOrientations() {
@@ -502,8 +521,7 @@ class TokensScreenTest {
         const val TEST_DENSITY = 1f
         const val LARGE_FONT = 2f
         const val ZERO_SIZE = 0f
-        const val PHONE_ROWS = 4
-        const val TABLET_ROWS = 2
+        const val ROWS_AT_MAX_COUNT = 4
         const val TABLET_HEIGHT = 650
         const val WINDOW_TAG = "test-window"
         const val PHONE_COLUMNS = 5
@@ -517,6 +535,9 @@ class TokensScreenTest {
         const val MENU_SURFACE_SAMPLE_Y = 2
         const val TABLET_PHOTO_SIZE = 300
         const val TABLET_PHOTO_GAP = 16f
+        const val SHARED_TABLET_DIAMETER = 96f
+        const val SHARED_TABLET_TOKEN_GAP = 14f
+        const val SHARED_TABLET_PHOTO_GAP = 28f
         const val NO_SAFE_INSET = 0
         const val SMALL_SAFE_INSET = 8
         const val DESIGN_PADDING = 16

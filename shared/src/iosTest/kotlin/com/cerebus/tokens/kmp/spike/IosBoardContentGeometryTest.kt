@@ -2,7 +2,7 @@ package com.cerebus.tokens.kmp.spike
 
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import presentation.isIosTabletWindow
+import presentation.isTabletBoardWindow
 import presentation.tokens_screen.overlapsTopEndControl
 import presentation.tokens_screen.planIosBoard
 import kotlin.test.Test
@@ -118,7 +118,7 @@ class IosBoardContentGeometryTest {
 
     private fun plan(width: Int, height: Int, count: Int, showPhoto: Boolean = true, viewportWidth: Int = width) =
         with(Density(1f)) {
-            val tablet = isIosTabletWindow((viewportWidth + SCREEN_PADDING * CENTER_DIVISOR).dp,
+            val tablet = isTabletBoardWindow((viewportWidth + SCREEN_PADDING * CENTER_DIVISOR).dp,
                 (height + SCREEN_PADDING * CENTER_DIVISOR).dp)
             planIosBoard(width, height, count, PREFERRED_DIAMETER.dp, showPhoto, tablet, viewportWidth)
         }

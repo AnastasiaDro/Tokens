@@ -63,7 +63,7 @@ fun boardContentGeometry(
     return BoardContentGeometry(boardWidth, boardHeight, tokens, photo, below)
 }
 
-internal fun iosTabletBoardContentGeometry(
+internal fun tabletBoardContentGeometry(
     width: Int,
     height: Int,
     count: Int,
@@ -74,11 +74,12 @@ internal fun iosTabletBoardContentGeometry(
     photoLimit: Int,
     photoGap: Int,
     groupInset: Int,
+    portrait: Boolean,
     portraitHorizontalGap: Int,
     portraitShift: Int,
 ): BoardContentGeometry {
     val base = calculateTokenBoardGeometry(width, height, count, preferredDiameter, preferredGap, minimumDiameter)
-    if (height > width) {
+    if (portrait) {
         val tokens = base.copy(horizontalGap = minOf(base.horizontalGap, portraitHorizontalGap))
         val layout = if (showPhoto) {
             photoAboveCenteredBoard(width, height, tokens, photoLimit, photoGap, minimumDiameter)
