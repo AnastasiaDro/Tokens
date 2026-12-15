@@ -49,5 +49,5 @@
     <string name="photo_unavailable">Фото недоступно</string>
     <string name="selected_color_preview">Выбранный цвет</string>
     <string name="color_palette">Палитра цветов</string>
-    <string name="keep_board_screen_on">Не выключать экран с жетонами</string>
+    <string name="keep_board_screen_on">Не выключать экран жетонов</string>
 </resources>
