@@ -14,6 +14,5 @@ internal object ColorReducer {
     fun ColorUiState.readFailed() = copy(loading = false, readError = true)
     fun ColorUiState.selected(color: Int) = copy(color = color, save = SaveState.IDLE, reserveErrorSpace = false)
     fun ColorUiState.writeStarted() = copy(save = SaveState.SAVING, reserveErrorSpace = save == SaveState.ERROR)
-    fun ColorUiState.writeSucceeded() = copy(save = SaveState.SAVED, reserveErrorSpace = false)
     fun ColorUiState.writeFailed() = copy(save = SaveState.ERROR, reserveErrorSpace = false)
 }

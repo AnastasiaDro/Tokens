@@ -1,6 +1,8 @@
 package di
 
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.SavedStateHandle
+import presentation.settings_screen.ColorDialogDelegate
 import domain.repository.TokenBoardRepository
 import presentation.tokens_screen.CountDialogDelegate
 import androidx.navigation.NavBackStackEntry
@@ -20,7 +22,12 @@ fun settingsModule() = module {
         AppSettingsNavigator(navigation, entryId, get())
     }
     factory { SettingsWriteDelegate(get(), get()) }
-    viewModel { params -> SettingsViewModel(get(), get(), get { params }, CountDialogDelegate(get(), get<TokenBoardRepository>()::resize)) }
+    viewModel { params ->
+        val handle = get<SavedStateHandle>()
+        val tokens = get<TokenBoardRepository>()
+        SettingsViewModel(get(), get(), get { params }, CountDialogDelegate(handle, tokens::resize),
+            ColorDialogDelegate(tokens, handle))
+    }
 }
 
 @Composable

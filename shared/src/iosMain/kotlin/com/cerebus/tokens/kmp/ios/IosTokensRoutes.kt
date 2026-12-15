@@ -8,7 +8,6 @@ internal object IosTokensRoutes : TokensRoutes {
         nav.navigate(Settings) { launchSingleTop = true }
     }
 
-    override fun openColor(nav: NavController) { nav.navigate(IosColorDestination) }
     override fun openPhoto(nav: NavController) {
         nav.navigate(IosPhotoDestination) { launchSingleTop = true }
     }

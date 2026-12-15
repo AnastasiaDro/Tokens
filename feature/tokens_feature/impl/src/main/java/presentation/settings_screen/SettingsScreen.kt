@@ -20,7 +20,9 @@ internal fun SettingsRoute(
     BindSettingsLinks(viewModel.navigator, androidSettingsLinks())
     SettingsScreen(state = state, onAction = viewModel::onAction)
     val dialog by viewModel.countDialog.collectAsStateWithLifecycle()
+    val color by viewModel.colorDialog.collectAsStateWithLifecycle()
     dialog?.let { AndroidCountDialog(it) { action -> viewModel.onAction(SettingsAction.CountDialog(action)) } }
+    color?.let { AndroidColorDialog(it) { action -> viewModel.onAction(SettingsAction.ColorDialog(action)) } }
 }
 
 @Composable

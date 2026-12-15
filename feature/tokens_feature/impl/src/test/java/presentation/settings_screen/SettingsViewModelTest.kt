@@ -36,7 +36,7 @@ class SettingsViewModelTest {
         source = TokensObservationSource(tokens, effects, reinforcement, CoroutineScope(SupervisorJob() + dispatcher))
         binding = navigator.bind { destinations += it }
         val factory = viewModelFactory {
-            initializer { SettingsViewModel(source.settingsSource, SettingsWriteDelegate(effects, reinforcement), navigator, CountDialogDelegate(SavedStateHandle(), tokens::resize)) }
+            initializer { SettingsViewModel(source.settingsSource, SettingsWriteDelegate(effects, reinforcement), navigator, CountDialogDelegate(SavedStateHandle(), tokens::resize), ColorDialogDelegate(tokens, SavedStateHandle())) }
         }
         vm = ViewModelProvider.create(store, factory)[SettingsViewModel::class]
     }
@@ -52,10 +52,12 @@ class SettingsViewModelTest {
         assertEquals(CHANGED_COUNT, vm.countDialog.value?.count)
         vm.onAction(SettingsAction.CountDialog(presentation.tokens_screen.SelectTokensNumberAction.Cancel))
         vm.onAction(SettingsAction.SelectColorClicked)
+        assertTrue(vm.colorDialog.value != null)
+        vm.onAction(SettingsAction.ColorDialog(ColorAction.Cancel))
         vm.onAction(SettingsAction.YoutubeClicked)
         vm.onAction(SettingsAction.OtherAppsClicked)
         val expected = listOf(RecordingSettingsNavigator.Destination.Back,
-            RecordingSettingsNavigator.Destination.SelectColor, RecordingSettingsNavigator.Destination.Youtube,
+            RecordingSettingsNavigator.Destination.Youtube,
             RecordingSettingsNavigator.Destination.OtherApps)
         assertEquals(expected, destinations)
         vm.state.first()
@@ -136,7 +138,9 @@ class SettingsViewModelTest {
         assertTrue(vm.state.value.writeFailure)
         assertTrue(vm.state.value.effects!!.animation)
         vm.onAction(SettingsAction.SelectColorClicked)
-        assertEquals(listOf(RecordingSettingsNavigator.Destination.SelectColor), destinations)
+        assertTrue(vm.colorDialog.value != null)
+        vm.onAction(SettingsAction.ColorDialog(ColorAction.Cancel))
+        assertTrue(destinations.isEmpty())
         effects.failWrite = false
         vm.onAction(SettingsAction.RetryClicked)
         runCurrent()

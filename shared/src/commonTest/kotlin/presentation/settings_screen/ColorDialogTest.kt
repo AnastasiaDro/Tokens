@@ -1,23 +1,18 @@
 package presentation.settings_screen
 
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.ViewModelStore
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import domain.models.TokenColorSettings
 import domain.repository.TokenBoardRepository
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import presentation.settings_screen.ColorAction.Cancel
 import presentation.settings_screen.ColorAction.Confirm
 import presentation.settings_screen.ColorAction.RetryRead
@@ -37,8 +32,8 @@ class ColorDialogTest {
         settings.value = null
         val dialog = open()
         advance()
-        assertTrue(dialog.state.value.readError)
-        assertNull(dialog.state.value.color)
+        assertTrue(dialog.current.readError)
+        assertNull(dialog.current.color)
         dialog.onAction(Confirm)
         settings.value = TokenColorSettings(DARK_COLOR)
         dialog.onAction(RetryRead)
@@ -46,7 +41,7 @@ class ColorDialogTest {
         advance()
         assertEquals(READS_AFTER_RETRY, reads)
         assertEquals(ACTIVE_READER, activeReaders)
-        assertEquals(DARK_COLOR, dialog.state.value.color)
+        assertEquals(DARK_COLOR, dialog.current.color)
         assertTrue(writes.isEmpty())
     }
 
@@ -55,13 +50,13 @@ class ColorDialogTest {
         val dialog = open()
         advance()
         dialog.onAction(Select(DRAFT_COLOR))
-        val original = dialog.state.value
+        val original = dialog.current
         val update = TokenColorSettings(EXTERNAL_COLOR, listOf(EXTERNAL_COLOR))
         settings.value = update
         advance()
-        assertEquals(original.loaded(update), dialog.state.value)
-        assertEquals(DRAFT_COLOR, dialog.state.value.color)
-        assertEquals(listOf(EXTERNAL_COLOR), dialog.state.value.recentColors)
+        assertEquals(original.loaded(update), dialog.current)
+        assertEquals(DRAFT_COLOR, dialog.current.color)
+        assertEquals(listOf(EXTERNAL_COLOR), dialog.current.recentColors)
         assertTrue(writes.isEmpty())
     }
 
@@ -70,72 +65,74 @@ class ColorDialogTest {
         val gate = CompletableDeferred<Unit>()
         performWrite = { gate.await(); error("Expected write failure") }
         val dialog = open()
-        val cancellations = mutableListOf<Unit>()
-        dialog.navigator.bind { cancellations += Unit }.use {
-            advance()
-            dialog.onAction(Select(DRAFT_COLOR))
-            dialog.onAction(Confirm)
-            dialog.onAction(Confirm)
-            dialog.onAction(Cancel)
-            dialog.onAction(Select(EXTERNAL_COLOR))
-            advance()
-            assertEquals(listOf(DRAFT_COLOR), writes)
-            assertEquals(DRAFT_COLOR, dialog.state.value.color)
-            assertTrue(cancellations.isEmpty())
-            gate.complete(Unit)
-            advance()
-            assertEquals(SaveState.ERROR, dialog.state.value.save)
-            assertEquals(DRAFT_COLOR, dialog.state.value.color)
-            performWrite = {}
-            dialog.onAction(Confirm)
-            advance()
-            assertEquals(listOf(DRAFT_COLOR, DRAFT_COLOR), writes)
-            assertEquals(SaveState.SAVED, dialog.state.value.save)
-        }
+        advance()
+        dialog.onAction(Select(DRAFT_COLOR))
+        dialog.onAction(Confirm)
+        dialog.onAction(Confirm)
+        dialog.onAction(Cancel)
+        dialog.onAction(Select(EXTERNAL_COLOR))
+        advance()
+        assertEquals(listOf(DRAFT_COLOR), writes)
+        assertEquals(DRAFT_COLOR, dialog.current.color)
+        assertEquals(SaveState.SAVING, dialog.current.save)
+        gate.complete(Unit)
+        advance()
+        assertEquals(SaveState.ERROR, dialog.current.save)
+        assertEquals(DRAFT_COLOR, dialog.current.color)
+        performWrite = {}
+        dialog.onAction(Confirm)
+        advance()
+        assertEquals(listOf(DRAFT_COLOR, DRAFT_COLOR), writes)
+        assertNull(dialog.delegate.state.value)
+        assertEquals(NO_READERS, activeReaders)
     }
 
     @Test
     fun restoredPendingDraftWaitsForReadAndCompletedDraftDoesNotWriteAgain() = verify {
         val handle = SavedStateHandle()
-        val owner = ViewModelStore()
+        val owner = CoroutineScope(background.coroutineContext + Job())
         val dialog = open(handle, owner)
         advance()
         dialog.onAction(Select(DRAFT_COLOR))
         performWrite = { CompletableDeferred<Unit>().await() }
         dialog.onAction(Confirm)
         advance()
-        owner.clear()
+        owner.cancel()
         performWrite = {}
         val restoredHandle = copy(handle)
-        val restored = open(restoredHandle)
+        val restored = restore(restoredHandle)
         restored.onAction(Confirm)
-        assertFalse(restored.state.value.editable)
+        assertFalse(restored.current.editable)
         advance()
-        assertEquals(DRAFT_COLOR, restored.state.value.color)
-        assertEquals(SaveState.IDLE, restored.state.value.save)
+        assertEquals(DRAFT_COLOR, restored.current.color)
+        assertEquals(SaveState.IDLE, restored.current.save)
         assertEquals(listOf(DRAFT_COLOR), writes)
         restored.onAction(Confirm)
         advance()
-        val completed = open(copy(restoredHandle))
+        val completed = restore(copy(restoredHandle))
         completed.onAction(Confirm)
         advance()
-        assertEquals(SaveState.SAVED, completed.state.value.save)
+        assertNull(completed.delegate.state.value)
         assertEquals(listOf(DRAFT_COLOR, DRAFT_COLOR), writes)
     }
 
-    private fun verify(block: Fixture.() -> Unit) = runTest {
-        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
-        val fixture = Fixture(this)
-        try {
-            fixture.block()
-        } finally {
-            fixture.clear()
-            Dispatchers.resetMain()
-        }
+    @Test fun cancelStopsReadingAndNextOpeningUsesLatestColor() = verify {
+        val dialog = open()
+        advance()
+        dialog.onAction(Select(DRAFT_COLOR))
+        dialog.onAction(Cancel)
+        settings.value = TokenColorSettings(EXTERNAL_COLOR)
+        dialog.delegate.open(background)
+        advance()
+        assertEquals(EXTERNAL_COLOR, dialog.current.color)
+        assertEquals(ACTIVE_READER, activeReaders)
+        assertTrue(writes.isEmpty())
     }
 
+    private fun verify(block: Fixture.() -> Unit) = runTest { Fixture(this).block() }
+
     private class Fixture(private val scope: TestScope) {
-        private val stores = mutableSetOf<ViewModelStore>()
+        val background get() = scope.backgroundScope
         val settings = MutableStateFlow<TokenColorSettings?>(TokenColorSettings(DARK_COLOR))
         val writes = mutableListOf<Int>()
         var reads = NO_READERS
@@ -165,14 +162,20 @@ class ColorDialogTest {
             }
         }
 
-        fun open(handle: SavedStateHandle = SavedStateHandle(), store: ViewModelStore = ViewModelStore()): SelectColorViewModel {
-            stores += store
-            val factory = viewModelFactory { initializer { SelectColorViewModel(tokens, handle, ColorDialogNavigator()) } }
-            return ViewModelProvider.create(store, factory)[SelectColorViewModel::class]
+        fun open(handle: SavedStateHandle = SavedStateHandle(), owner: CoroutineScope = background): Dialog {
+            val delegate = ColorDialogDelegate(tokens, handle).also { it.open(owner) }
+            return Dialog(delegate, owner)
         }
 
+        fun restore(handle: SavedStateHandle): Dialog =
+            Dialog(ColorDialogDelegate(tokens, handle).also { it.restore(background) }, background)
+
         fun advance() = scope.runCurrent()
-        fun clear() { stores.forEach { it.clear() } }
+    }
+
+    private class Dialog(val delegate: ColorDialogDelegate, private val owner: CoroutineScope) {
+        val current get() = requireNotNull(delegate.state.value)
+        fun onAction(action: ColorAction) = delegate.onAction(owner, action)
     }
 
     private companion object {

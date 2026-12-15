@@ -7,6 +7,9 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import domain.repository.EffectsSettings
+import domain.repository.TokenBoardRepository
+import domain.models.TokenColorSettings
+import kotlinx.coroutines.flow.flowOf
 import domain.repository.ReinforcementRepository
 import domain.repository.ReinforcementSettings
 import domain.repository.WinEffectsRepository
@@ -132,10 +135,20 @@ class SettingsViewModelTest {
         val source = SettingsSource({ observations.value }, observations, retryRead)
         val factory = viewModelFactory {
             initializer {
-                SettingsViewModel(source, SettingsWriteDelegate(effects, FakeReinforcement), RecordingSettingsNavigator(), CountDialogDelegate(SavedStateHandle()) { error("Unexpected resize") })
+                SettingsViewModel(source, SettingsWriteDelegate(effects, FakeReinforcement), RecordingSettingsNavigator(), CountDialogDelegate(SavedStateHandle()) { error("Unexpected resize") }, ColorDialogDelegate(ReadOnlyBoard, SavedStateHandle()))
             }
         }
         return ViewModelProvider.create(store, factory)[SettingsViewModel::class]
+    }
+
+    private object ReadOnlyBoard : TokenBoardRepository {
+        override val board get() = error("Unused")
+        override val colorSettings = flowOf(TokenColorSettings(color = COLOR))
+        override suspend fun toggle(id: String) = error("Unused")
+        override suspend fun setChecked(id: String, checked: Boolean) = error("Unused")
+        override suspend fun setColor(color: Int) = error("Unused")
+        override suspend fun resize(count: Int) = error("Unused")
+        override suspend fun clear() = error("Unused")
     }
 
     private object FakeReinforcement : ReinforcementRepository {
@@ -174,6 +187,7 @@ class SettingsViewModelTest {
     }
 
     private companion object {
+        const val COLOR = -1
         const val NO_SUBSCRIPTIONS = 0
         const val SINGLE_SUBSCRIPTION = 1
         const val TOKEN_COUNT = 5

@@ -7,7 +7,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cerebus.tokens.core.ui.*
 import com.cerebus.tokens.feature.tokens_feature.api.*
 import kotlinx.serialization.Serializable
-import di.colorDialogViewModel
 import di.settingsViewModel
 import di.tokensViewModel
 import navigation.guardedDialog
@@ -17,6 +16,7 @@ import presentation.tokens_screen.*
 
 // Keep the route ID so Android can restore a stack saved by an older version.
 @Serializable internal data class CountDestination(val count: Int)
+// Same compatibility policy as the former count route.
 @Serializable internal data object ColorDestination
 
 internal class TokensMediatorImpl : TokensMediator {
@@ -36,11 +36,7 @@ internal class TokensMediatorImpl : TokensMediator {
                 LaunchedEffect(entry) { close() }
             }
             guardedDialog<ColorDestination>(navController, GuardedDialogProperties) { entry, close ->
-                ColorDialogRoute(colorDialogViewModel(entry), close) { state, onAction ->
-                    NavigationDialog({ onAction(ColorAction.Cancel) }) {
-                        SelectColorScreen(state, onAction)
-                    }
-                }
+                LaunchedEffect(entry) { close() }
             }
         }
     }

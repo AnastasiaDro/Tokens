@@ -32,6 +32,8 @@ import navigation.AppNavigation
 import presentation.settings_screen.SettingsWriteDelegate
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSUUID
+import presentation.settings_screen.ColorDialogDelegate
+import presentation.settings_screen.ColorAction
 import presentation.settings_screen.SettingsAction
 import presentation.settings_screen.RecordingSettingsNavigator
 import presentation.settings_screen.RecordingSettingsNavigator.Destination
@@ -108,7 +110,8 @@ class IosSettingsViewModelTest {
                 initializer {
                     SettingsViewModel(source.settingsSource,
                         SettingsWriteDelegate(repositories.effects, repositories.reinforcement), navigator,
-                        CountDialogDelegate(SavedStateHandle(), repositories.tokens::resize))
+                        CountDialogDelegate(SavedStateHandle(), repositories.tokens::resize),
+                        ColorDialogDelegate(repositories.tokens, SavedStateHandle()))
                 }
             }
             val viewModel = ViewModelProvider.create(store, factory)[SettingsViewModel::class]
@@ -136,7 +139,8 @@ class IosSettingsViewModelTest {
             }
             assertTrue(recolored != null, "Saved color was not observed")
             viewModel.onAction(SettingsAction.SelectColorClicked)
-            assertEquals(Destination.SelectColor, destination)
+            assertTrue(viewModel.colorDialog.value != null)
+            viewModel.onAction(SettingsAction.ColorDialog(ColorAction.Cancel))
             viewModel.onAction(SettingsAction.YoutubeClicked)
             assertEquals(Destination.Youtube, destination)
             viewModel.onAction(SettingsAction.OtherAppsClicked)

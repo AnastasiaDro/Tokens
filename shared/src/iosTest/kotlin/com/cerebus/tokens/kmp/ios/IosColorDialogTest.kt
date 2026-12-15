@@ -5,7 +5,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.lifecycle.ViewModelStore
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.ComposeNavigator
-import androidx.navigation.compose.DialogNavigator
 import androidx.navigation.compose.composable
 import androidx.navigation.createGraph
 import data.persistence.IosRepositories
@@ -22,8 +21,6 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.Serializable
-import navigation.popEntryIfCurrent
-import navigation.guardedDialog
 import okio.FileSystem
 import okio.Path.Companion.toPath
 import org.koin.core.annotation.KoinInternalApi
@@ -36,12 +33,12 @@ import platform.Foundation.NSUUID
 import presentation.settings_screen.ColorAction.Cancel
 import presentation.settings_screen.ColorAction.Confirm
 import presentation.settings_screen.ColorAction.Select
-import presentation.settings_screen.SelectColorViewModel
+import presentation.settings_screen.SettingsAction
+import presentation.settings_screen.ColorAction
+import presentation.settings_screen.ColorUiState
 import presentation.settings_screen.SettingsViewModel
-import presentation.state.SaveState
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 
 @OptIn(ExperimentalCoroutinesApi::class, KoinInternalApi::class)
@@ -69,10 +66,8 @@ class IosColorDialogTest {
             val nav = NavHostController()
             nav.setViewModelStore(store)
             nav.navigatorProvider.addNavigator(ComposeNavigator())
-            nav.navigatorProvider.addNavigator(DialogNavigator())
             nav.graph = nav.createGraph(startDestination = TestSettings) {
                 composable<TestSettings> {}
-                guardedDialog<IosColorDestination>(nav, IosColorDialogProperties) { _, _ -> }
             }
 
             val settingsEntry = requireNotNull(nav.currentBackStackEntry)
@@ -86,47 +81,38 @@ class IosColorDialogTest {
             )
             val settings = settingsViewModel()
 
-            suspend fun open(): SelectColorViewModel {
-                nav.navigate(IosColorDestination)
-                val entry = requireNotNull(nav.currentBackStackEntry)
-                val dialog = resolveViewModel(
-                    vmClass = SelectColorViewModel::class,
-                    viewModelStore = entry.viewModelStore,
-                    extras = entry.defaultViewModelCreationExtras,
-                    scope = application.koin.scopeRegistry.rootScope,
-                )
-                withTimeout(TEST_TIMEOUT_MS) { dialog.state.first { it.editable } }
-                return dialog
+            withTimeout(TEST_TIMEOUT_MS) { settings.state.first { it.editable } }
+            suspend fun open(): ColorUiState {
+                settings.onAction(SettingsAction.SelectColorClicked)
+                return withTimeout(TEST_TIMEOUT_MS) {
+                    requireNotNull(settings.colorDialog.first { it?.editable == true })
+                }
             }
 
-            val cancelled = open()
-            val cancelledEntry = requireNotNull(nav.currentBackStackEntry)
-            cancelled.navigator.bind { nav.popEntryIfCurrent(cancelledEntry) }.use {
-                cancelled.onAction(Select(ANOTHER_COLOR))
-                cancelled.onAction(Cancel)
-            }
+            fun act(action: ColorAction) = settings.onAction(SettingsAction.ColorDialog(action))
+
+            open()
+            act(Select(ANOTHER_COLOR))
+            act(Cancel)
             assertSame(settingsEntry, nav.currentBackStackEntry)
             assertSame(settings, settingsViewModel())
             assertEquals(original, tokens.colorSettings.first())
 
-            val confirmDark = open()
-            assertNotSame(cancelled, confirmDark)
-            assertEquals(DARK_COLOR, confirmDark.state.value.color)
-            confirmDark.onAction(Confirm)
-            withTimeout(TEST_TIMEOUT_MS) { confirmDark.state.first { it.save == SaveState.SAVED } }
+            assertEquals(DARK_COLOR, open().color)
+            act(Confirm)
+            withTimeout(TEST_TIMEOUT_MS) { settings.colorDialog.first { it == null } }
             assertEquals(original, tokens.colorSettings.first())
-            nav.popBackStack()
 
-            val confirmAnother = open()
-            confirmAnother.onAction(Select(ANOTHER_COLOR))
-            confirmAnother.onAction(Confirm)
-            withTimeout(TEST_TIMEOUT_MS) { confirmAnother.state.first { it.save == SaveState.SAVED } }
-            nav.popBackStack()
+            open()
+            act(Select(ANOTHER_COLOR))
+            act(Confirm)
+            withTimeout(TEST_TIMEOUT_MS) { settings.colorDialog.first { it == null } }
             val reopened = open()
-            assertEquals(ANOTHER_COLOR, reopened.state.value.color)
-            assertEquals(listOf(ANOTHER_COLOR, DARK_COLOR, EXTERNAL_COLOR), reopened.state.value.recentColors)
-            assertSame(settingsEntry, nav.previousBackStackEntry)
+            assertEquals(ANOTHER_COLOR, reopened.color)
+            assertEquals(listOf(ANOTHER_COLOR, DARK_COLOR, EXTERNAL_COLOR), reopened.recentColors)
+            assertSame(settingsEntry, nav.currentBackStackEntry)
             assertSame(settings, settingsViewModel())
+
         } finally {
             store.clear()
             application.close()

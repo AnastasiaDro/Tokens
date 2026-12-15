@@ -10,7 +10,6 @@ import navigation.TokensRoutes
 
 interface SettingsNavigator {
     fun back()
-    fun selectColor()
     fun youtube()
     fun otherApps()
     fun bindLinks(openLink: (SettingsLink) -> Unit): AutoCloseable
@@ -24,7 +23,6 @@ internal class AppSettingsNavigator(
     private var links: LinkBinding? = null
 
     override fun back() { navigation.pop(entryId) }
-    override fun selectColor() { navigation.dispatch(entryId, routes::openColor) }
     override fun youtube() = open(SettingsLink.Youtube)
     override fun otherApps() = open(SettingsLink.OtherApps)
 

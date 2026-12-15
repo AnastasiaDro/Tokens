@@ -41,11 +41,13 @@ internal fun IosSettingsRoute(
         isBackEnabled = state.saving,
     ) { /* Keep the destination until the write completes. */ }
     val dialog by viewModel.countDialog.collectAsStateWithLifecycle()
+    val color by viewModel.colorDialog.collectAsStateWithLifecycle()
     Box {
-        Box(if (dialog == null) Modifier else Modifier.clearAndSetSemantics { }) {
+        Box(if (dialog == null && color == null) Modifier else Modifier.clearAndSetSemantics { }) {
             IosSettingsScreen(state, viewModel::onAction)
         }
         dialog?.let { IosCountDialog(it) { action -> viewModel.onAction(SettingsAction.CountDialog(action)) } }
+        color?.let { IosColorDialog(it) { action -> viewModel.onAction(SettingsAction.ColorDialog(action)) } }
     }
 }
 

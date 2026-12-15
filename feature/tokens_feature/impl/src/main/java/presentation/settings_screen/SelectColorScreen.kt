@@ -2,6 +2,9 @@ package presentation.settings_screen
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.window.Dialog
+import com.cerebus.tokens.core.ui.GuardedDialogProperties
+import com.cerebus.tokens.core.ui.NavigationDialog
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -161,3 +164,11 @@ private const val MARKER_DIAMETER_DIVISOR = 2f
 private const val COLOR_CONTROL_HEIGHT_DP = 32
 private const val NO_SLIDER_BORDER_DP = 0
 private const val SLIDER_CORNER_RADIUS_DP = 6
+
+@Composable
+internal fun AndroidColorDialog(state: ColorUiState, onAction: (ColorAction) -> Unit) {
+    val cancel = { onAction(ColorAction.Cancel) }
+    Dialog(onDismissRequest = cancel, properties = GuardedDialogProperties) {
+        NavigationDialog(onDismissRequest = cancel) { SelectColorScreen(state, onAction) }
+    }
+}

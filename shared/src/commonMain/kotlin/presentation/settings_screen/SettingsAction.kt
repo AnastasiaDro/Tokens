@@ -6,6 +6,7 @@ sealed interface SettingsAction {
     data object BackClicked : SettingsAction
     data object SelectCountClicked : SettingsAction
     data class CountDialog(val action: SelectTokensNumberAction) : SettingsAction
+    data class ColorDialog(val action: ColorAction) : SettingsAction
     data object SelectColorClicked : SettingsAction
     data class AnimationChanged(val enabled: Boolean) : SettingsAction
     data class KeepBoardScreenOnChanged(val enabled: Boolean) : SettingsAction

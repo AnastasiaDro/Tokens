@@ -11,7 +11,6 @@ import data.effects.DataStoreWinEffectsRepository
 import data.persistence.effectsStore
 import data.persistence.tokensStore
 import data.tokens.DataStoreTokenBoardRepository
-import di.colorDialogModule
 import di.settingsModule
 import di.tokensModule
 import domain.repository.TokenBoardRepository
@@ -30,7 +29,7 @@ import presentation.tokens_screen.WinSoundPlayer
 private val observationScope = named("tokens-observation")
 
 val tokensFeatureModule = module {
-    includes(settingsModule(), colorDialogModule(), tokensModule())
+    includes(settingsModule(), tokensModule())
     single<TokensRoutes> { AndroidTokensRoutes(lazy { get<ReinforcementPhotoMediator>() }) }
 
     factory<WinSoundOutput> { WinSoundPlayer(get(), get<LoggerFactory>().createLogger("WinSoundPlayer")) }

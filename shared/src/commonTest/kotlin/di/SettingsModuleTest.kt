@@ -21,7 +21,6 @@ class SettingsModuleTest {
             val first = application.koin.get<SettingsNavigator> { parametersOf(navigation, FIRST) }
             val second = application.koin.get<SettingsNavigator> { parametersOf(navigation, SECOND) }
             assertNotSame(first, second)
-            first.selectColor()
             second.back()
         } finally {
             application.close()
@@ -30,7 +29,6 @@ class SettingsModuleTest {
 
     private object UnexpectedRoutes : TokensRoutes {
         override fun openSettings(nav: NavController): Nothing = error("No host")
-        override fun openColor(nav: NavController): Nothing = error("No host")
         override fun openPhoto(nav: NavController): Nothing = error("No host")
     }
 

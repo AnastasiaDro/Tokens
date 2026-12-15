@@ -287,6 +287,30 @@ class SettingsFlowTest {
         }
     }
 
+    @Test fun savedLegacyColorStackRestoresSettingsWithoutWriting() {
+        lateinit var settingsId: String
+        lateinit var savedStack: Bundle
+        launch().use { scenario ->
+            compose.onNodeWithTag(SETTINGS_COUNT_TAG).assertIsDisplayed()
+            scenario.onActivity { activity ->
+                val nav = activity.navController
+                settingsId = checkNotNull(nav.currentBackStackEntry).id
+                nav.navigate(ColorDestination)
+                savedStack = checkNotNull(nav.saveState())
+            }
+        }
+        val intent = Intent(InstrumentationRegistry.getInstrumentation().context, SettingsTestActivity::class.java)
+            .putExtra(SettingsTestActivity.EXTRA_NAV_STATE, savedStack)
+        ActivityScenario.launch<SettingsTestActivity>(intent).use { scenario ->
+            compose.onNodeWithTag(SETTINGS_COUNT_TAG).assertIsDisplayed()
+            scenario.onActivity { activity ->
+                assertEquals(settingsId, activity.navController.currentBackStackEntry?.id)
+            }
+            assertEquals(TOKEN_COLOR, board.board.value.color)
+            assertEquals(NO_WRITES, board.writes.get())
+        }
+    }
+
     @Test fun cancelDiscardsDraftAndReopeningUsesSavedCount() {
         launch().use {
             openCount()
@@ -302,7 +326,7 @@ class SettingsFlowTest {
         launch().use { scenario ->
             compose.onNodeWithText(context.getString(R.string.select_button_text)).performScrollTo().performClick()
             scenario.onActivity { activity ->
-                assertTrue(activity.navController.currentDestination!!.hasRoute<ColorDestination>())
+                assertTrue(activity.navController.currentDestination!!.hasRoute<TokensSettings>())
             }
             changeColor()
             compose.onNodeWithText(context.getString(CoreR.string.cancel)).performClick()
@@ -485,7 +509,7 @@ class SettingsFlowTest {
             compose.onNodeWithText(context.getString(CoreR.string.cancel)).assertIsNotEnabled()
             scenario.recreate()
             scenario.onActivity { activity ->
-                assertTrue(activity.navController.currentDestination!!.hasRoute<ColorDestination>())
+                assertTrue(activity.navController.currentDestination!!.hasRoute<TokensSettings>())
             }
             onView(isRoot()).inRoot(isDialog()).perform(pressBack())
             assertEquals(selected, previewColor())

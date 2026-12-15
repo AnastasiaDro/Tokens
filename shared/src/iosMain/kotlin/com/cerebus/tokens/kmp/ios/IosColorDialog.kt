@@ -3,9 +3,7 @@ package com.cerebus.tokens.kmp.ios
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Slider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -14,7 +12,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -25,60 +22,42 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.window.DialogProperties
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import org.jetbrains.compose.resources.stringResource
 import presentation.settings_screen.ColorAction
+import presentation.settings_screen.ColorUiState
 import presentation.settings_screen.ColorDialogAppearance
-import presentation.settings_screen.ColorDialogRoute
 import presentation.settings_screen.ColorDialogText
 import presentation.settings_screen.ColorPickerSlots
 import presentation.settings_screen.ColorPreview
-import presentation.settings_screen.SelectColorViewModel
 import presentation.settings_screen.SharedColorDialog
 import tokens.shared.generated.resources.*
 
-internal val IosColorDialogProperties = DialogProperties(
-    dismissOnBackPress = false,
-    dismissOnClickOutside = false,
-    usePlatformDefaultWidth = false,
-)
-
 @Composable
-internal fun IosColorDialog(viewModel: SelectColorViewModel, closeDialog: () -> Unit) {
-    ColorDialogRoute(viewModel, closeDialog) { state, onAction ->
-        val cancel by rememberUpdatedState { onAction(ColorAction.Cancel) }
-        NavigationBackHandler(state = rememberNavigationEventState(NavigationEventInfo.None)) { cancel() }
-        val paletteDescription = stringResource(Res.string.color_palette)
-        val previewDescription = stringResource(Res.string.selected_color_preview)
-        val brightness = stringResource(Res.string.brightness)
-        Box(
-            Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { cancel() } },
-            contentAlignment = Alignment.Center,
-        ) {
-            SharedColorDialog(
-                state, onAction,
-                text = ColorDialogText(
-                    title = stringResource(Res.string.color_title),
-                    brightness = brightness,
-                    historyTitle = stringResource(Res.string.recent_colors),
-                    emptyHistory = stringResource(Res.string.no_recent_colors),
-                    presetsTitle = stringResource(Res.string.quick_selection),
-                    readRetry = stringResource(Res.string.colors_read_retry),
-                    saveError = stringResource(Res.string.save_error),
-                    cancel = stringResource(Res.string.cancel),
-                    confirm = stringResource(Res.string.select),
-                    loading = stringResource(Res.string.colors_loading),
-                ),
-                appearance = ColorDialogAppearance.Ios,
-                dialogTag = IOS_COLOR_DIALOG_TAG,
-                panelModifier = Modifier.pointerInput(Unit) { detectTapGestures { /* Keep taps inside. */ } },
-            ) { pickerState, onSelect ->
-                IosColorPicker(requireNotNull(pickerState.color), pickerState.editable, onSelect,
-                    paletteDescription, brightness, previewDescription)
-            }
+internal fun IosColorDialog(state: ColorUiState, onAction: (ColorAction) -> Unit) {
+    val paletteDescription = stringResource(Res.string.color_palette)
+    val previewDescription = stringResource(Res.string.selected_color_preview)
+    val brightness = stringResource(Res.string.brightness)
+    IosSettingsModal(onDismiss = { onAction(ColorAction.Cancel) }) {
+        SharedColorDialog(
+            state, onAction,
+            text = ColorDialogText(
+                title = stringResource(Res.string.color_title),
+                brightness = brightness,
+                historyTitle = stringResource(Res.string.recent_colors),
+                emptyHistory = stringResource(Res.string.no_recent_colors),
+                presetsTitle = stringResource(Res.string.quick_selection),
+                readRetry = stringResource(Res.string.colors_read_retry),
+                saveError = stringResource(Res.string.save_error),
+                cancel = stringResource(Res.string.cancel),
+                confirm = stringResource(Res.string.select),
+                loading = stringResource(Res.string.colors_loading),
+            ),
+            appearance = ColorDialogAppearance.Ios,
+            dialogTag = IOS_COLOR_DIALOG_TAG,
+            panelModifier = Modifier.pointerInput(Unit) { detectTapGestures { /* Keep taps inside. */ } },
+        ) { pickerState, onSelect ->
+            IosColorPicker(requireNotNull(pickerState.color), pickerState.editable, onSelect,
+                paletteDescription, brightness, previewDescription)
         }
     }
 }

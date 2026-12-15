@@ -70,7 +70,7 @@ class IosBoardLifecycleTest {
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    @Test fun theActualGraphKeepsOnlyBoardBackedDialogsActive() {
+    @Test fun theActualGraphKeepsBoardActiveUnderPhotoAndStopsItInSettings() {
         Dispatchers.setMain(Dispatchers.Unconfined)
         val store = ViewModelStore()
         try {
@@ -94,9 +94,7 @@ class IosBoardLifecycleTest {
                     assertEquals(listOf("start", "stop", "start"), events)
                     nav.popBackStack()
                     nav.navigate(Settings)
-                    nav.navigate(IosColorDestination)
                     assertEquals(listOf("start", "stop", "start", "stop"), events)
-                    nav.popBackStack()
                     nav.popBackStack()
                     assertEquals(listOf("start", "stop", "start", "stop", "start"), events)
                 }

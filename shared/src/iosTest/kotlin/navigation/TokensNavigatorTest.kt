@@ -22,7 +22,6 @@ class TokensNavigatorTest {
         }
         val routes = object : TokensRoutes {
             override fun openSettings(nav: NavController) { nav.navigate(SETTINGS) }
-            override fun openColor(nav: NavController) = error("Unexpected color")
             override fun openPhoto(nav: NavController) { nav.navigate(PHOTO) }
         }
         val app = AppNavigation()

@@ -9,7 +9,6 @@ import presentation.tokens_screen.TokensAction
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
-import di.colorDialogViewModel
 import di.photoDialogViewModel
 import di.settingsViewModel
 import di.tokensViewModel
@@ -29,9 +28,6 @@ internal fun NavGraphBuilder.iosTokensGraph(nav: NavController, lifecycle: IosBo
         }
     }
     composable<Settings> { IosSettingsRoute(settingsViewModel(it)) }
-    guardedDialog<IosColorDestination>(nav, IosColorDialogProperties) { entry, close ->
-        IosColorDialog(colorDialogViewModel(entry), close)
-    }
     guardedDialog<IosPhotoDestination>(nav, IosPhotoDialogProperties) { entry, close ->
         IosPhotoRoute(photoDialogViewModel(entry), close)
     }
