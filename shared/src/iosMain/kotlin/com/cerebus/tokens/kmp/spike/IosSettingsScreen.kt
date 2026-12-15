@@ -72,12 +72,7 @@ private fun IosSettingsScreen(state: SettingsUiState, onAction: (SettingsAction)
         readRetry = stringResource(Res.string.settings_read_retry),
         writeRetry = stringResource(Res.string.save_retry),
     )
-    val typography = MaterialTheme.typography
-    val tabletTypography = typography.copy(
-        bodyLarge = typography.bodyLarge.copy(fontSize = TABLET_BODY_SIZE, lineHeight = TABLET_BODY_LINE_HEIGHT),
-        titleMedium = typography.titleMedium.copy(fontSize = TABLET_TITLE_SIZE, lineHeight = TABLET_TITLE_LINE_HEIGHT),
-    )
-    SharedSettingsScreen(state, onAction, text, painterResource(Res.drawable.author), tabletTypography, navigationIcon = {
+    SharedSettingsScreen(state, onAction, text, painterResource(Res.drawable.author), navigationIcon = {
         IconButton(onClick = { onAction(SettingsAction.BackClicked) }, enabled = !state.saving,
             modifier = Modifier.semantics { contentDescription = backDescription }) {
             Text("‹", color = MaterialTheme.colorScheme.primary,
@@ -98,10 +93,6 @@ internal fun iosSettingsLinks(): (SettingsLink) -> Unit {
 }
 
 private val BACK_ICON_SIZE = 32.sp
-private val TABLET_BODY_SIZE = 20.sp
-private val TABLET_BODY_LINE_HEIGHT = 28.sp
-private val TABLET_TITLE_SIZE = 26.sp
-private val TABLET_TITLE_LINE_HEIGHT = 32.sp
 private const val YEAR_FORMAT = "yyyy"
 private const val CAREER_START_YEAR = 2013
 private const val CURRENT_YEAR_FALLBACK = 2026
