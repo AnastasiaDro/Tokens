@@ -1,5 +1,6 @@
 package com.cerebus.tokens
 
+import navigation.AppNavigationHost
 import android.os.Bundle
 import android.graphics.Color
 import androidx.activity.ComponentActivity
@@ -50,12 +51,14 @@ class MainActivity : ComponentActivity() {
                 TokensTheme {
                     val controller = rememberNavController()
                     navController = controller
-                    NavHost(controller, startDestination = TokensGraph,
-                        enterTransition = { EnterTransition.None }, exitTransition = { ExitTransition.None }) {
-                        tokensMediator.registerGraph(this, controller)
-                        photoMediator.registerGraph(this, controller)
+                    AppNavigationHost(controller, this@MainActivity) {
+                        NavHost(controller, startDestination = TokensGraph,
+                            enterTransition = { EnterTransition.None }, exitTransition = { ExitTransition.None }) {
+                            tokensMediator.registerGraph(this, controller)
+                            photoMediator.registerGraph(this, controller)
+                        }
+                        TokensOrientationEffect(controller)
                     }
-                    TokensOrientationEffect(controller)
                 }
             }
         }

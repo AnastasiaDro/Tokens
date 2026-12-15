@@ -23,6 +23,10 @@ import presentation.settings_screen.COLOR_CLOSE_TAG
 import presentation.settings_screen.quickColorTag
 import presentation.settings_screen.recentColorTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.navigation.NavHostController
+import navigation.AppNavigation
+import org.koin.core.context.GlobalContext
+import org.koin.core.parameter.parametersOf
 import androidx.navigation.NavDestination.Companion.hasRoute
 import com.cerebus.tokens.feature.tokens_feature.ColorDestination
 import com.cerebus.tokens.feature.tokens_feature.api.TokensBoard
@@ -92,6 +96,7 @@ class SettingsFlowTest {
         startKoin {
             androidContext(context)
             modules(tokensFeatureModule, module {
+                factory { (navigation: AppNavigation, entryId: String) -> TestNavigator(navigation, entryId) }
                 single<TokenBoardRepository> {
                     object : TokenBoardRepository by board {
                         override val board = this@SettingsFlowTest.board.board.onStart { boardReads.incrementAndGet() }
@@ -136,6 +141,44 @@ class SettingsFlowTest {
                 assertTrue(setProgress(count.toFloat()))
             }
         compose.onNodeWithTag(COUNT_VALUE_TAG).assertTextEquals(count.toString())
+    }
+
+    @Test fun rootNavigationSurvivesRecreationAndRejectsAnEntryUnderSettings() {
+        launch(startBoard = true).use { scenario ->
+            compose.onNodeWithTag(sharedTokenTag(board.board.value.tokens.first().id)).assertIsDisplayed()
+            lateinit var boardId: String
+            scenario.onActivity { boardId = checkNotNull(it.navController.currentBackStackEntry).id }
+            compose.onNodeWithContentDescription(context.getString(R.string.tokens_menu)).performClick()
+            compose.onNodeWithText(context.getString(R.string.settings)).performClick()
+            compose.onNodeWithTag(SETTINGS_COUNT_TAG).assertIsDisplayed()
+
+            lateinit var navigation: AppNavigation
+            lateinit var originalController: NavHostController
+            lateinit var settingsId: String
+            lateinit var navigator: TestNavigator
+            scenario.onActivity {
+                navigation = it.appNavigation
+                originalController = it.navController
+                settingsId = checkNotNull(it.navController.currentBackStackEntry).id
+                navigator = GlobalContext.get().get { parametersOf(navigation, settingsId) }
+            }
+            scenario.recreate()
+            compose.onNodeWithTag(SETTINGS_COUNT_TAG).assertIsDisplayed()
+            scenario.onActivity {
+                assertTrue(it.appNavigation === navigation)
+                assertTrue(it.navController !== originalController)
+                assertEquals(settingsId, it.navController.currentBackStackEntry?.id)
+                assertFalse(navigation.pop(boardId))
+                assertTrue(navigator.back())
+                assertEquals(boardId, it.navController.currentBackStackEntry?.id)
+                assertFalse(navigator.back())
+            }
+            compose.onNodeWithTag(sharedTokenTag(board.board.value.tokens.first().id)).assertIsDisplayed()
+        }
+    }
+
+    private class TestNavigator(private val navigation: AppNavigation, private val entryId: String) {
+        fun back() = navigation.pop(entryId)
     }
 
     @Test fun boardAndSettingsShareOneRepositoryObservationAcrossNavigation() {

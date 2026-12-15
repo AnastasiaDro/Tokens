@@ -1,5 +1,9 @@
 package presentation
 
+import navigation.AppNavigation
+import navigation.AppNavigationHost
+import navigation.LocalAppNavigation
+import androidx.compose.runtime.SideEffect
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -16,6 +20,8 @@ import org.koin.core.context.GlobalContext
 class SettingsTestActivity : ComponentActivity() {
     lateinit var navController: NavHostController
         private set
+    lateinit var appNavigation: AppNavigation
+        private set
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val mediator = GlobalContext.get().get<TokensMediator>()
@@ -24,9 +30,13 @@ class SettingsTestActivity : ComponentActivity() {
             TokensTheme {
                 val controller = rememberNavController()
                 navController = controller
-                NavHost(controller, startDestination = TokensGraph,
-                    enterTransition = { EnterTransition.None }, exitTransition = { ExitTransition.None }) {
-                    mediator.registerGraph(this, controller, start)
+                AppNavigationHost(controller, this@SettingsTestActivity) {
+                    val navigation = LocalAppNavigation.current
+                    SideEffect { appNavigation = navigation }
+                    NavHost(controller, startDestination = TokensGraph,
+                        enterTransition = { EnterTransition.None }, exitTransition = { ExitTransition.None }) {
+                        mediator.registerGraph(this, controller, start)
+                    }
                 }
             }
         }

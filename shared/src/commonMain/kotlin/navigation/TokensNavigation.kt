@@ -14,7 +14,7 @@ fun NavController.navigateFromBoard(
     openCount: (Int) -> Unit,
     openPhoto: () -> Unit,
 ) {
-    if (!isCurrent(entry)) return
+    if (!isCurrentEntry(entry.id)) return
     when (destination) {
         TokensNavigator.Destination.Settings -> openSettings()
         is TokensNavigator.Destination.SelectCount -> openCount(destination.count)
@@ -29,7 +29,7 @@ fun NavController.navigateFromSettings(
     openColor: () -> Unit,
     openLink: (SettingsLink) -> Unit,
 ) {
-    if (!isCurrent(entry)) return
+    if (!isCurrentEntry(entry.id)) return
     when (destination) {
         SettingsNavigator.Destination.Back -> popBackStack()
         is SettingsNavigator.Destination.SelectCount -> openCount(destination.count)
@@ -41,7 +41,7 @@ fun NavController.navigateFromSettings(
 
 /** Completion belongs to one opening, including when a new entry has the same route. */
 fun NavController.popEntryIfCurrent(entry: NavBackStackEntry): Boolean =
-    isCurrent(entry) && popBackStack()
+    isCurrentEntry(entry.id) && popBackStack()
 
-private fun NavController.isCurrent(entry: NavBackStackEntry): Boolean =
-    currentBackStackEntry?.id == entry.id
+internal fun NavController.isCurrentEntry(entryId: String): Boolean =
+    currentBackStackEntry?.id == entryId

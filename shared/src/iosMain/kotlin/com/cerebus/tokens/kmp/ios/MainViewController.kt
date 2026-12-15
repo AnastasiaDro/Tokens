@@ -1,5 +1,6 @@
 package com.cerebus.tokens.kmp.ios
 
+import navigation.AppNavigationHost
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -77,50 +78,52 @@ internal object IosApp {
                     }
                 }
             }
-            KoinIsolatedContext(settingsKoinApplication) {
-                // Explicit slides keep the interactive back gesture without the default blackout layer.
-                NavHost(
-                    nav,
-                    startDestination = Board,
-                    enterTransition = {
-                        slideIntoContainer(SlideDirection.Start, tween(SETTINGS_TRANSITION_MILLIS, easing = LinearEasing))
-                    },
-                    exitTransition = {
-                        slideOutOfContainer(SlideDirection.Start, tween(SETTINGS_TRANSITION_MILLIS, easing = LinearEasing)) {
-                            (it * BOARD_SLIDE_FRACTION).toInt()
-                        }
-                    },
-                    popEnterTransition = {
-                        slideIntoContainer(SlideDirection.End, tween(SETTINGS_TRANSITION_MILLIS, easing = LinearEasing)) {
-                            (it * BOARD_SLIDE_FRACTION).toInt()
-                        }
-                    },
-                    popExitTransition = {
-                        slideOutOfContainer(SlideDirection.End, tween(SETTINGS_TRANSITION_MILLIS, easing = LinearEasing))
-                    },
-                ) {
-                    tokensDestinations<Board, Settings, IosCountDestination, IosColorDestination>(
-                        nav = nav,
-                        settingsRoute = Settings,
-                        countRoute = ::IosCountDestination,
-                        colorRoute = IosColorDestination,
-                        countProperties = IosCountDialogProperties,
-                        colorProperties = IosColorDialogProperties,
-                        openPhoto = { nav.navigate(IosPhotoDestination) { launchSingleTop = true } },
-                        settingsLinks = { iosSettingsLinks() },
-                        board = { entry, onNavigate ->
-                            val viewModel = tokensViewModel(entry)
-                            IosTokensEffects(entry.id, viewModel, lifecycle)
-                            TokensRoute(viewModel, onNavigate = onNavigate) { state, onAction ->
-                                IosTokensScreen(state, onAction)
+            AppNavigationHost(nav) {
+                KoinIsolatedContext(settingsKoinApplication) {
+                    // Explicit slides keep the interactive back gesture without the default blackout layer.
+                    NavHost(
+                        nav,
+                        startDestination = Board,
+                        enterTransition = {
+                            slideIntoContainer(SlideDirection.Start, tween(SETTINGS_TRANSITION_MILLIS, easing = LinearEasing))
+                        },
+                        exitTransition = {
+                            slideOutOfContainer(SlideDirection.Start, tween(SETTINGS_TRANSITION_MILLIS, easing = LinearEasing)) {
+                                (it * BOARD_SLIDE_FRACTION).toInt()
                             }
                         },
-                        settings = { entry, onNavigate -> IosSettingsRoute(settingsViewModel(entry), onNavigate) },
-                        count = { entry, closeDialog -> IosCountDialog(entry, countDialogViewModel(entry), closeDialog) },
-                        color = { entry, closeDialog -> IosColorDialog(colorDialogViewModel(entry), closeDialog) },
-                    )
-                    photoDestination<IosPhotoDestination>(nav, IosPhotoDialogProperties) { entry, closeDialog ->
-                        IosPhotoRoute(photoDialogViewModel(entry), closeDialog)
+                        popEnterTransition = {
+                            slideIntoContainer(SlideDirection.End, tween(SETTINGS_TRANSITION_MILLIS, easing = LinearEasing)) {
+                                (it * BOARD_SLIDE_FRACTION).toInt()
+                            }
+                        },
+                        popExitTransition = {
+                            slideOutOfContainer(SlideDirection.End, tween(SETTINGS_TRANSITION_MILLIS, easing = LinearEasing))
+                        },
+                    ) {
+                        tokensDestinations<Board, Settings, IosCountDestination, IosColorDestination>(
+                            nav = nav,
+                            settingsRoute = Settings,
+                            countRoute = ::IosCountDestination,
+                            colorRoute = IosColorDestination,
+                            countProperties = IosCountDialogProperties,
+                            colorProperties = IosColorDialogProperties,
+                            openPhoto = { nav.navigate(IosPhotoDestination) { launchSingleTop = true } },
+                            settingsLinks = { iosSettingsLinks() },
+                            board = { entry, onNavigate ->
+                                val viewModel = tokensViewModel(entry)
+                                IosTokensEffects(entry.id, viewModel, lifecycle)
+                                TokensRoute(viewModel, onNavigate = onNavigate) { state, onAction ->
+                                    IosTokensScreen(state, onAction)
+                                }
+                            },
+                            settings = { entry, onNavigate -> IosSettingsRoute(settingsViewModel(entry), onNavigate) },
+                            count = { entry, closeDialog -> IosCountDialog(entry, countDialogViewModel(entry), closeDialog) },
+                            color = { entry, closeDialog -> IosColorDialog(colorDialogViewModel(entry), closeDialog) },
+                        )
+                        photoDestination<IosPhotoDestination>(nav, IosPhotoDialogProperties) { entry, closeDialog ->
+                            IosPhotoRoute(photoDialogViewModel(entry), closeDialog)
+                        }
                     }
                 }
             }
