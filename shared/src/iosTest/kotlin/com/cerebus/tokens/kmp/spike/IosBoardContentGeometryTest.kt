@@ -67,9 +67,8 @@ class IosBoardContentGeometryTest {
         assertEquals(TABLET_TOKEN_GAP, tablet.tokens.horizontalGap)
         assertEquals(TABLET_TOKEN_GAP, portrait.tokens.gap)
         assertEquals(PORTRAIT_HORIZONTAL_GAP, portrait.tokens.horizontalGap)
-        assertEquals(PORTRAIT_SHIFT * CENTER_DIVISOR, portrait.boardTop)
         assertEquals(NO_SIZE, tablet.boardTop)
-        assertEquals(portrait.boardTop, plan(AIR_HEIGHT, AIR_WIDTH, MAX_COUNT, showPhoto = false).boardTop)
+        assertEquals(PORTRAIT_SHIFT * CENTER_DIVISOR, plan(AIR_HEIGHT, AIR_WIDTH, MAX_COUNT, showPhoto = false).boardTop)
         assertTrue(phone.photoSize >= MINIMUM_DIAMETER)
         assertTrue(tablet.photoSize >= MINIMUM_DIAMETER)
         assertTrue(portrait.photoSize in PORTRAIT_PHOTO_RANGE)
@@ -78,6 +77,36 @@ class IosBoardContentGeometryTest {
         assertEquals(PHOTO_GAP, portraitGridTop - assertNotNull(portrait.photoTop) - portrait.photoSize)
         assertTrue(narrowPortrait.photoBelow)
         assertNull(narrowPortrait.photoTop)
+    }
+
+    @Test
+    fun portraitAirAddsRowsBelowTheSamePhotoAndFirstRow() {
+        val first = plan(AIR_HEIGHT, AIR_WIDTH, MIN_COUNT)
+        val firstTop = assertNotNull(first.photoTop)
+        assertEquals(AIR_HEIGHT / CENTER_DIVISOR, first.photoSize)
+        for (count in MIN_COUNT..MAX_COUNT) {
+            val layout = plan(AIR_HEIGHT, AIR_WIDTH, count)
+            assertEquals(firstTop, layout.photoTop)
+            assertEquals(first.photoSize, layout.photoSize)
+            val gridTop = layout.boardTop + (layout.boardHeight - layout.tokens.height) / CENTER_DIVISOR
+            assertEquals(firstTop + first.photoSize + PHOTO_GAP, gridTop)
+            assertTrue(gridTop + layout.tokens.height <= AIR_WIDTH)
+        }
+    }
+
+    @Test
+    fun portraitUsesBothMarginsBeforeReducingPhoto() {
+        val fullSize = AIR_HEIGHT / CENTER_DIVISOR
+        val gridHeight = ROWS_AT_MAX_COUNT * (TABLET_DIAMETER + TABLET_TOKEN_GAP) - TABLET_TOKEN_GAP
+        val exactHeight = fullSize + PHOTO_GAP + gridHeight
+        val exact = plan(AIR_HEIGHT, exactHeight, MAX_COUNT)
+        assertEquals(fullSize, exact.photoSize)
+        assertEquals(NO_SIZE, exact.photoTop)
+        val tight = plan(AIR_HEIGHT, exactHeight - PHOTO_GAP, MAX_COUNT)
+        assertEquals(fullSize - PHOTO_GAP, tight.photoSize)
+        assertEquals(NO_SIZE, tight.photoTop)
+        assertEquals(TABLET_DIAMETER, tight.tokens.diameter)
+        assertEquals(gridHeight, tight.boardHeight)
     }
 
     @Test

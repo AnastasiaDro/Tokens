@@ -81,16 +81,22 @@ internal fun tabletBoardContentGeometry(
     val base = calculateTokenBoardGeometry(width, height, count, preferredDiameter, preferredGap, minimumDiameter)
     if (portrait) {
         val tokens = base.copy(horizontalGap = minOf(base.horizontalGap, portraitHorizontalGap))
-        val layout = if (showPhoto) {
-            photoAboveCenteredBoard(width, height, tokens, photoLimit, photoGap, minimumDiameter)
-        } else {
-            BoardContentGeometry(width, height, tokens, NO_SIZE, true)
+        if (showPhoto) {
+            val lastPossibleTop = height - tokens.height
+            val photo = minOf(photoLimit, width / PHOTO_CROSS_AXIS_DIVISOR, lastPossibleTop - photoGap)
+            if (photo >= minimumDiameter) {
+                // Anchor the first row as for a single row. Grow down, then use the top margin.
+                val anchor = (height - tokens.diameter) / CENTER_DIVISOR + portraitShift
+                val gridTop = anchor.coerceIn(photo + photoGap, lastPossibleTop)
+                // SharedTokenBoard centers its rows. Keep its swipe area extended to the bottom.
+                val boardTop = gridTop * CENTER_DIVISOR - lastPossibleTop
+                return BoardContentGeometry(width, height - boardTop, tokens, photo, false,
+                    photoTop = gridTop - photoGap - photo, boardTop = boardTop)
+            }
         }
         val shift = minOf(portraitShift, (height - tokens.height) / CENTER_DIVISOR)
-        // Keep the board's bottom edge in the window while shifting its center and the photo together.
         val topInset = shift * CENTER_DIVISOR
-        return layout.copy(boardHeight = height - topInset, boardTop = topInset,
-            photoTop = layout.photoTop?.plus(shift))
+        return BoardContentGeometry(width, height - topInset, tokens, NO_SIZE, true, boardTop = topInset)
     }
     if (!showPhoto) return BoardContentGeometry(width, height, base, NO_SIZE, false)
 
