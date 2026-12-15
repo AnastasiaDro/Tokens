@@ -130,7 +130,7 @@ class SettingsViewModelTest {
         val source = SettingsSource({ observations.value }, observations, retryRead)
         val factory = viewModelFactory {
             initializer {
-                SettingsViewModel(source, SettingsWriteDelegate(effects, FakeReinforcement), SettingsNavigator())
+                SettingsViewModel(source, SettingsWriteDelegate(effects, FakeReinforcement), RecordingSettingsNavigator())
             }
         }
         return ViewModelProvider.create(store, factory)[SettingsViewModel::class]

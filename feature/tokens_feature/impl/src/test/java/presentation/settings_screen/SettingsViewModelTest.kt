@@ -23,8 +23,8 @@ class SettingsViewModelTest {
     private val tokens = FakeBoardRepository()
     private val effects = FakeEffectsRepository()
     private val reinforcement = FakeReinforcementRepository()
-    private val navigator = SettingsNavigator()
-    private val destinations = mutableListOf<SettingsNavigator.Destination>()
+    private val navigator = RecordingSettingsNavigator()
+    private val destinations = mutableListOf<RecordingSettingsNavigator.Destination>()
     private lateinit var binding: AutoCloseable
     private lateinit var source: TokensObservationSource
     private lateinit var vm: SettingsViewModel
@@ -50,10 +50,10 @@ class SettingsViewModelTest {
         vm.onAction(SettingsAction.SelectColorClicked)
         vm.onAction(SettingsAction.YoutubeClicked)
         vm.onAction(SettingsAction.OtherAppsClicked)
-        val expected = listOf(SettingsNavigator.Destination.Back,
-            SettingsNavigator.Destination.SelectCount(CHANGED_COUNT),
-            SettingsNavigator.Destination.SelectColor, SettingsNavigator.Destination.Youtube,
-            SettingsNavigator.Destination.OtherApps)
+        val expected = listOf(RecordingSettingsNavigator.Destination.Back,
+            RecordingSettingsNavigator.Destination.SelectCount(CHANGED_COUNT),
+            RecordingSettingsNavigator.Destination.SelectColor, RecordingSettingsNavigator.Destination.Youtube,
+            RecordingSettingsNavigator.Destination.OtherApps)
         assertEquals(expected, destinations)
         vm.state.first()
         vm.state.first()
@@ -78,7 +78,7 @@ class SettingsViewModelTest {
         editActions.forEach(vm::onAction)
         vm.onAction(SettingsAction.OtherAppsClicked)
         runCurrent()
-        assertEquals(listOf(SettingsNavigator.Destination.Youtube, SettingsNavigator.Destination.OtherApps), destinations)
+        assertEquals(listOf(RecordingSettingsNavigator.Destination.Youtube, RecordingSettingsNavigator.Destination.OtherApps), destinations)
         assertEquals(NO_WRITES, effects.writeAttempts)
         assertFalse(reinforcement.settings.value.enabled)
     }
@@ -133,7 +133,7 @@ class SettingsViewModelTest {
         assertTrue(vm.state.value.writeFailure)
         assertTrue(vm.state.value.effects!!.animation)
         vm.onAction(SettingsAction.SelectColorClicked)
-        assertEquals(listOf(SettingsNavigator.Destination.SelectColor), destinations)
+        assertEquals(listOf(RecordingSettingsNavigator.Destination.SelectColor), destinations)
         effects.failWrite = false
         vm.onAction(SettingsAction.RetryClicked)
         runCurrent()

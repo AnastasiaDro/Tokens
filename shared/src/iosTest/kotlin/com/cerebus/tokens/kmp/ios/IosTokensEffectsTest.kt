@@ -24,7 +24,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import presentation.tokens_screen.TokensAction
-import presentation.tokens_screen.TokensNavigator
+import presentation.tokens_screen.RecordingTokensNavigator
 import presentation.tokens_screen.TokensObservation
 import presentation.tokens_screen.TokensSnapshot
 import presentation.tokens_screen.TokensSource
@@ -142,7 +142,7 @@ class IosTokensEffectsTest {
     private fun TestScope.withBoard(
         keepScreenOn: Boolean = false,
         test: (
-            TokensViewModel, IosBoardLifecycle, BoardRepository, TokensNavigator,
+            TokensViewModel, IosBoardLifecycle, BoardRepository, RecordingTokensNavigator,
         ) -> Unit,
     ) {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
@@ -154,7 +154,7 @@ class IosTokensEffectsTest {
                 observations = repository.board.map { it.observed(keepScreenOn) },
                 retry = {},
             )
-            val navigator = TokensNavigator()
+            val navigator = RecordingTokensNavigator()
             val factory = viewModelFactory { initializer { TokensViewModel(repository, source, navigator) } }
             val model = ViewModelProvider.create(store, factory)[TokensViewModel::class]
             val lifecycle = IosBoardLifecycle().apply {

@@ -19,6 +19,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import okio.FileSystem
 import okio.Path.Companion.toPath
 import org.koin.dsl.koinApplication
+import org.koin.core.parameter.parametersOf
+import navigation.AppNavigation
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSUUID
 import presentation.settings_screen.SettingsAction
@@ -50,8 +52,8 @@ class IosTokensSourceTest {
             assertSame(source.tokensSource, application.koin.get<TokensSource>())
             assertSame(source.settingsSource, application.koin.get<SettingsSource>())
             val factory = viewModelFactory {
-                initializer { application.koin.get<TokensViewModel>() }
-                initializer { application.koin.get<SettingsViewModel>() }
+                initializer { application.koin.get<TokensViewModel> { parametersOf(AppNavigation(), BOARD_ENTRY) } }
+                initializer { application.koin.get<SettingsViewModel> { parametersOf(AppNavigation(), SETTINGS_ENTRY) } }
             }
             val viewModel = ViewModelProvider.create(store, factory)[TokensViewModel::class]
             val observed = withTimeoutOrNull(TEST_TIMEOUT_MS) { source.state.first { it.ready } }
@@ -95,6 +97,8 @@ class IosTokensSourceTest {
     }
 
     private companion object {
+        const val SETTINGS_ENTRY = "settings-test"
+        const val BOARD_ENTRY = "board-test"
         const val TEST_TIMEOUT_MS = 5_000L
     }
 }

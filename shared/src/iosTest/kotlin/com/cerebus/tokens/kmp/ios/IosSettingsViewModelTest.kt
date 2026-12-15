@@ -25,11 +25,14 @@ import kotlinx.coroutines.withTimeoutOrNull
 import okio.FileSystem
 import okio.Path.Companion.toPath
 import org.koin.dsl.koinApplication
+import org.koin.core.parameter.parametersOf
+import navigation.AppNavigation
+import presentation.settings_screen.SettingsWriteDelegate
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSUUID
 import presentation.settings_screen.SettingsAction
-import presentation.settings_screen.SettingsNavigator
-import presentation.settings_screen.SettingsNavigator.Destination
+import presentation.settings_screen.RecordingSettingsNavigator
+import presentation.settings_screen.RecordingSettingsNavigator.Destination
 import presentation.settings_screen.SettingsViewModel
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -51,7 +54,7 @@ class IosSettingsViewModelTest {
             val repositories = IosRepositories(directory, scope)
             val source = TokensObservationSource(repositories.tokens, repositories.effects, repositories.reinforcement, scope)
             application.modules(iosSettingsModule(source, repositories))
-            val factory = viewModelFactory { initializer { application.koin.get<SettingsViewModel>() } }
+            val factory = viewModelFactory { initializer { application.koin.get<SettingsViewModel> { parametersOf(AppNavigation(), TEST_ENTRY) } } }
             val viewModel = ViewModelProvider.create(store, factory)[SettingsViewModel::class]
             val loaded = withTimeoutOrNull(TEST_TIMEOUT_MS) { viewModel.state.first { it.editable } }
             assertTrue(loaded != null, "Settings did not load: ${viewModel.state.value}")
@@ -89,20 +92,6 @@ class IosSettingsViewModelTest {
         }
     }
 
-    @Test fun disposingOldNavigatorBindingKeepsCurrentOne() {
-        val navigator = SettingsNavigator()
-        var destination: Destination? = null
-        val onNavigate: (Destination) -> Unit = { destination = it }
-        val old = navigator.bind(onNavigate)
-        val current = navigator.bind(onNavigate)
-        old.close()
-        navigator.selectCount(TEST_COUNT)
-        assertEquals(Destination.SelectCount(TEST_COUNT), destination)
-        current.close()
-        navigator.back()
-        assertEquals(Destination.SelectCount(TEST_COUNT), destination)
-    }
-
     @Test fun countActionUsesCurrentBoardCountAndObservesSavedChange() = runBlocking {
         val directory = (NSTemporaryDirectory() + "tokens-settings-count-test-" + NSUUID().UUIDString).toPath()
         val job = SupervisorJob()
@@ -112,12 +101,18 @@ class IosSettingsViewModelTest {
             val repositories = IosRepositories(directory, scope)
             val source = TokensObservationSource(repositories.tokens, repositories.effects, repositories.reinforcement, scope)
             application.modules(iosSettingsModule(source, repositories))
-            val factory = viewModelFactory { initializer { application.koin.get<SettingsViewModel>() } }
+            val navigator = RecordingSettingsNavigator()
+            val factory = viewModelFactory {
+                initializer {
+                    SettingsViewModel(source.settingsSource,
+                        SettingsWriteDelegate(repositories.effects, repositories.reinforcement), navigator)
+                }
+            }
             val viewModel = ViewModelProvider.create(store, factory)[SettingsViewModel::class]
             val initial = withTimeoutOrNull(TEST_TIMEOUT_MS) { viewModel.state.first { it.editable } }
             assertTrue(initial != null, "Settings did not load")
             var destination: Destination? = null
-            val binding = viewModel.navigator.bind { destination = it }
+            val binding = navigator.bind { destination = it }
 
             viewModel.onAction(SettingsAction.SelectCountClicked)
             assertEquals(Destination.SelectCount(initial.count!!), destination)
@@ -152,6 +147,7 @@ class IosSettingsViewModelTest {
 
     private companion object {
         const val TEST_TIMEOUT_MS = 5_000L
+        const val TEST_ENTRY = "settings-test"
         const val TEST_COUNT = 12
         val TEST_COLOR = 0xFF673AB7.toInt()
     }

@@ -3,13 +3,11 @@ package com.cerebus.tokens.feature.tokens_feature
 import androidx.navigation.*
 import com.cerebus.tokens.core.ui.*
 import com.cerebus.tokens.feature.tokens_feature.api.*
-import com.cerebus.tokens.reinforcement_photo.api.ReinforcementPhotoMediator
 import kotlinx.serialization.Serializable
 import di.colorDialogViewModel
 import di.countDialogViewModel
 import di.settingsViewModel
 import di.tokensViewModel
-import org.koin.core.context.GlobalContext
 import navigation.tokensDestinations
 import presentation.settings_screen.*
 import presentation.tokens_screen.*
@@ -22,22 +20,17 @@ internal class TokensMediatorImpl : TokensMediator {
         builder.navigation<TokensGraph>(startDestination = if (startEntry == TokensEntry.BOARD) TokensBoard else TokensSettings) {
             tokensDestinations<TokensBoard, TokensSettings, CountDestination, ColorDestination>(
                 nav = navController,
-                settingsRoute = TokensSettings,
-                countRoute = ::CountDestination,
-                colorRoute = ColorDestination,
                 countProperties = GuardedDialogProperties,
                 colorProperties = GuardedDialogProperties,
                 settingsDeepLinks = listOf(navDeepLink { uriPattern = SETTINGS_DEEP_LINK }),
-                openPhoto = { GlobalContext.get().get<ReinforcementPhotoMediator>().open(navController) },
-                settingsLinks = { androidSettingsLinks() },
-                board = { entry, onNavigate ->
+                board = { entry ->
                     val vm = tokensViewModel(entry)
                     TokensLifecycle(vm)
-                    TokensRoute(vm, onNavigate = onNavigate) { state, onAction ->
+                    TokensRoute(vm) { state, onAction ->
                         AndroidTokensContent(state, onAction)
                     }
                 },
-                settings = { entry, onNavigate -> SettingsRoute(settingsViewModel(entry), onNavigate) },
+                settings = { entry -> SettingsRoute(settingsViewModel(entry)) },
                 count = { entry, closeDialog ->
                     CountDialogRoute(countDialogViewModel(entry), entry.toRoute<CountDestination>().count, closeDialog) { state, onAction ->
                         NavigationDialog({ onAction(SelectTokensNumberAction.Cancel) }) {

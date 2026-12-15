@@ -1,20 +1,28 @@
 package di
 
 import androidx.compose.runtime.Composable
-import androidx.lifecycle.ViewModelStoreOwner
+import androidx.navigation.NavBackStackEntry
+import navigation.AppNavigation
+import navigation.LocalAppNavigation
 import org.koin.compose.viewmodel.koinViewModel
-import org.koin.core.module.dsl.viewModelOf
+import org.koin.core.module.dsl.viewModel
+import org.koin.core.parameter.parametersOf
 import org.koin.dsl.module
+import presentation.settings_screen.AppSettingsNavigator
 import presentation.settings_screen.SettingsNavigator
 import presentation.settings_screen.SettingsViewModel
 import presentation.settings_screen.SettingsWriteDelegate
 
 fun settingsModule() = module {
-    factory { SettingsNavigator() }
+    factory<SettingsNavigator> { (navigation: AppNavigation, entryId: String) ->
+        AppSettingsNavigator(navigation, entryId, get())
+    }
     factory { SettingsWriteDelegate(get(), get()) }
-    viewModelOf(::SettingsViewModel)
+    viewModel { params -> SettingsViewModel(get(), get(), get { params }) }
 }
 
 @Composable
-fun settingsViewModel(owner: ViewModelStoreOwner): SettingsViewModel =
-    koinViewModel(viewModelStoreOwner = owner)
+fun settingsViewModel(entry: NavBackStackEntry): SettingsViewModel {
+    val navigation = LocalAppNavigation.current
+    return koinViewModel(viewModelStoreOwner = entry) { parametersOf(navigation, entry.id) }
+}

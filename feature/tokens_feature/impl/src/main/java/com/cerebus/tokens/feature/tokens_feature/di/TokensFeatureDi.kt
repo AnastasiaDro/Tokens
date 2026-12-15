@@ -1,5 +1,8 @@
 package com.cerebus.tokens.feature.tokens_feature.di
 
+import com.cerebus.tokens.feature.tokens_feature.AndroidTokensRoutes
+import com.cerebus.tokens.reinforcement_photo.api.ReinforcementPhotoMediator
+import navigation.TokensRoutes
 import com.cerebus.tokens.data.reinforcement.ReinforcementRepository
 import com.cerebus.tokens.feature.tokens_feature.TokensMediatorImpl
 import com.cerebus.tokens.feature.tokens_feature.api.TokensMediator
@@ -29,6 +32,7 @@ private val observationScope = named("tokens-observation")
 
 val tokensFeatureModule = module {
     includes(settingsModule(), countDialogModule(), colorDialogModule(), tokensModule())
+    single<TokensRoutes> { AndroidTokensRoutes(lazy { get<ReinforcementPhotoMediator>() }) }
 
     factory<WinSoundOutput> { WinSoundPlayer(get(), get<LoggerFactory>().createLogger("WinSoundPlayer")) }
     single<TokensMediator> { TokensMediatorImpl() }

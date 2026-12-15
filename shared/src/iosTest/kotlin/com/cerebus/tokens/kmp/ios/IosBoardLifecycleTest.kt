@@ -83,12 +83,10 @@ class IosBoardLifecycleTest {
             nav.navigatorProvider.addNavigator(DialogNavigator())
             nav.graph = nav.createGraph(startDestination = Board) {
                 tokensDestinations<Board, Settings, IosCountDestination, IosColorDestination>(
-                    nav, Settings, ::IosCountDestination, IosColorDestination,
+                    nav,
                     IosCountDialogProperties, IosColorDialogProperties,
-                    openPhoto = { nav.navigate(IosPhotoDestination) },
-                    settingsLinks = { {} },
-                    board = { _, _ -> },
-                    settings = { _, _ -> },
+                    board = {},
+                    settings = {},
                     count = { _, _ -> },
                     color = { _, _ -> },
                 )

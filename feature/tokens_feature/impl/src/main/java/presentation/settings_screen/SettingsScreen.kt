@@ -1,9 +1,7 @@
 package presentation.settings_screen
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -16,14 +14,9 @@ import com.cerebus.tokens.core.ui.R as CoreR
 @Composable
 internal fun SettingsRoute(
     viewModel: SettingsViewModel,
-    onNavigate: (SettingsNavigator.Destination) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val currentOnNavigate by rememberUpdatedState(onNavigate)
-    DisposableEffect(viewModel.navigator) {
-        val binding = viewModel.navigator.bind { currentOnNavigate(it) }
-        onDispose { binding.close() }
-    }
+    BindSettingsLinks(viewModel.navigator, androidSettingsLinks())
     SettingsScreen(state = state, onAction = viewModel::onAction)
 }
 

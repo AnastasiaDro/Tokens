@@ -4,9 +4,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.contentDescription
@@ -23,9 +21,9 @@ import org.jetbrains.compose.resources.stringResource
 import platform.Foundation.NSDate
 import platform.Foundation.NSDateFormatter
 import presentation.settings_screen.SettingsAction
-import presentation.settings_screen.SettingsNavigator
 import presentation.settings_screen.SettingsScreenText
 import presentation.settings_screen.SettingsUiState
+import presentation.settings_screen.BindSettingsLinks
 import presentation.settings_screen.SettingsViewModel
 import presentation.settings_screen.SharedSettingsScreen
 import tokens.shared.generated.resources.*
@@ -33,14 +31,9 @@ import tokens.shared.generated.resources.*
 @Composable
 internal fun IosSettingsRoute(
     viewModel: SettingsViewModel,
-    onNavigate: (SettingsNavigator.Destination) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val currentOnNavigate by rememberUpdatedState(onNavigate)
-    DisposableEffect(viewModel.navigator) {
-        val binding = viewModel.navigator.bind { currentOnNavigate(it) }
-        onDispose { binding.close() }
-    }
+    BindSettingsLinks(viewModel.navigator, iosSettingsLinks())
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
         isBackEnabled = state.saving,

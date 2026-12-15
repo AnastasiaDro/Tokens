@@ -29,6 +29,8 @@ import okio.Path.Companion.toPath
 import org.koin.core.annotation.KoinInternalApi
 import org.koin.dsl.koinApplication
 import org.koin.viewmodel.resolveViewModel
+import org.koin.core.parameter.parametersOf
+import navigation.AppNavigation
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSUUID
 import presentation.settings_screen.ColorAction.Cancel
@@ -76,10 +78,12 @@ class IosColorDialogTest {
             }
 
             val settingsEntry = requireNotNull(nav.currentBackStackEntry)
+            val navigation = AppNavigation()
             fun settingsViewModel(): SettingsViewModel = resolveViewModel(
                 vmClass = SettingsViewModel::class,
                 viewModelStore = settingsEntry.viewModelStore,
                 extras = settingsEntry.defaultViewModelCreationExtras,
+                parameters = { parametersOf(navigation, settingsEntry.id) },
                 scope = application.koin.scopeRegistry.rootScope,
             )
             val settings = settingsViewModel()

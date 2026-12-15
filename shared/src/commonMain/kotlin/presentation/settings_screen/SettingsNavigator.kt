@@ -1,35 +1,53 @@
 package presentation.settings_screen
 
-/** One instance per ViewModel; only the active Route supplies the current navigation environment. */
-class SettingsNavigator {
-    sealed interface Destination {
-        data object Back : Destination
-        data class SelectCount(val count: Int) : Destination
-        data object SelectColor : Destination
-        data object Youtube : Destination
-        data object OtherApps : Destination
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import navigation.AppNavigation
+import navigation.SettingsLink
+import navigation.TokensRoutes
+
+interface SettingsNavigator {
+    fun back()
+    fun selectCount(count: Int)
+    fun selectColor()
+    fun youtube()
+    fun otherApps()
+    fun bindLinks(openLink: (SettingsLink) -> Unit): AutoCloseable
+}
+
+internal class AppSettingsNavigator(
+    private val navigation: AppNavigation,
+    private val entryId: String,
+    private val routes: TokensRoutes,
+) : SettingsNavigator {
+    private var links: LinkBinding? = null
+
+    override fun back() { navigation.pop(entryId) }
+    override fun selectCount(count: Int) { navigation.dispatch(entryId) { routes.openCount(it, count) } }
+    override fun selectColor() { navigation.dispatch(entryId, routes::openColor) }
+    override fun youtube() = open(SettingsLink.Youtube)
+    override fun otherApps() = open(SettingsLink.OtherApps)
+
+    override fun bindLinks(openLink: (SettingsLink) -> Unit): AutoCloseable {
+        val current = LinkBinding(openLink)
+        links = current
+        return AutoCloseable { if (links === current) links = null }
     }
 
-    private var binding: Binding? = null
-
-    fun back() { navigate(Destination.Back) }
-    fun selectCount(count: Int) { navigate(Destination.SelectCount(count)) }
-    fun selectColor() { navigate(Destination.SelectColor) }
-    fun youtube() { navigate(Destination.Youtube) }
-    fun otherApps() { navigate(Destination.OtherApps) }
-
-    fun bind(onNavigate: (Destination) -> Unit): AutoCloseable {
-        val current = Binding(onNavigate)
-        binding = current
-        return AutoCloseable {
-            // Disposing an old composition must not detach a newer navigation environment.
-            if (binding === current) binding = null
-        }
+    private fun open(link: SettingsLink) {
+        navigation.dispatch(entryId) { links?.open?.invoke(link) }
     }
 
-    private fun navigate(destination: Destination) {
-        binding?.onNavigate?.invoke(destination)
-    }
+    private class LinkBinding(val open: (SettingsLink) -> Unit)
+}
 
-    private class Binding(val onNavigate: (Destination) -> Unit)
+@Composable
+fun BindSettingsLinks(navigator: SettingsNavigator, openLink: (SettingsLink) -> Unit) {
+    val latest by rememberUpdatedState(openLink)
+    DisposableEffect(navigator) {
+        val binding = navigator.bindLinks { latest(it) }
+        onDispose { binding.close() }
+    }
 }

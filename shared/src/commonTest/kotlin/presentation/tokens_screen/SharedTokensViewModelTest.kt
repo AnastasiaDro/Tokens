@@ -100,7 +100,7 @@ class SharedTokensViewModelTest {
     @Test fun navigationUsesCurrentStateAndDoesNotWrite() = runTest {
         val repository = FakeBoardRepository()
         val observations = MutableStateFlow(TokensObservation())
-        val destinations = mutableListOf<TokensNavigator.Destination>()
+        val destinations = mutableListOf<RecordingTokensNavigator.Destination>()
         val viewModel = viewModel(repository, observations, destinations)
         viewModel.onAction(TokensAction.SelectCountClicked)
         assertTrue(destinations.isEmpty())
@@ -109,8 +109,8 @@ class SharedTokensViewModelTest {
         viewModel.onAction(TokensAction.SelectCountClicked)
         viewModel.onAction(TokensAction.PhotoClicked)
         viewModel.onAction(TokensAction.SettingsClicked)
-        assertEquals(listOf(TokensNavigator.Destination.SelectCount(BOARD_SIZE), TokensNavigator.Destination.Photo,
-            TokensNavigator.Destination.Settings), destinations)
+        assertEquals(listOf(RecordingTokensNavigator.Destination.SelectCount(BOARD_SIZE), RecordingTokensNavigator.Destination.Photo,
+            RecordingTokensNavigator.Destination.Settings), destinations)
         assertEquals(NO_ATTEMPTS, repository.attempts)
     }
 
@@ -137,11 +137,11 @@ class SharedTokensViewModelTest {
     private fun kotlinx.coroutines.test.TestScope.viewModel(
         repository: FakeBoardRepository,
         observations: MutableStateFlow<TokensObservation>,
-        destinations: MutableList<TokensNavigator.Destination> = mutableListOf(),
+        destinations: MutableList<RecordingTokensNavigator.Destination> = mutableListOf(),
     ): TokensViewModel {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val source = TokensSource({ observations.value }, observations, {})
-        val navigator = TokensNavigator()
+        val navigator = RecordingTokensNavigator()
         navigator.bind { destinations += it }
         val factory = viewModelFactory { initializer { TokensViewModel(repository, source, navigator) } }
         return ViewModelProvider.create(store, factory)[TokensViewModel::class]

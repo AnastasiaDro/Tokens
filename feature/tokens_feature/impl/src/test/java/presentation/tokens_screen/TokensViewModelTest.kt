@@ -22,8 +22,8 @@ class TokensViewModelTest {
     private val tokens = FakeBoardRepository()
     private val effects = FakeEffectsRepository()
     private val reinforcement = FakeReinforcementRepository()
-    private val navigator = TokensNavigator()
-    private val destinations = mutableListOf<TokensNavigator.Destination>()
+    private val navigator = RecordingTokensNavigator()
+    private val destinations = mutableListOf<RecordingTokensNavigator.Destination>()
     private lateinit var navigationBinding: AutoCloseable
     private lateinit var vm: TokensViewModel
     private lateinit var source: TokensObservationSource
@@ -214,7 +214,7 @@ class TokensViewModelTest {
         vm.onAction(TokensAction.SelectCountClicked)
         assertTrue(destinations.isEmpty())
         vm.onAction(TokensAction.SettingsClicked)
-        assertEquals(listOf(TokensNavigator.Destination.Settings), destinations)
+        assertEquals(listOf(RecordingTokensNavigator.Destination.Settings), destinations)
         runCurrent()
         vm.onAction(TokensAction.SelectCountClicked)
         tokens.resize(SINGLE_TOKEN)
@@ -227,9 +227,9 @@ class TokensViewModelTest {
         reinforcement.setEnabled(false)
         runCurrent()
         vm.onAction(TokensAction.PhotoClicked)
-        assertEquals(listOf(TokensNavigator.Destination.Settings,
-            TokensNavigator.Destination.SelectCount(FakeBoardRepository.BOARD_SIZE),
-            TokensNavigator.Destination.SelectCount(SINGLE_TOKEN), TokensNavigator.Destination.Photo), destinations)
+        assertEquals(listOf(RecordingTokensNavigator.Destination.Settings,
+            RecordingTokensNavigator.Destination.SelectCount(FakeBoardRepository.BOARD_SIZE),
+            RecordingTokensNavigator.Destination.SelectCount(SINGLE_TOKEN), RecordingTokensNavigator.Destination.Photo), destinations)
         assertEquals(FakeBoardRepository.NO_WRITES, tokens.writeAttempts)
     }
 
@@ -246,7 +246,7 @@ class TokensViewModelTest {
         vm.onAction(TokensAction.SelectCountClicked)
         assertTrue(destinations.isEmpty())
         vm.onAction(TokensAction.SettingsClicked)
-        assertEquals(listOf(TokensNavigator.Destination.Settings), destinations)
+        assertEquals(listOf(RecordingTokensNavigator.Destination.Settings), destinations)
     }
 
     @Test fun clearingViewModelStoreCancelsPendingWriteAndStopsObservation() = runTest(dispatcher) {

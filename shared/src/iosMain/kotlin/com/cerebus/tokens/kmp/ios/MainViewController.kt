@@ -103,21 +103,16 @@ internal object IosApp {
                     ) {
                         tokensDestinations<Board, Settings, IosCountDestination, IosColorDestination>(
                             nav = nav,
-                            settingsRoute = Settings,
-                            countRoute = ::IosCountDestination,
-                            colorRoute = IosColorDestination,
                             countProperties = IosCountDialogProperties,
                             colorProperties = IosColorDialogProperties,
-                            openPhoto = { nav.navigate(IosPhotoDestination) { launchSingleTop = true } },
-                            settingsLinks = { iosSettingsLinks() },
-                            board = { entry, onNavigate ->
+                            board = { entry ->
                                 val viewModel = tokensViewModel(entry)
                                 IosTokensEffects(entry.id, viewModel, lifecycle)
-                                TokensRoute(viewModel, onNavigate = onNavigate) { state, onAction ->
+                                TokensRoute(viewModel) { state, onAction ->
                                     IosTokensScreen(state, onAction)
                                 }
                             },
-                            settings = { entry, onNavigate -> IosSettingsRoute(settingsViewModel(entry), onNavigate) },
+                            settings = { entry -> IosSettingsRoute(settingsViewModel(entry)) },
                             count = { entry, closeDialog -> IosCountDialog(entry, countDialogViewModel(entry), closeDialog) },
                             color = { entry, closeDialog -> IosColorDialog(colorDialogViewModel(entry), closeDialog) },
                         )

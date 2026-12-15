@@ -25,8 +25,12 @@ import presentation.settings_screen.recentColorTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.navigation.NavHostController
 import navigation.AppNavigation
+import org.koin.core.annotation.KoinInternalApi
 import org.koin.core.context.GlobalContext
 import org.koin.core.parameter.parametersOf
+import org.koin.viewmodel.resolveViewModel
+import presentation.settings_screen.SettingsViewModel
+import presentation.settings_screen.SettingsAction
 import androidx.navigation.NavDestination.Companion.hasRoute
 import com.cerebus.tokens.feature.tokens_feature.ColorDestination
 import com.cerebus.tokens.feature.tokens_feature.api.TokensBoard
@@ -96,7 +100,6 @@ class SettingsFlowTest {
         startKoin {
             androidContext(context)
             modules(tokensFeatureModule, module {
-                factory { (navigation: AppNavigation, entryId: String) -> TestNavigator(navigation, entryId) }
                 single<TokenBoardRepository> {
                     object : TokenBoardRepository by board {
                         override val board = this@SettingsFlowTest.board.board.onStart { boardReads.incrementAndGet() }
@@ -143,6 +146,7 @@ class SettingsFlowTest {
         compose.onNodeWithTag(COUNT_VALUE_TAG).assertTextEquals(count.toString())
     }
 
+    @OptIn(KoinInternalApi::class)
     @Test fun rootNavigationSurvivesRecreationAndRejectsAnEntryUnderSettings() {
         launch(startBoard = true).use { scenario ->
             compose.onNodeWithTag(sharedTokenTag(board.board.value.tokens.first().id)).assertIsDisplayed()
@@ -155,12 +159,20 @@ class SettingsFlowTest {
             lateinit var navigation: AppNavigation
             lateinit var originalController: NavHostController
             lateinit var settingsId: String
-            lateinit var navigator: TestNavigator
+            lateinit var viewModel: SettingsViewModel
             scenario.onActivity {
                 navigation = it.appNavigation
                 originalController = it.navController
                 settingsId = checkNotNull(it.navController.currentBackStackEntry).id
-                navigator = GlobalContext.get().get { parametersOf(navigation, settingsId) }
+                val entry = checkNotNull(it.navController.currentBackStackEntry)
+                viewModel = resolveViewModel(
+                    vmClass = SettingsViewModel::class,
+                    viewModelStore = entry.viewModelStore,
+                    extras = entry.defaultViewModelCreationExtras,
+                    scope = GlobalContext.get().scopeRegistry.rootScope,
+                    parameters = { parametersOf(navigation, settingsId) },
+                )
+                assertTrue(viewModel.state.value.editable)
             }
             scenario.recreate()
             compose.onNodeWithTag(SETTINGS_COUNT_TAG).assertIsDisplayed()
@@ -169,16 +181,13 @@ class SettingsFlowTest {
                 assertTrue(it.navController !== originalController)
                 assertEquals(settingsId, it.navController.currentBackStackEntry?.id)
                 assertFalse(navigation.pop(boardId))
-                assertTrue(navigator.back())
+                viewModel.onAction(SettingsAction.BackClicked)
                 assertEquals(boardId, it.navController.currentBackStackEntry?.id)
-                assertFalse(navigator.back())
+                viewModel.onAction(SettingsAction.BackClicked)
+                assertEquals(boardId, it.navController.currentBackStackEntry?.id)
             }
             compose.onNodeWithTag(sharedTokenTag(board.board.value.tokens.first().id)).assertIsDisplayed()
         }
-    }
-
-    private class TestNavigator(private val navigation: AppNavigation, private val entryId: String) {
-        fun back() = navigation.pop(entryId)
     }
 
     @Test fun boardAndSettingsShareOneRepositoryObservationAcrossNavigation() {
