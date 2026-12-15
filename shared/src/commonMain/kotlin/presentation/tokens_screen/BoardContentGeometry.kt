@@ -9,12 +9,13 @@ data class BoardContentGeometry(
     val photoTop: Int? = null,
     val boardLeft: Int = NO_SIZE,
     val photoLeft: Int? = null,
+    val boardTop: Int = NO_SIZE,
 )
 
 /** The menu can use the empty corner unless it intersects the actual token or photo bounds. */
 fun BoardContentGeometry.overlapsTopEndControl(width: Int, height: Int, controlSize: Int): Boolean {
     val controlLeft = width - controlSize
-    val tokensTop = (boardHeight - tokens.height) / CENTER_DIVISOR
+    val tokensTop = boardTop + (boardHeight - tokens.height) / CENTER_DIVISOR
     val tokensRight = boardLeft + (boardWidth + tokens.rowWidth(tokens.columns)) / CENTER_DIVISOR
     val tokensOverlap = tokens.rows > NO_SIZE && tokensTop < controlSize && tokensRight > controlLeft
     val photoTop = this.photoTop ?: if (photoBelow) height - photoSize else (height - photoSize) / CENTER_DIVISOR
@@ -73,12 +74,24 @@ internal fun iosTabletBoardContentGeometry(
     photoLimit: Int,
     photoGap: Int,
     groupInset: Int,
+    portraitHorizontalGap: Int,
+    portraitShift: Int,
 ): BoardContentGeometry {
     val base = calculateTokenBoardGeometry(width, height, count, preferredDiameter, preferredGap, minimumDiameter)
-    if (!showPhoto) return BoardContentGeometry(width, height, base, NO_SIZE, height > width)
     if (height > width) {
-        return photoAboveCenteredBoard(width, height, base, photoLimit, photoGap, minimumDiameter)
+        val tokens = base.copy(horizontalGap = minOf(base.horizontalGap, portraitHorizontalGap))
+        val layout = if (showPhoto) {
+            photoAboveCenteredBoard(width, height, tokens, photoLimit, photoGap, minimumDiameter)
+        } else {
+            BoardContentGeometry(width, height, tokens, NO_SIZE, true)
+        }
+        val shift = minOf(portraitShift, (height - tokens.height) / CENTER_DIVISOR)
+        // Keep the board's bottom edge in the window while shifting its center and the photo together.
+        val topInset = shift * CENTER_DIVISOR
+        return layout.copy(boardHeight = height - topInset, boardTop = topInset,
+            photoTop = layout.photoTop?.plus(shift))
     }
+    if (!showPhoto) return BoardContentGeometry(width, height, base, NO_SIZE, false)
 
     // Measure the occupied row at the original diameter. Save space by giving up expanded gaps first.
     val gapCount = (base.columns - SINGLE_ITEM).coerceAtLeast(NO_SIZE)

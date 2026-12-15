@@ -124,7 +124,7 @@ fun SharedTokensScreen(
                             checkedDescription = text.checked,
                             uncheckedDescription = text.unchecked,
                             modifier = with(density) {
-                                Modifier.offset { IntOffset(plan.boardLeft, NO_SIZE) }
+                                Modifier.offset { IntOffset(plan.boardLeft, plan.boardTop) }
                                     .size(plan.boardWidth.toDp(), plan.boardHeight.toDp())
                             },
                             plannedGeometry = plan.tokens,
@@ -166,8 +166,10 @@ internal fun Density.planIosBoard(
     if (tabletLayout) {
         val limit = if (height > width) IOS_TABLET_PORTRAIT_PHOTO_LIMIT else IOS_TABLET_LANDSCAPE_PHOTO_LIMIT
         return iosTabletBoardContentGeometry(width, height, count, IOS_TABLET_TOKEN_DIAMETER.roundToPx(),
-            gap, minimum, showPhoto,
-            limit.roundToPx(), IOS_TABLET_PHOTO_GAP.roundToPx(), SCREEN_PADDING.roundToPx())
+            IOS_TABLET_TOKEN_GAP.roundToPx(), minimum, showPhoto,
+            limit.roundToPx(), IOS_TABLET_PHOTO_GAP.roundToPx(), SCREEN_PADDING.roundToPx(),
+            portraitHorizontalGap = IOS_TABLET_PORTRAIT_HORIZONTAL_GAP.roundToPx(),
+            portraitShift = IOS_TABLET_PORTRAIT_SHIFT.roundToPx())
     }
     val wideLayout = windowBoardWidth >= IOS_WIDE_WIDTH.roundToPx() && height >= IOS_WIDE_HEIGHT.roundToPx()
     return boardContentGeometry(width, height, count, diameter, gap, minimum, wideLayout, showPhoto,
@@ -186,6 +188,9 @@ private val ANDROID_WIDE_HEIGHT = 480.dp
 private val IOS_WIDE_WIDTH = 600.dp
 private val IOS_WIDE_HEIGHT = 400.dp
 private val IOS_TABLET_TOKEN_DIAMETER = 96.dp
+private val IOS_TABLET_TOKEN_GAP = 14.dp
+private val IOS_TABLET_PORTRAIT_HORIZONTAL_GAP = 40.dp
+private val IOS_TABLET_PORTRAIT_SHIFT = 28.dp
 private val IOS_TABLET_PORTRAIT_PHOTO_LIMIT = 400.dp
 private val IOS_TABLET_LANDSCAPE_PHOTO_LIMIT = 450.dp
 private val IOS_TABLET_PHOTO_GAP = 28.dp

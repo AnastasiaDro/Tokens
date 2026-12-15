@@ -24,6 +24,7 @@ class IosBoardContentGeometryTest {
                 assertTrue(withPhoto.tokens.rowWidth(withPhoto.tokens.columns) <= withPhoto.boardWidth)
                 assertTrue(withPhoto.tokens.height <= withPhoto.boardHeight)
                 assertTrue(withPhoto.boardLeft + withPhoto.boardWidth <= width)
+                assertTrue(withPhoto.boardTop + withPhoto.boardHeight <= height)
                 if (withPhoto.photoSize == NO_SIZE) continue
                 assertTrue(withPhoto.photoSize >= MINIMUM_DIAMETER)
                 val photoTop = withPhoto.photoTop ?: if (withPhoto.photoBelow) height - withPhoto.photoSize
@@ -36,7 +37,8 @@ class IosBoardContentGeometryTest {
                         assertTrue(assertNotNull(withPhoto.photoLeft) + withPhoto.photoSize <= width)
                     }
                     withPhoto.photoTop != null -> {
-                        val tokensTop = (withPhoto.boardHeight - withPhoto.tokens.height) / CENTER_DIVISOR
+                        val tokensTop = withPhoto.boardTop +
+                            (withPhoto.boardHeight - withPhoto.tokens.height) / CENTER_DIVISOR
                         assertTrue(photoTop + withPhoto.photoSize <= tokensTop)
                     }
                     else -> assertTrue(withPhoto.boardWidth + withPhoto.photoSize <= width)
@@ -60,11 +62,20 @@ class IosBoardContentGeometryTest {
         assertEquals(PREFERRED_DIAMETER, phone.tokens.diameter)
         assertEquals(TABLET_DIAMETER, tablet.tokens.diameter)
         assertEquals(TABLET_DIAMETER, portrait.tokens.diameter)
+        assertEquals(PREFERRED_GAP, phone.tokens.gap)
+        assertEquals(TABLET_TOKEN_GAP, tablet.tokens.gap)
+        assertEquals(TABLET_TOKEN_GAP, tablet.tokens.horizontalGap)
+        assertEquals(TABLET_TOKEN_GAP, portrait.tokens.gap)
+        assertEquals(PORTRAIT_HORIZONTAL_GAP, portrait.tokens.horizontalGap)
+        assertEquals(PORTRAIT_SHIFT * CENTER_DIVISOR, portrait.boardTop)
+        assertEquals(NO_SIZE, tablet.boardTop)
+        assertEquals(portrait.boardTop, plan(AIR_HEIGHT, AIR_WIDTH, MAX_COUNT, showPhoto = false).boardTop)
         assertTrue(phone.photoSize >= MINIMUM_DIAMETER)
         assertTrue(tablet.photoSize >= MINIMUM_DIAMETER)
         assertTrue(portrait.photoSize in PORTRAIT_PHOTO_RANGE)
         assertFalse(portrait.photoBelow)
-        assertNotNull(portrait.photoTop)
+        val portraitGridTop = portrait.boardTop + (portrait.boardHeight - portrait.tokens.height) / CENTER_DIVISOR
+        assertEquals(PHOTO_GAP, portraitGridTop - assertNotNull(portrait.photoTop) - portrait.photoSize)
         assertTrue(narrowPortrait.photoBelow)
         assertNull(narrowPortrait.photoTop)
     }
@@ -119,6 +130,9 @@ class IosBoardContentGeometryTest {
         const val GRID_COLUMNS = 5
         const val ROWS_AT_MAX_COUNT = 4
         const val TABLET_DIAMETER = 96
+        const val TABLET_TOKEN_GAP = 14
+        const val PORTRAIT_HORIZONTAL_GAP = 40
+        const val PORTRAIT_SHIFT = 28
         const val PREFERRED_DIAMETER = 68
         const val PREFERRED_GAP = 8
         const val MINIMUM_DIAMETER = 48
