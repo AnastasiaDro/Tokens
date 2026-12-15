@@ -32,7 +32,6 @@ internal fun SettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     val yearsOfExperience = (Calendar.getInstance().get(Calendar.YEAR) - CAREER_START_YEAR)
-        .coerceAtLeast(NO_EXPERIENCE_YEARS)
     val years = pluralStringResource(R.plurals.years_of_experience,
         yearsOfExperience, yearsOfExperience)
     val text = SettingsScreenText(
@@ -59,4 +58,3 @@ internal fun SettingsScreen(
 internal const val SETTINGS_COUNT_TAG = "settings-token-count"
 internal const val SETTINGS_COLOR_TAG = "settings-token-color"
 private const val CAREER_START_YEAR = 2013
-private const val NO_EXPERIENCE_YEARS = 0
