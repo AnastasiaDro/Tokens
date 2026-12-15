@@ -228,7 +228,7 @@ class TokensScreenTest {
         compose.onNodeWithTag(REINFORCEMENT_TAG).assertDoesNotExist()
     }
 
-    @Test fun portraitTabletPhotoIsAboveTokensWithoutChangingTheirCenterOrSize() {
+    @Test fun portraitTabletAddsRowsBelowTheSamePhotoAndFirstRow() {
         val showPhoto = mutableStateOf(false)
         val count = mutableStateOf(PHONE_COLUMNS)
         compose.setContent {
@@ -244,25 +244,24 @@ class TokensScreenTest {
                 }
             }
         }
-        listOf(PHONE_COLUMNS, MAX_TOKEN_COUNT).forEach { tokenCount ->
-            compose.runOnIdle { count.value = tokenCount; showPhoto.value = false }
-            val before = assertTokensFit(tokenCount)
-            compose.runOnIdle { showPhoto.value = true }
+        val viewport = compose.onNodeWithTag(WINDOW_TAG).fetchSemanticsNode().boundsInRoot
+        val initial = assertTokensFit(PHONE_COLUMNS).first()
+        compose.runOnIdle { showPhoto.value = true }
+        val firstPhoto = compose.onNodeWithTag(REINFORCEMENT_TAG).fetchSemanticsNode().boundsInRoot
+        for (tokenCount in PHONE_COLUMNS..MAX_TOKEN_COUNT step PHONE_COLUMNS) {
+            compose.runOnIdle { count.value = tokenCount }
             val after = assertTokensFit(tokenCount)
-            assertEquals(before, after)
-            val viewport = compose.onNodeWithTag(WINDOW_TAG).fetchSemanticsNode().boundsInRoot
             val photo = compose.onNodeWithTag(REINFORCEMENT_TAG).assertIsDisplayed()
                 .fetchSemanticsNode().boundsInRoot
             val top = after.minOf { it.top }
+            assertEquals(initial, after.first())
+            assertEquals(SHARED_TABLET_DIAMETER, initial.width, PIXEL_TOLERANCE)
+            assertEquals(firstPhoto, photo)
             val board = compose.onNodeWithTag(TOKEN_BOARD_TAG).fetchSemanticsNode().boundsInRoot
-            // The photo adapts to the padded width and the free height above the centered grid.
-            val expectedPhotoSize = minOf(TABLET_PHOTO_SIZE.toFloat(), board.width / CENTER_DIVISOR,
-                top - viewport.top - TABLET_PHOTO_GAP)
-            assertEquals(expectedPhotoSize, photo.width, PIXEL_TOLERANCE)
+            assertEquals(board.width / CENTER_DIVISOR, photo.width, PIXEL_TOLERANCE)
             assertEquals(photo.width, photo.height, PIXEL_TOLERANCE)
-            assertEquals(viewport.center.y, (top + after.maxOf { it.bottom }) / CENTER_DIVISOR, PIXEL_TOLERANCE)
             assertEquals(viewport.center.x, photo.center.x, PIXEL_TOLERANCE)
-            assertEquals(TABLET_PHOTO_GAP, top - photo.bottom, PIXEL_TOLERANCE)
+            assertEquals(SHARED_TABLET_PHOTO_GAP, top - photo.bottom, PIXEL_TOLERANCE)
             assertTrue(photo.top >= viewport.top)
             after.forEach { assertFalse(photo.overlaps(it)) }
         }
@@ -533,8 +532,6 @@ class TokensScreenTest {
         const val MENU_VISIBLE_END_PADDING = 22
         const val MENU_LOWER_TOUCH_FRACTION = 0.75f
         const val MENU_SURFACE_SAMPLE_Y = 2
-        const val TABLET_PHOTO_SIZE = 300
-        const val TABLET_PHOTO_GAP = 16f
         const val SHARED_TABLET_DIAMETER = 96f
         const val SHARED_TABLET_TOKEN_GAP = 14f
         const val SHARED_TABLET_PHOTO_GAP = 28f

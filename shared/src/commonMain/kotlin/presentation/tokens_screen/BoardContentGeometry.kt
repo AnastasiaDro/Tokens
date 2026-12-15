@@ -35,15 +35,10 @@ fun boardContentGeometry(
     wideLayout: Boolean,
     showPhoto: Boolean,
     preferredPhotoSize: Int,
-    largePortraitLayout: Boolean = false,
 ): BoardContentGeometry {
     val base = calculateTokenBoardGeometry(width, height, count, preferredDiameter, preferredGap, minimumDiameter, wideLayout)
     val below = height > width
     if (!showPhoto) return BoardContentGeometry(width, height, base, NO_SIZE, below)
-    if (largePortraitLayout && below) {
-        return photoAboveCenteredBoard(width, height, base, preferredPhotoSize * TABLET_PHOTO_SIZE_MULTIPLIER,
-            preferredGap * TABLET_PHOTO_GAP_MULTIPLIER, minimumDiameter)
-    }
     // Reserve tokens first, allowing their gaps to shrink before reducing their diameter.
     val freeSpace = if (below) height - base.rows * base.diameter else width - base.columns * base.diameter
     val desiredPhoto = minOf(preferredPhotoSize,
@@ -116,24 +111,8 @@ internal fun tabletBoardContentGeometry(
         photoLeft = boardLeft + rowWidth + photoGap)
 }
 
-private fun photoAboveCenteredBoard(
-    width: Int,
-    height: Int,
-    tokens: TokenBoardGeometry,
-    photoLimit: Int,
-    photoGap: Int,
-    minimumDiameter: Int,
-): BoardContentGeometry {
-    val tokensTop = (height - tokens.height) / CENTER_DIVISOR
-    val photo = minOf(photoLimit, width / PHOTO_CROSS_AXIS_DIVISOR, tokensTop - photoGap).coerceAtLeast(NO_SIZE)
-    if (photo < minimumDiameter) return BoardContentGeometry(width, height, tokens, NO_SIZE, true)
-    return BoardContentGeometry(width, height, tokens, photo, false, photoTop = tokensTop - photoGap - photo)
-}
-
 private const val NO_SIZE = 0
 private const val SINGLE_ITEM = 1
 private const val PHOTO_MAIN_AXIS_DIVISOR = 4
 private const val PHOTO_CROSS_AXIS_DIVISOR = 2
 private const val CENTER_DIVISOR = 2
-private const val TABLET_PHOTO_SIZE_MULTIPLIER = 2
-private const val TABLET_PHOTO_GAP_MULTIPLIER = 2
