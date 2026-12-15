@@ -1,4 +1,4 @@
-package com.cerebus.tokens.kmp.spike
+package com.cerebus.tokens.kmp.ios
 
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore

@@ -1,4 +1,4 @@
-package com.cerebus.tokens.kmp.spike
+package com.cerebus.tokens.kmp.ios
 
 import data.persistence.IosRepositories
 import di.colorDialogModule

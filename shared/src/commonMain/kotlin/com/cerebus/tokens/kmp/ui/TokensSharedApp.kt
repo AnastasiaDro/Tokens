@@ -1,4 +1,4 @@
-package com.cerebus.tokens.kmp.spike
+package com.cerebus.tokens.kmp.ui
 
 import androidx.compose.runtime.Composable
 

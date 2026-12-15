@@ -1,4 +1,4 @@
-package com.cerebus.tokens.kmp.spike
+package com.cerebus.tokens.kmp.ios
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.BoxWithConstraints

@@ -1,4 +1,4 @@
-package com.cerebus.tokens.kmp.spike
+package com.cerebus.tokens.kmp.ios
 
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute

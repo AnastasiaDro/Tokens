@@ -40,7 +40,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.cerebus.tokens.kmp.spike.SharedTokensColors
+import com.cerebus.tokens.kmp.ui.SharedTokensColors
 import presentation.state.StorageFailure
 
 data class SettingsScreenText(

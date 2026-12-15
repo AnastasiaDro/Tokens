@@ -1,4 +1,4 @@
-package com.cerebus.tokens.kmp.spike
+package com.cerebus.tokens.kmp.ios
 
 import data.persistence.IosReinforcementRepository
 import kotlinx.coroutines.Dispatchers

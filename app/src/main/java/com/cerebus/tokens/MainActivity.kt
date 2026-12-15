@@ -31,7 +31,7 @@ import com.cerebus.tokens.feature.tokens_feature.api.TokensGraph
 import com.cerebus.tokens.feature.tokens_feature.api.TokensMediator
 import com.cerebus.tokens.feature.tokens_feature.api.TokensSettings
 import com.cerebus.tokens.reinforcement_photo.api.ReinforcementPhotoMediator
-import com.cerebus.tokens.kmp.spike.TokensSharedApp
+import com.cerebus.tokens.kmp.ui.TokensSharedApp
 import org.koin.android.ext.android.inject
 
 class MainActivity : ComponentActivity() {

@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
-import com.cerebus.tokens.kmp.spike.SharedTokensColors
+import com.cerebus.tokens.kmp.ui.SharedTokensColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
