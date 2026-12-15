@@ -35,4 +35,5 @@ data class EffectsDocument(
     @Required val migrated: Boolean = false,
     @Required val sound: Boolean = true,
     @Required val animation: Boolean = true,
+    val keepBoardScreenOn: Boolean = false,
 )

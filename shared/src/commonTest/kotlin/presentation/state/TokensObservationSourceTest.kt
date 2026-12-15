@@ -171,6 +171,7 @@ class TokensObservationSourceTest {
         object : WinEffectsRepository {
             override val settings = effects.flow
             override suspend fun setAnimation(enabled: Boolean): Nothing = error("Unexpected write")
+            override suspend fun setKeepBoardScreenOn(enabled: Boolean): Nothing = error("Unexpected write")
             override suspend fun setSound(enabled: Boolean): Nothing = error("Unexpected write")
         },
         object : ReinforcementRepository {

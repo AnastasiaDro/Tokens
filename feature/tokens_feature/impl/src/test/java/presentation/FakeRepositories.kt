@@ -92,6 +92,13 @@ class FakeEffectsRepository : WinEffectsRepository {
         values.update { it.copy(animation = enabled) }
         successfulWrites++
     }
+    override suspend fun setKeepBoardScreenOn(enabled: Boolean) {
+        writeAttempts++
+        beforeWrite()
+        if (failWrite) throw IOException("Write failed")
+        values.update { it.copy(keepBoardScreenOn = enabled) }
+        successfulWrites++
+    }
     override suspend fun setSound(enabled: Boolean) {
         writeAttempts++
         beforeWrite()

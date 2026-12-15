@@ -57,4 +57,5 @@
         <item quantity="many">%1$d лет</item>
         <item quantity="other">%1$d года</item>
     </plurals>
+    <string name="keep_board_screen_on">Не выключать экран с жетонами</string>
 </resources>

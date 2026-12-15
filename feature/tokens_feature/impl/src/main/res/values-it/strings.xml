@@ -57,4 +57,5 @@
         <item quantity="one">%1$d anno</item>
         <item quantity="other">%1$d anni</item>
     </plurals>
+    <string name="keep_board_screen_on">Mantieni lo schermo acceso durante la visualizzazione dei gettoni</string>
 </resources>

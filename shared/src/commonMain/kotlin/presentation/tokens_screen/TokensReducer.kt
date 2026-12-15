@@ -5,8 +5,11 @@ import presentation.state.toState
 
 /** Pure state transformations; actions and side effects are handled by the ViewModel. */
 object TokensReducer {
-    internal fun TokensUiState.observed(source: TokensObservation): TokensUiState =
-        boardObserved(source.snapshot?.board?.toState(), source.snapshot?.reinforcement, source.loading, source.readFailure)
+    internal fun TokensUiState.observed(source: TokensObservation): TokensUiState {
+        val snapshot = source.snapshot
+        return boardObserved(snapshot?.board?.toState(), snapshot?.reinforcement, source.loading, source.readFailure)
+            .copy(keepBoardScreenOn = snapshot?.effects?.keepBoardScreenOn ?: keepBoardScreenOn)
+    }
 
     fun TokensUiState.boardObserved(
         board: BoardState?,

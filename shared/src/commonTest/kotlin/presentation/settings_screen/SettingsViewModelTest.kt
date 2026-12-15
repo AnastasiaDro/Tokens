@@ -157,6 +157,7 @@ class SettingsViewModelTest {
         var attempts = NO_WRITES
 
         override suspend fun setAnimation(enabled: Boolean) = write { it.copy(animation = enabled) }
+        override suspend fun setKeepBoardScreenOn(enabled: Boolean) = write { it.copy(keepBoardScreenOn = enabled) }
         override suspend fun setSound(enabled: Boolean) = write { it.copy(sound = enabled) }
 
         private suspend fun write(change: (EffectsSettings) -> EffectsSettings) {

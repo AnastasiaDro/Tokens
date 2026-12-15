@@ -54,4 +54,5 @@
         <item quantity="one">%1$d year</item>
         <item quantity="other">%1$d years</item>
     </plurals>
+    <string name="keep_board_screen_on">Keep screen on while showing tokens</string>
 </resources>

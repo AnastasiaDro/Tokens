@@ -63,6 +63,7 @@ private fun IosSettingsScreen(state: SettingsUiState, onAction: (SettingsAction)
         select = stringResource(Res.string.select),
         animation = stringResource(Res.string.win_animation),
         sound = stringResource(Res.string.win_sound),
+        keepBoardScreenOn = stringResource(Res.string.keep_board_screen_on),
         reinforcement = stringResource(Res.string.reinforcement_photo),
         about = stringResource(Res.string.about_title),
         youtube = stringResource(Res.string.youtube_channel),

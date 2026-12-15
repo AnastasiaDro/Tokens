@@ -45,6 +45,7 @@ internal fun SettingsScreen(
         select = stringResource(R.string.select_button_text),
         animation = stringResource(R.string.settings_animation),
         sound = stringResource(R.string.settings_sound),
+        keepBoardScreenOn = stringResource(R.string.keep_board_screen_on),
         reinforcement = stringResource(R.string.reinforcement_image),
         about = stringResource(R.string.aboutAppTitle),
         youtube = stringResource(R.string.youtube_link),

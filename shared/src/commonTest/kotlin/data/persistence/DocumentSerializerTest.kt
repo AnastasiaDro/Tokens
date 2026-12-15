@@ -38,10 +38,12 @@ class DocumentSerializerTest {
     @Test fun effectsRoundTripAndRejectMissingOrFutureFields() = runBlocking<Unit> {
         val codec = effectsDocumentCodec()
         val serializer = OkioDocumentSerializer(codec)
-        val expected = EffectsDocument(migrated = true, sound = false, animation = true)
+        val expected = EffectsDocument(migrated = true, sound = false, animation = true, keepBoardScreenOn = true)
         val buffer = Buffer()
         serializer.writeTo(expected, buffer)
         assertEquals(expected, serializer.readFrom(buffer))
+        val legacy = """{"version":1,"migrated":true,"sound":false,"animation":true}"""
+        assertEquals(expected.copy(keepBoardScreenOn = false), codec.decode(legacy))
         assertFailsWith<CorruptionException> { codec.decode("{}") }
         assertFailsWith<CorruptionException> { codec.decode("{broken") }
         assertFailsWith<IllegalStateException> { codec.encode(expected.copy(version = FUTURE_VERSION)) }

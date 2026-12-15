@@ -36,6 +36,27 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class IosTokensEffectsTest {
+    @Test fun keepScreenOnFollowsActiveBoardAndClearsOnDisposal() = runTest {
+        withBoard(keepScreenOn = true) { model, lifecycle, _, _ ->
+            var keepScreenOn = false
+            backgroundScope.bindIosTokensEffects(ENTRY, model, lifecycle, {}, {}) { keepScreenOn = it }.use {
+                runCurrent()
+                assertTrue(keepScreenOn)
+                lifecycle.destinationChanged(null)
+                assertFalse(keepScreenOn)
+                lifecycle.destinationChanged(ENTRY)
+                runCurrent()
+                assertTrue(keepScreenOn)
+                lifecycle.sceneChanged(false)
+                assertFalse(keepScreenOn)
+                lifecycle.sceneChanged(true)
+                runCurrent()
+                assertTrue(keepScreenOn)
+            }
+            assertFalse(keepScreenOn)
+        }
+    }
+
     @Test fun backgroundStopsSoundImmediatelyAndNextVictoryCanPlayAfterReturn() = runTest {
         withBoard { model, lifecycle, _, _ ->
             val sound = Sound()
@@ -119,6 +140,7 @@ class IosTokensEffectsTest {
     }
 
     private fun TestScope.withBoard(
+        keepScreenOn: Boolean = false,
         test: (
             TokensViewModel, IosBoardLifecycle, BoardRepository, TokensNavigator,
         ) -> Unit,
@@ -128,8 +150,8 @@ class IosTokensEffectsTest {
         try {
             val repository = BoardRepository()
             val source = TokensSource(
-                current = { repository.board.value.observed() },
-                observations = repository.board.map { it.observed() },
+                current = { repository.board.value.observed(keepScreenOn) },
+                observations = repository.board.map { it.observed(keepScreenOn) },
                 retry = {},
             )
             val navigator = TokensNavigator()
@@ -187,7 +209,7 @@ class IosTokensEffectsTest {
         const val TWO_PLAYS = 2
         const val REVISION_STEP = 1L
 
-        fun TokenBoard.observed() =
-            TokensObservation(TokensSnapshot(this, EffectsSettings(animation = false, sound = true), ReinforcementSettings()), loading = false)
+        fun TokenBoard.observed(keepScreenOn: Boolean) =
+            TokensObservation(TokensSnapshot(this, EffectsSettings(animation = false, sound = true, keepBoardScreenOn = keepScreenOn), ReinforcementSettings()), loading = false)
     }
 }

@@ -13,6 +13,7 @@ class SettingsWriteDelegate(
     val canRetry: Boolean get() = failed != null
 
     suspend fun setAnimation(enabled: Boolean) = save { effects.setAnimation(enabled) }
+    suspend fun setKeepBoardScreenOn(enabled: Boolean) = save { effects.setKeepBoardScreenOn(enabled) }
     suspend fun setSound(enabled: Boolean) = save { effects.setSound(enabled) }
     suspend fun setReinforcement(enabled: Boolean) = save { reinforcement.setEnabled(enabled) }
     suspend fun retry() = save(checkNotNull(failed))

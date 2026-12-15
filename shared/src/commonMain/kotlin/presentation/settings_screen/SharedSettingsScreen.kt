@@ -51,6 +51,7 @@ data class SettingsScreenText(
     val select: String,
     val animation: String,
     val sound: String,
+    val keepBoardScreenOn: String,
     val reinforcement: String,
     val about: String,
     val youtube: String,
@@ -157,6 +158,9 @@ private fun SettingsControls(
         SettingsSwitchRow(text.reinforcement, state.reinforcement?.enabled,
             state.editable, { onAction(SettingsAction.ReinforcementChanged(it)) },
             PHOTO_SWITCH_TAG, switchPadding)
+        SettingsSwitchRow(text.keepBoardScreenOn, state.effects?.keepBoardScreenOn,
+            state.editable, { onAction(SettingsAction.KeepBoardScreenOnChanged(it)) },
+            KEEP_BOARD_SCREEN_ON_TAG, switchPadding)
     }
 }
 
@@ -244,6 +248,7 @@ private fun AboutApp(onAction: (SettingsAction) -> Unit, text: SettingsScreenTex
 internal const val SETTINGS_COUNT_TAG = "settings-token-count"
 internal const val SETTINGS_COLOR_TAG = "settings-token-color"
 internal const val ANIMATION_SWITCH_TAG = "settings-animation"
+internal const val KEEP_BOARD_SCREEN_ON_TAG = "settings-keep-board-screen-on"
 internal const val SOUND_SWITCH_TAG = "settings-sound"
 internal const val PHOTO_SWITCH_TAG = "settings-photo"
 private val SETTINGS_HORIZONTAL_PADDING = 12.dp

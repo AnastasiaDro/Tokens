@@ -3,6 +3,7 @@ package presentation.tokens_screen
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
+import android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -76,6 +77,36 @@ class TokensFlowTest {
                 assertTrue(setProgress(count.toFloat()))
             }
         compose.onNodeWithTag(COUNT_VALUE_TAG).assertTextEquals(count.toString())
+    }
+
+    @Test fun keepScreenOnAppliesOnlyWhileBoardIsForeground() {
+        launch().use { scenario ->
+            fun assertKeepScreenOn(expected: Boolean) {
+                compose.waitForIdle()
+                scenario.onActivity { activity ->
+                    val flags = activity.window.attributes.flags
+                    assertEquals(expected, flags and FLAG_KEEP_SCREEN_ON == FLAG_KEEP_SCREEN_ON)
+                }
+            }
+
+            assertKeepScreenOn(false)
+            openMenu()
+            compose.onNodeWithText(context.getString(R.string.settings)).performClick()
+            compose.onNode(hasClickAction() and hasAnyDescendant(hasTestTag("settings-keep-board-screen-on")),
+                useUnmergedTree = true).performScrollTo().performClick()
+            assertKeepScreenOn(false)
+
+            scenario.onActivity { assertTrue(it.navController.popBackStack()) }
+            assertKeepScreenOn(true)
+            scenario.moveToState(Lifecycle.State.CREATED)
+            assertKeepScreenOn(false)
+            scenario.moveToState(Lifecycle.State.RESUMED)
+            assertKeepScreenOn(true)
+
+            openMenu()
+            compose.onNodeWithText(context.getString(R.string.settings)).performClick()
+            assertKeepScreenOn(false)
+        }
     }
 
     @Test fun soundOnlyVictoryPlaysOnceAndRecreationDoesNotReplayIt() {
@@ -278,6 +309,7 @@ class TokensFlowTest {
     private class EffectsRepository : WinEffectsRepository {
         override val settings = MutableStateFlow(EffectsSettings(animation = false, sound = true))
         override suspend fun setAnimation(enabled: Boolean) { settings.update { it.copy(animation = enabled) } }
+        override suspend fun setKeepBoardScreenOn(enabled: Boolean) { settings.update { it.copy(keepBoardScreenOn = enabled) } }
         override suspend fun setSound(enabled: Boolean) { settings.update { it.copy(sound = enabled) } }
     }
     private class PhotoRepository : ReinforcementRepository {

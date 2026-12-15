@@ -39,6 +39,7 @@ class SettingsViewModel(
             }
             SettingsAction.SelectColorClicked -> if (state.value.editable) navigator.selectColor()
             is SettingsAction.AnimationChanged -> write { setAnimation(action.enabled) }
+            is SettingsAction.KeepBoardScreenOnChanged -> write { setKeepBoardScreenOn(action.enabled) }
             is SettingsAction.SoundChanged -> write { setSound(action.enabled) }
             is SettingsAction.ReinforcementChanged -> write { setReinforcement(action.enabled) }
             SettingsAction.RetryClicked -> retry()

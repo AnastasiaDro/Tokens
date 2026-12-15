@@ -495,6 +495,7 @@ class SettingsFlowTest {
     private class TestEffectsRepository : WinEffectsRepository {
         override val settings = MutableStateFlow(EffectsSettings())
         override suspend fun setAnimation(enabled: Boolean) { settings.update { it.copy(animation = enabled) } }
+        override suspend fun setKeepBoardScreenOn(enabled: Boolean) { settings.update { it.copy(keepBoardScreenOn = enabled) } }
         override suspend fun setSound(enabled: Boolean) { settings.update { it.copy(sound = enabled) } }
     }
 
