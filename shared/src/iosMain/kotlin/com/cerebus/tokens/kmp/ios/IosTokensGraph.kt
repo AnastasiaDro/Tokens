@@ -1,10 +1,15 @@
 package com.cerebus.tokens.kmp.ios
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import presentation.tokens_screen.TokensAction
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import di.colorDialogViewModel
-import di.countDialogViewModel
 import di.photoDialogViewModel
 import di.settingsViewModel
 import di.tokensViewModel
@@ -15,12 +20,15 @@ internal fun NavGraphBuilder.iosTokensGraph(nav: NavController, lifecycle: IosBo
     composable<Board> { entry ->
         val model = tokensViewModel(entry)
         IosTokensEffects(entry.id, model, lifecycle)
-        TokensRoute(model) { state, onAction -> IosTokensScreen(state, onAction) }
+        val dialog by model.countDialog.collectAsStateWithLifecycle()
+        Box {
+            Box(if (dialog == null) Modifier else Modifier.clearAndSetSemantics { }) {
+                TokensRoute(model) { state, onAction -> IosTokensScreen(state, onAction) }
+            }
+            dialog?.let { IosCountDialog(it) { action -> model.onAction(TokensAction.CountDialog(action)) } }
+        }
     }
     composable<Settings> { IosSettingsRoute(settingsViewModel(it)) }
-    guardedDialog<IosCountDestination>(nav, IosCountDialogProperties) { entry, close ->
-        IosCountDialog(entry, countDialogViewModel(entry), close)
-    }
     guardedDialog<IosColorDestination>(nav, IosColorDialogProperties) { entry, close ->
         IosColorDialog(colorDialogViewModel(entry), close)
     }

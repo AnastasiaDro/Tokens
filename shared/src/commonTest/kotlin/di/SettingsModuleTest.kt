@@ -22,7 +22,7 @@ class SettingsModuleTest {
             val second = application.koin.get<SettingsNavigator> { parametersOf(navigation, SECOND) }
             assertNotSame(first, second)
             first.selectColor()
-            second.selectCount(COUNT)
+            second.back()
         } finally {
             application.close()
         }
@@ -30,7 +30,6 @@ class SettingsModuleTest {
 
     private object UnexpectedRoutes : TokensRoutes {
         override fun openSettings(nav: NavController): Nothing = error("No host")
-        override fun openCount(nav: NavController, count: Int): Nothing = error("No host")
         override fun openColor(nav: NavController): Nothing = error("No host")
         override fun openPhoto(nav: NavController): Nothing = error("No host")
     }
@@ -38,6 +37,5 @@ class SettingsModuleTest {
     private companion object {
         const val FIRST = "first-settings"
         const val SECOND = "second-settings"
-        const val COUNT = 5
     }
 }

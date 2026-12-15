@@ -1,5 +1,7 @@
 package com.cerebus.tokens.kmp.ios
 
+import presentation.tokens_screen.CountDialogDelegate
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
@@ -155,7 +157,7 @@ class IosTokensEffectsTest {
                 retry = {},
             )
             val navigator = RecordingTokensNavigator()
-            val factory = viewModelFactory { initializer { TokensViewModel(repository, source, navigator) } }
+            val factory = viewModelFactory { initializer { TokensViewModel(repository, source, navigator, CountDialogDelegate(SavedStateHandle(), repository::resize)) } }
             val model = ViewModelProvider.create(store, factory)[TokensViewModel::class]
             val lifecycle = IosBoardLifecycle().apply {
                 destinationChanged(ENTRY)

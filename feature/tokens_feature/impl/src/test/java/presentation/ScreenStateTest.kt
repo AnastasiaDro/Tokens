@@ -37,6 +37,7 @@ class ScreenStateTest {
 
     private fun settingsViewModel() = track(SettingsViewModel(
         source.settingsSource, SettingsWriteDelegate(effects, reinforcement), RecordingSettingsNavigator(),
+        CountDialogDelegate(SavedStateHandle(), tokens::resize),
     ))
 
     @Before fun before() {
@@ -46,16 +47,15 @@ class ScreenStateTest {
     @After fun after() { store.clear(); source.close(); Dispatchers.resetMain() }
 
     @Test fun twoScreensAndLateSubscriberSeeSameSavedSettings() = runTest(dispatcher) {
-        val board = track(TokensViewModel(tokens, source.tokensSource, RecordingTokensNavigator()))
+        val board = track(TokensViewModel(tokens, source.tokensSource, RecordingTokensNavigator(), CountDialogDelegate(SavedStateHandle(), tokens::resize)))
         val settings = settingsViewModel()
         assertTrue(board.state.value.loading)
         runCurrent()
-        val dialog = track(SelectTokensNumberViewModel(tokens, SavedStateHandle(), SelectTokensNumberNavigator()))
-        dialog.initialize(SelectTokensNumberAlertData(MIN_TOKEN_COUNT, MAX_TOKEN_COUNT, FakeBoardRepository.BOARD_SIZE))
-        dialog.onAction(SelectTokensNumberAction.Select(SHRUNK_COUNT))
-        dialog.onAction(SelectTokensNumberAction.Confirm)
+        board.onAction(TokensAction.SelectCountClicked)
+        board.onAction(TokensAction.CountDialog(SelectTokensNumberAction.Select(SHRUNK_COUNT)))
+        board.onAction(TokensAction.CountDialog(SelectTokensNumberAction.Confirm))
         runCurrent()
-        assertEquals(SaveState.SAVED, dialog.state.value.save)
+        assertEquals(null, board.countDialog.value)
         assertEquals(SHRUNK_COUNT, settings.state.value.tokens?.count)
         assertEquals(SHRUNK_COUNT, board.state.value.board?.count)
         reinforcement.setPhotoUri(PHOTO_URI)
@@ -70,7 +70,7 @@ class ScreenStateTest {
     }
 
     @Test fun boardPreloadsSettingsAndClosingViewModelsDoesNotDiscardSnapshot() = runTest(dispatcher) {
-        val board = track(TokensViewModel(tokens, source.tokensSource, RecordingTokensNavigator()))
+        val board = track(TokensViewModel(tokens, source.tokensSource, RecordingTokensNavigator(), CountDialogDelegate(SavedStateHandle(), tokens::resize)))
         effects.setAnimation(false)
         reinforcement.setEnabled(true)
         runCurrent()
@@ -114,7 +114,7 @@ class ScreenStateTest {
 
     @Test fun readFailureIsNotAnEmptyBoardAndCanRetry() = runTest(dispatcher) {
         tokens.failRead = true
-        val vm = track(TokensViewModel(tokens, source.tokensSource, RecordingTokensNavigator()))
+        val vm = track(TokensViewModel(tokens, source.tokensSource, RecordingTokensNavigator(), CountDialogDelegate(SavedStateHandle(), tokens::resize)))
         runCurrent()
         assertNull(vm.state.value.board)
         assertEquals(StorageFailure.READ, vm.state.value.error)
@@ -143,21 +143,23 @@ class ScreenStateTest {
     @Test fun countDialogOnlyCompletesAfterSuccessfulWrite() = runTest(dispatcher) {
         val gate = CompletableDeferred<Unit>()
         tokens.beforeWrite = { gate.await() }
-        val vm = track(SelectTokensNumberViewModel(tokens, SavedStateHandle(), SelectTokensNumberNavigator()))
-        vm.initialize(SelectTokensNumberAlertData(MIN_TOKEN_COUNT, MAX_TOKEN_COUNT, FakeBoardRepository.BOARD_SIZE))
-        vm.onAction(SelectTokensNumberAction.Select(SHRUNK_COUNT))
-        vm.onAction(SelectTokensNumberAction.Confirm)
+        val vm = settingsViewModel()
         runCurrent()
-        assertEquals(SaveState.SAVING, vm.state.value.save)
+        vm.onAction(SettingsAction.SelectCountClicked)
+        vm.onAction(SettingsAction.CountDialog(SelectTokensNumberAction.Select(SHRUNK_COUNT)))
+        vm.onAction(SettingsAction.CountDialog(SelectTokensNumberAction.Confirm))
+        runCurrent()
+        assertEquals(SaveState.SAVING, vm.countDialog.value?.save)
         tokens.failWrite = true
         gate.complete(Unit)
         runCurrent()
-        assertEquals(SaveState.ERROR, vm.state.value.save)
+        assertEquals(SaveState.ERROR, vm.countDialog.value?.save)
         assertEquals(FakeBoardRepository.BOARD_SIZE, tokens.values.value.count)
         tokens.failWrite = false
-        vm.onAction(SelectTokensNumberAction.Confirm)
+        vm.onAction(SettingsAction.CountDialog(SelectTokensNumberAction.Confirm))
         runCurrent()
-        assertEquals(SaveState.SAVED, vm.state.value.save)
+        assertEquals(null, vm.countDialog.value)
+        assertEquals(SHRUNK_COUNT, tokens.values.value.count)
     }
 
     @Test fun colorHasItsOwnViewModelAndOnlyCompletesAfterWrite() = runTest(dispatcher) {

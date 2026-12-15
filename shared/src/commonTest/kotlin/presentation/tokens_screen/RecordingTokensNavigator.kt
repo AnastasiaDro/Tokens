@@ -3,14 +3,12 @@ package presentation.tokens_screen
 /** One instance per ViewModel; only the active Route supplies the current navigation environment. */
 class RecordingTokensNavigator : TokensNavigator {
     sealed interface Destination {
-        data class SelectCount(val count: Int) : Destination
         data object Settings : Destination
         data object Photo : Destination
     }
 
     private var binding: Binding? = null
 
-    override fun selectCount(count: Int) { navigate(Destination.SelectCount(count)) }
     override fun settings() { navigate(Destination.Settings) }
     override fun photo() { navigate(Destination.Photo) }
 

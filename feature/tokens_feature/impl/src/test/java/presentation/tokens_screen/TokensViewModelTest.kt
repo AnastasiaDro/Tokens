@@ -1,5 +1,6 @@
 package presentation.tokens_screen
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
@@ -32,7 +33,7 @@ class TokensViewModelTest {
         source = TokensObservationSource(tokens, effects, reinforcement,
             CoroutineScope(SupervisorJob() + dispatcher))
         navigationBinding = navigator.bind { destinations += it }
-        val factory = viewModelFactory { initializer { TokensViewModel(tokens, source.tokensSource, navigator) } }
+        val factory = viewModelFactory { initializer { TokensViewModel(tokens, source.tokensSource, navigator, CountDialogDelegate(SavedStateHandle(), tokens::resize)) } }
         vm = ViewModelProvider.create(store, factory)[TokensViewModel::class]
         vm.onStart()
     }
@@ -217,10 +218,15 @@ class TokensViewModelTest {
         assertEquals(listOf(RecordingTokensNavigator.Destination.Settings), destinations)
         runCurrent()
         vm.onAction(TokensAction.SelectCountClicked)
+        assertEquals(FakeBoardRepository.BOARD_SIZE, vm.countDialog.value?.count)
         tokens.resize(SINGLE_TOKEN)
         reinforcement.setEnabled(true)
         runCurrent()
+        assertEquals(FakeBoardRepository.BOARD_SIZE, vm.countDialog.value?.count)
+        vm.onAction(TokensAction.CountDialog(SelectTokensNumberAction.Cancel))
         vm.onAction(TokensAction.SelectCountClicked)
+        assertEquals(SINGLE_TOKEN, vm.countDialog.value?.count)
+        vm.onAction(TokensAction.CountDialog(SelectTokensNumberAction.Cancel))
         vm.onAction(TokensAction.PhotoClicked)
         effects.setAnimation(false)
         runCurrent()
@@ -228,8 +234,7 @@ class TokensViewModelTest {
         runCurrent()
         vm.onAction(TokensAction.PhotoClicked)
         assertEquals(listOf(RecordingTokensNavigator.Destination.Settings,
-            RecordingTokensNavigator.Destination.SelectCount(FakeBoardRepository.BOARD_SIZE),
-            RecordingTokensNavigator.Destination.SelectCount(SINGLE_TOKEN), RecordingTokensNavigator.Destination.Photo), destinations)
+            RecordingTokensNavigator.Destination.Photo), destinations)
         assertEquals(FakeBoardRepository.NO_WRITES, tokens.writeAttempts)
     }
 

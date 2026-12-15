@@ -1,6 +1,9 @@
 package presentation.tokens_screen
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.window.Dialog
+import com.cerebus.tokens.core.ui.GuardedDialogProperties
+import com.cerebus.tokens.core.ui.NavigationDialog
 import androidx.compose.ui.res.stringResource
 import com.cerebus.tokens.feature.tokens_feature.R
 import com.cerebus.tokens.core.ui.R as CoreR
@@ -18,4 +21,17 @@ internal fun SelectTokensNumberScreen(
         cancel = stringResource(CoreR.string.cancel),
         confirm = stringResource(CoreR.string.OK),
     ))
+}
+
+@Composable
+internal fun AndroidCountDialog(
+    state: SelectTokensNumberUiState,
+    onAction: (SelectTokensNumberAction) -> Unit,
+) {
+    val cancel = { onAction(SelectTokensNumberAction.Cancel) }
+    Dialog(onDismissRequest = cancel, properties = GuardedDialogProperties) {
+        NavigationDialog(onDismissRequest = cancel) {
+            SelectTokensNumberScreen(state, onAction)
+        }
+    }
 }

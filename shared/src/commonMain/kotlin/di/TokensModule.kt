@@ -1,6 +1,8 @@
 package di
 
 import androidx.compose.runtime.Composable
+import domain.repository.TokenBoardRepository
+import presentation.tokens_screen.CountDialogDelegate
 import androidx.navigation.NavBackStackEntry
 import navigation.AppNavigation
 import navigation.LocalAppNavigation
@@ -16,7 +18,7 @@ fun tokensModule() = module {
     factory<TokensNavigator> { (navigation: AppNavigation, entryId: String) ->
         AppTokensNavigator(navigation, entryId, get())
     }
-    viewModel { params -> TokensViewModel(get(), get(), get { params }) }
+    viewModel { params -> TokensViewModel(get(), get(), get { params }, CountDialogDelegate(get(), get<TokenBoardRepository>()::resize)) }
 }
 
 @Composable

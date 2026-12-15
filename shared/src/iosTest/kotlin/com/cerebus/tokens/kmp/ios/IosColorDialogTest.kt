@@ -72,7 +72,6 @@ class IosColorDialogTest {
             nav.navigatorProvider.addNavigator(DialogNavigator())
             nav.graph = nav.createGraph(startDestination = TestSettings) {
                 composable<TestSettings> {}
-                guardedDialog<IosCountDestination>(nav, IosCountDialogProperties) { _, _ -> }
                 guardedDialog<IosColorDestination>(nav, IosColorDialogProperties) { _, _ -> }
             }
 

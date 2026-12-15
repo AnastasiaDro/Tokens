@@ -1,5 +1,7 @@
 package com.cerebus.tokens.kmp.ios
 
+import presentation.tokens_screen.CountDialogDelegate
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
@@ -54,7 +56,7 @@ class IosSettingsViewModelTest {
             val repositories = IosRepositories(directory, scope)
             val source = TokensObservationSource(repositories.tokens, repositories.effects, repositories.reinforcement, scope)
             application.modules(iosSettingsModule(source, repositories))
-            val factory = viewModelFactory { initializer { application.koin.get<SettingsViewModel> { parametersOf(AppNavigation(), TEST_ENTRY) } } }
+            val factory = viewModelFactory { initializer { application.koin.get<SettingsViewModel> { parametersOf(AppNavigation(), TEST_ENTRY, SavedStateHandle()) } } }
             val viewModel = ViewModelProvider.create(store, factory)[SettingsViewModel::class]
             val loaded = withTimeoutOrNull(TEST_TIMEOUT_MS) { viewModel.state.first { it.editable } }
             assertTrue(loaded != null, "Settings did not load: ${viewModel.state.value}")
@@ -105,7 +107,8 @@ class IosSettingsViewModelTest {
             val factory = viewModelFactory {
                 initializer {
                     SettingsViewModel(source.settingsSource,
-                        SettingsWriteDelegate(repositories.effects, repositories.reinforcement), navigator)
+                        SettingsWriteDelegate(repositories.effects, repositories.reinforcement), navigator,
+                        CountDialogDelegate(SavedStateHandle(), repositories.tokens::resize))
                 }
             }
             val viewModel = ViewModelProvider.create(store, factory)[SettingsViewModel::class]
@@ -115,7 +118,8 @@ class IosSettingsViewModelTest {
             val binding = navigator.bind { destination = it }
 
             viewModel.onAction(SettingsAction.SelectCountClicked)
-            assertEquals(Destination.SelectCount(initial.count!!), destination)
+            assertEquals(initial.count, viewModel.countDialog.value?.count)
+            viewModel.onAction(SettingsAction.CountDialog(presentation.tokens_screen.SelectTokensNumberAction.Cancel))
 
             repositories.tokens.resize(TEST_COUNT)
             val updated = withTimeoutOrNull(TEST_TIMEOUT_MS) {
@@ -123,7 +127,8 @@ class IosSettingsViewModelTest {
             }
             assertTrue(updated != null, "Saved count was not observed")
             viewModel.onAction(SettingsAction.SelectCountClicked)
-            assertEquals(Destination.SelectCount(TEST_COUNT), destination)
+            assertEquals(TEST_COUNT, viewModel.countDialog.value?.count)
+            viewModel.onAction(SettingsAction.CountDialog(presentation.tokens_screen.SelectTokensNumberAction.Cancel))
 
             repositories.tokens.setColor(TEST_COLOR)
             val recolored = withTimeoutOrNull(TEST_TIMEOUT_MS) {

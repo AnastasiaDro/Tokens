@@ -17,14 +17,11 @@ class TokensNavigatorTest {
             graph = createGraph(startDestination = BOARD) {
                 composable(BOARD) {}
                 composable(SETTINGS) {}
-                composable(COUNT_ROUTE) {}
                 composable(PHOTO) {}
             }
         }
         val routes = object : TokensRoutes {
-            var count: Int? = null
             override fun openSettings(nav: NavController) { nav.navigate(SETTINGS) }
-            override fun openCount(nav: NavController, count: Int) { this.count = count; nav.navigate(COUNT_ROUTE) }
             override fun openColor(nav: NavController) = error("Unexpected color")
             override fun openPhoto(nav: NavController) { nav.navigate(PHOTO) }
         }
@@ -33,12 +30,7 @@ class TokensNavigatorTest {
         board.settings()
         app.bind(nav).use {
             assertEquals(BOARD, nav.currentDestination?.route)
-            board.selectCount(COUNT)
-            assertEquals(COUNT_ROUTE, nav.currentDestination?.route)
-            assertEquals(COUNT, routes.count)
             board.photo()
-            assertEquals(COUNT_ROUTE, nav.currentDestination?.route)
-            nav.popBackStack()
             board.photo()
             assertEquals(PHOTO, nav.currentDestination?.route)
             nav.popBackStack()
@@ -56,8 +48,6 @@ class TokensNavigatorTest {
     private companion object {
         const val BOARD = "board"
         const val SETTINGS = "settings"
-        const val COUNT_ROUTE = "count"
         const val PHOTO = "photo"
-        const val COUNT = 7
     }
 }

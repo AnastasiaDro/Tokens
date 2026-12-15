@@ -1,5 +1,6 @@
 package presentation.tokens_screen
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
@@ -107,9 +108,11 @@ class SharedTokensViewModelTest {
         observations.value = observation(repository)
         runCurrent()
         viewModel.onAction(TokensAction.SelectCountClicked)
+        assertEquals(BOARD_SIZE, viewModel.countDialog.value?.count)
+        viewModel.onAction(TokensAction.CountDialog(SelectTokensNumberAction.Cancel))
         viewModel.onAction(TokensAction.PhotoClicked)
         viewModel.onAction(TokensAction.SettingsClicked)
-        assertEquals(listOf(RecordingTokensNavigator.Destination.SelectCount(BOARD_SIZE), RecordingTokensNavigator.Destination.Photo,
+        assertEquals(listOf(RecordingTokensNavigator.Destination.Photo,
             RecordingTokensNavigator.Destination.Settings), destinations)
         assertEquals(NO_ATTEMPTS, repository.attempts)
     }
@@ -143,7 +146,7 @@ class SharedTokensViewModelTest {
         val source = TokensSource({ observations.value }, observations, {})
         val navigator = RecordingTokensNavigator()
         navigator.bind { destinations += it }
-        val factory = viewModelFactory { initializer { TokensViewModel(repository, source, navigator) } }
+        val factory = viewModelFactory { initializer { TokensViewModel(repository, source, navigator, CountDialogDelegate(SavedStateHandle(), repository::resize)) } }
         return ViewModelProvider.create(store, factory)[TokensViewModel::class]
     }
 

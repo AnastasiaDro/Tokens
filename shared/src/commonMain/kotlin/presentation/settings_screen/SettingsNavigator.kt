@@ -10,7 +10,6 @@ import navigation.TokensRoutes
 
 interface SettingsNavigator {
     fun back()
-    fun selectCount(count: Int)
     fun selectColor()
     fun youtube()
     fun otherApps()
@@ -25,7 +24,6 @@ internal class AppSettingsNavigator(
     private var links: LinkBinding? = null
 
     override fun back() { navigation.pop(entryId) }
-    override fun selectCount(count: Int) { navigation.dispatch(entryId) { routes.openCount(it, count) } }
     override fun selectColor() { navigation.dispatch(entryId, routes::openColor) }
     override fun youtube() = open(SettingsLink.Youtube)
     override fun otherApps() = open(SettingsLink.OtherApps)

@@ -1,5 +1,7 @@
 package presentation.settings_screen
 
+import presentation.tokens_screen.CountDialogDelegate
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
@@ -34,7 +36,7 @@ class SettingsViewModelTest {
         source = TokensObservationSource(tokens, effects, reinforcement, CoroutineScope(SupervisorJob() + dispatcher))
         binding = navigator.bind { destinations += it }
         val factory = viewModelFactory {
-            initializer { SettingsViewModel(source.settingsSource, SettingsWriteDelegate(effects, reinforcement), navigator) }
+            initializer { SettingsViewModel(source.settingsSource, SettingsWriteDelegate(effects, reinforcement), navigator, CountDialogDelegate(SavedStateHandle(), tokens::resize)) }
         }
         vm = ViewModelProvider.create(store, factory)[SettingsViewModel::class]
     }
@@ -47,11 +49,12 @@ class SettingsViewModelTest {
         runCurrent()
         vm.onAction(SettingsAction.BackClicked)
         vm.onAction(SettingsAction.SelectCountClicked)
+        assertEquals(CHANGED_COUNT, vm.countDialog.value?.count)
+        vm.onAction(SettingsAction.CountDialog(presentation.tokens_screen.SelectTokensNumberAction.Cancel))
         vm.onAction(SettingsAction.SelectColorClicked)
         vm.onAction(SettingsAction.YoutubeClicked)
         vm.onAction(SettingsAction.OtherAppsClicked)
         val expected = listOf(RecordingSettingsNavigator.Destination.Back,
-            RecordingSettingsNavigator.Destination.SelectCount(CHANGED_COUNT),
             RecordingSettingsNavigator.Destination.SelectColor, RecordingSettingsNavigator.Destination.Youtube,
             RecordingSettingsNavigator.Destination.OtherApps)
         assertEquals(expected, destinations)

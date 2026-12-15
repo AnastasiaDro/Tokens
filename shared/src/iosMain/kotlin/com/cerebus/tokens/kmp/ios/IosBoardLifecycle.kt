@@ -48,8 +48,7 @@ internal class IosBoardLifecycle {
         val destination = nav.currentDestination
         val board = when {
             destination?.hasRoute<Board>() == true -> nav.currentBackStackEntry
-            destination?.hasRoute<IosCountDestination>() == true ||
-                destination?.hasRoute<IosPhotoDestination>() == true ->
+            destination?.hasRoute<IosPhotoDestination>() == true ->
                 nav.previousBackStackEntry?.takeIf { it.destination.hasRoute<Board>() }
             else -> null
         }

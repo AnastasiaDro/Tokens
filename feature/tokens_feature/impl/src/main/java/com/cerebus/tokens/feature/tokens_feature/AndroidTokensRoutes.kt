@@ -10,7 +10,6 @@ internal class AndroidTokensRoutes(private val photoMediator: Lazy<Reinforcement
         nav.navigate(TokensSettings) { launchSingleTop = true }
     }
 
-    override fun openCount(nav: NavController, count: Int) { nav.navigate(CountDestination(count)) }
     override fun openColor(nav: NavController) { nav.navigate(ColorDestination) }
     override fun openPhoto(nav: NavController) { photoMediator.value.open(nav) }
 }

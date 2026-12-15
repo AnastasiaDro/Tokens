@@ -4,7 +4,6 @@ package presentation.settings_screen
 class RecordingSettingsNavigator : SettingsNavigator {
     sealed interface Destination {
         data object Back : Destination
-        data class SelectCount(val count: Int) : Destination
         data object SelectColor : Destination
         data object Youtube : Destination
         data object OtherApps : Destination
@@ -13,7 +12,6 @@ class RecordingSettingsNavigator : SettingsNavigator {
     private var binding: Binding? = null
 
     override fun back() { navigate(Destination.Back) }
-    override fun selectCount(count: Int) { navigate(Destination.SelectCount(count)) }
     override fun selectColor() { navigate(Destination.SelectColor) }
     override fun youtube() { navigate(Destination.Youtube) }
     override fun otherApps() { navigate(Destination.OtherApps) }

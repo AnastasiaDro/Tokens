@@ -87,9 +87,6 @@ class IosBoardLifecycleTest {
                 val board = requireNotNull(nav.currentBackStackEntry)
                 lifecycle.bind(board.id, { events += "start" }, { events += "stop" }).use {
                     lifecycle.sceneChanged(true)
-                    nav.navigate(IosCountDestination(COUNT))
-                    assertEquals(listOf("start"), events)
-                    nav.popBackStack()
                     nav.navigate(IosPhotoDestination)
                     assertEquals(listOf("start"), events)
                     lifecycle.sceneChanged(false)
@@ -97,7 +94,7 @@ class IosBoardLifecycleTest {
                     assertEquals(listOf("start", "stop", "start"), events)
                     nav.popBackStack()
                     nav.navigate(Settings)
-                    nav.navigate(IosCountDestination(COUNT))
+                    nav.navigate(IosColorDestination)
                     assertEquals(listOf("start", "stop", "start", "stop"), events)
                     nav.popBackStack()
                     nav.popBackStack()
@@ -114,6 +111,5 @@ class IosBoardLifecycleTest {
 
     private companion object {
         const val BOARD = "board-entry"
-        const val COUNT = 5
     }
 }

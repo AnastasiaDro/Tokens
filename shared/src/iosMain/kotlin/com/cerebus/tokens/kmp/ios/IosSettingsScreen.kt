@@ -1,5 +1,7 @@
 package com.cerebus.tokens.kmp.ios
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -38,7 +40,13 @@ internal fun IosSettingsRoute(
         state = rememberNavigationEventState(NavigationEventInfo.None),
         isBackEnabled = state.saving,
     ) { /* Keep the destination until the write completes. */ }
-    IosSettingsScreen(state, viewModel::onAction)
+    val dialog by viewModel.countDialog.collectAsStateWithLifecycle()
+    Box {
+        Box(if (dialog == null) Modifier else Modifier.clearAndSetSemantics { }) {
+            IosSettingsScreen(state, viewModel::onAction)
+        }
+        dialog?.let { IosCountDialog(it) { action -> viewModel.onAction(SettingsAction.CountDialog(action)) } }
+    }
 }
 
 @Composable

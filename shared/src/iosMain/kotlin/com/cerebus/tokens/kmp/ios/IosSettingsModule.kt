@@ -3,7 +3,6 @@ package com.cerebus.tokens.kmp.ios
 import navigation.TokensRoutes
 import data.persistence.IosRepositories
 import di.colorDialogModule
-import di.countDialogModule
 import di.photoDialogModule
 import di.settingsModule
 import di.tokensModule
@@ -20,7 +19,7 @@ internal fun iosPhotoModule(repositories: IosRepositories) = module {
 }
 
 internal fun iosSettingsModule(source: TokensObservationSource, repositories: IosRepositories) = module {
-    includes(settingsModule(), countDialogModule(), colorDialogModule(), tokensModule())
+    includes(settingsModule(), colorDialogModule(), tokensModule())
     single<TokensRoutes> { IosTokensRoutes }
     single { source.tokensSource }
     single<TokenBoardRepository> { repositories.tokens }

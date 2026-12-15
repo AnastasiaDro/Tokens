@@ -1,5 +1,7 @@
 package presentation.settings_screen
 
+import presentation.tokens_screen.CountDialogDelegate
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
@@ -130,7 +132,7 @@ class SettingsViewModelTest {
         val source = SettingsSource({ observations.value }, observations, retryRead)
         val factory = viewModelFactory {
             initializer {
-                SettingsViewModel(source, SettingsWriteDelegate(effects, FakeReinforcement), RecordingSettingsNavigator())
+                SettingsViewModel(source, SettingsWriteDelegate(effects, FakeReinforcement), RecordingSettingsNavigator(), CountDialogDelegate(SavedStateHandle()) { error("Unexpected resize") })
             }
         }
         return ViewModelProvider.create(store, factory)[SettingsViewModel::class]

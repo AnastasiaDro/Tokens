@@ -1,5 +1,6 @@
 package presentation.settings_screen
 
+import presentation.tokens_screen.CountDialogDelegate
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.Flow
@@ -22,20 +23,25 @@ class SettingsViewModel(
     private val source: SettingsSource,
     private val writes: SettingsWriteDelegate,
     val navigator: SettingsNavigator,
+    private val countDialogDelegate: CountDialogDelegate,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(SettingsUiState().observed(source.current()))
     val state = mutableState.asStateFlow()
+    val countDialog = countDialogDelegate.state
     private var retryWriteAfterRead = false
 
     init {
         viewModelScope.launch { source.observations.collect(::observe) }
+        viewModelScope.launch { countDialog.collect { if (it == null) resumePendingRetry() } }
     }
 
     fun onAction(action: SettingsAction) {
+        if (countDialog.value != null && action !is SettingsAction.CountDialog) return
         when (action) {
+            is SettingsAction.CountDialog -> countDialogDelegate.onAction(viewModelScope, action.action)
             SettingsAction.BackClicked -> if (!state.value.saving) navigator.back()
             SettingsAction.SelectCountClicked -> if (state.value.editable) {
-                state.value.count?.let(navigator::selectCount)
+                state.value.count?.let(countDialogDelegate::open)
             }
             SettingsAction.SelectColorClicked -> if (state.value.editable) navigator.selectColor()
             is SettingsAction.AnimationChanged -> write { setAnimation(action.enabled) }
@@ -50,7 +56,11 @@ class SettingsViewModel(
 
     private fun observe(observation: SettingsObservation) {
         updateState { observed(observation) }
-        if (retryWriteAfterRead && observation.snapshot != null && state.value.editable) {
+        if (observation.snapshot != null) resumePendingRetry()
+    }
+
+    private fun resumePendingRetry() {
+        if (retryWriteAfterRead && state.value.editable && countDialog.value == null) {
             retryWriteAfterRead = false
             retryFailedWrite()
         }

@@ -24,10 +24,12 @@ class TokensViewModel(
     private val tokens: TokenBoardRepository,
     private val source: TokensSource,
     internal val navigator: TokensNavigator,
+    private val countDialogDelegate: CountDialogDelegate,
 ) : ViewModel() {
     private val initialObservation = source.current()
     private val mutableState = MutableStateFlow(TokensUiState().observed(initialObservation))
     val state = mutableState.asStateFlow()
+    val countDialog = countDialogDelegate.state
     private var retryWriteAfterRead = false
     private var timer: Job? = null
     private var foreground = false
@@ -41,11 +43,14 @@ class TokensViewModel(
     init { viewModelScope.launch { source.observations.collect(::onSnapshot) } }
 
     fun onAction(action: TokensAction) {
+        if (countDialog.value != null && action !is TokensAction.CountDialog) return
         when (action) {
+            is TokensAction.CountDialog -> countDialogDelegate.onAction(viewModelScope, action.action,
+                serializeWrite = { operation -> writes.withLock { operation() } })
             is TokensAction.TokenClicked -> if (canUseBoard() && state.value.board?.tokens?.any { it.id == action.id } == true) toggleToken(action.id)
             TokensAction.ClearClicked -> if (canUseBoard()) clearTokens()
             TokensAction.RetryClicked -> if (state.value.error != null && !state.value.saving) retry()
-            TokensAction.SelectCountClicked -> if (canUseBoard()) state.value.board?.let { navigator.selectCount(it.count) }
+            TokensAction.SelectCountClicked -> if (canUseBoard()) state.value.board?.let { countDialogDelegate.open(it.count) }
             TokensAction.SettingsClicked -> {
                 onStop()
                 navigator.settings()

@@ -1,5 +1,6 @@
 package com.cerebus.tokens.kmp.ios
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
@@ -52,8 +53,8 @@ class IosTokensSourceTest {
             assertSame(source.tokensSource, application.koin.get<TokensSource>())
             assertSame(source.settingsSource, application.koin.get<SettingsSource>())
             val factory = viewModelFactory {
-                initializer { application.koin.get<TokensViewModel> { parametersOf(AppNavigation(), BOARD_ENTRY) } }
-                initializer { application.koin.get<SettingsViewModel> { parametersOf(AppNavigation(), SETTINGS_ENTRY) } }
+                initializer { application.koin.get<TokensViewModel> { parametersOf(AppNavigation(), BOARD_ENTRY, SavedStateHandle()) } }
+                initializer { application.koin.get<SettingsViewModel> { parametersOf(AppNavigation(), SETTINGS_ENTRY, SavedStateHandle()) } }
             }
             val viewModel = ViewModelProvider.create(store, factory)[TokensViewModel::class]
             val observed = withTimeoutOrNull(TEST_TIMEOUT_MS) { source.state.first { it.ready } }

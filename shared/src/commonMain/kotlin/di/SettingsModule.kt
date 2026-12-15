@@ -1,6 +1,8 @@
 package di
 
 import androidx.compose.runtime.Composable
+import domain.repository.TokenBoardRepository
+import presentation.tokens_screen.CountDialogDelegate
 import androidx.navigation.NavBackStackEntry
 import navigation.AppNavigation
 import navigation.LocalAppNavigation
@@ -18,7 +20,7 @@ fun settingsModule() = module {
         AppSettingsNavigator(navigation, entryId, get())
     }
     factory { SettingsWriteDelegate(get(), get()) }
-    viewModel { params -> SettingsViewModel(get(), get(), get { params }) }
+    viewModel { params -> SettingsViewModel(get(), get(), get { params }, CountDialogDelegate(get(), get<TokenBoardRepository>()::resize)) }
 }
 
 @Composable

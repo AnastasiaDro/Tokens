@@ -4,6 +4,7 @@ import navigation.AppNavigation
 import navigation.AppNavigationHost
 import navigation.LocalAppNavigation
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -29,6 +30,9 @@ class SettingsTestActivity : ComponentActivity() {
         setContent {
             TokensTheme {
                 val controller = rememberNavController()
+                remember(controller) {
+                    intent.getBundleExtra(EXTRA_NAV_STATE)?.let(controller::restoreState)
+                }
                 navController = controller
                 AppNavigationHost(controller, this@SettingsTestActivity) {
                     val navigation = LocalAppNavigation.current
@@ -41,5 +45,8 @@ class SettingsTestActivity : ComponentActivity() {
             }
         }
     }
-    companion object { const val EXTRA_START_BOARD = "test-start-board" }
+    companion object {
+        const val EXTRA_START_BOARD = "test-start-board"
+        const val EXTRA_NAV_STATE = "test-nav-state"
+    }
 }

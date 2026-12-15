@@ -1,6 +1,7 @@
 package presentation
 
 import android.content.Intent
+import android.os.Bundle
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import androidx.compose.ui.test.assertIsDisplayed
@@ -262,6 +263,30 @@ class SettingsFlowTest {
         }
     }
 
+    @Test fun savedLegacyCountStackRestoresSettingsWithoutWriting() {
+        lateinit var settingsId: String
+        lateinit var savedStack: Bundle
+        launch().use { scenario ->
+            compose.onNodeWithTag(SETTINGS_COUNT_TAG).assertIsDisplayed()
+            scenario.onActivity { activity ->
+                val nav = activity.navController
+                settingsId = checkNotNull(nav.currentBackStackEntry).id
+                nav.navigate(com.cerebus.tokens.feature.tokens_feature.CountDestination(CHANGED_COUNT))
+                savedStack = checkNotNull(nav.saveState())
+            }
+        }
+        val intent = Intent(InstrumentationRegistry.getInstrumentation().context, SettingsTestActivity::class.java)
+            .putExtra(SettingsTestActivity.EXTRA_NAV_STATE, savedStack)
+        ActivityScenario.launch<SettingsTestActivity>(intent).use { scenario ->
+            compose.onNodeWithTag(SETTINGS_COUNT_TAG).assertIsDisplayed()
+            scenario.onActivity { activity ->
+                assertEquals(settingsId, activity.navController.currentBackStackEntry?.id)
+            }
+            assertEquals(INITIAL_COUNT, board.board.value.count)
+            assertEquals(NO_WRITES, board.writes.get())
+        }
+    }
+
     @Test fun cancelDiscardsDraftAndReopeningUsesSavedCount() {
         launch().use {
             openCount()
@@ -501,7 +526,7 @@ class SettingsFlowTest {
             compose.onNodeWithText(context.getString(CoreR.string.cancel)).assertIsNotEnabled()
             scenario.recreate()
             scenario.onActivity { activity ->
-                assertTrue(activity.navController.currentDestination!!.hasRoute<com.cerebus.tokens.feature.tokens_feature.CountDestination>())
+                assertTrue(activity.navController.currentDestination!!.hasRoute<TokensSettings>())
             }
             onView(isRoot()).inRoot(isDialog()).perform(pressBack())
             compose.onNodeWithTag(COUNT_VALUE_TAG).assertTextEquals(CHANGED_COUNT.toString())

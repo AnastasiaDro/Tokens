@@ -1,6 +1,7 @@
 package presentation.settings_screen
 
 import androidx.compose.runtime.Composable
+import presentation.tokens_screen.AndroidCountDialog
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -18,6 +19,8 @@ internal fun SettingsRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     BindSettingsLinks(viewModel.navigator, androidSettingsLinks())
     SettingsScreen(state = state, onAction = viewModel::onAction)
+    val dialog by viewModel.countDialog.collectAsStateWithLifecycle()
+    dialog?.let { AndroidCountDialog(it) { action -> viewModel.onAction(SettingsAction.CountDialog(action)) } }
 }
 
 @Composable
