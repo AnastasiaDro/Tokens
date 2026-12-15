@@ -8,7 +8,8 @@ import di.colorDialogViewModel
 import di.countDialogViewModel
 import di.settingsViewModel
 import di.tokensViewModel
-import navigation.tokensDestinations
+import navigation.guardedDialog
+import androidx.navigation.compose.composable
 import presentation.settings_screen.*
 import presentation.tokens_screen.*
 
@@ -18,34 +19,29 @@ import presentation.tokens_screen.*
 internal class TokensMediatorImpl : TokensMediator {
     override fun registerGraph(builder: NavGraphBuilder, navController: NavHostController, startEntry: TokensEntry) {
         builder.navigation<TokensGraph>(startDestination = if (startEntry == TokensEntry.BOARD) TokensBoard else TokensSettings) {
-            tokensDestinations<TokensBoard, TokensSettings, CountDestination, ColorDestination>(
-                nav = navController,
-                countProperties = GuardedDialogProperties,
-                colorProperties = GuardedDialogProperties,
-                settingsDeepLinks = listOf(navDeepLink { uriPattern = SETTINGS_DEEP_LINK }),
-                board = { entry ->
-                    val vm = tokensViewModel(entry)
-                    TokensLifecycle(vm)
-                    TokensRoute(vm) { state, onAction ->
-                        AndroidTokensContent(state, onAction)
+            composable<TokensBoard> { entry ->
+                val model = tokensViewModel(entry)
+                TokensLifecycle(model)
+                TokensRoute(model) { state, onAction -> AndroidTokensContent(state, onAction) }
+            }
+            composable<TokensSettings>(deepLinks = listOf(navDeepLink { uriPattern = SETTINGS_DEEP_LINK })) {
+                SettingsRoute(settingsViewModel(it))
+            }
+            guardedDialog<CountDestination>(navController, GuardedDialogProperties) { entry, close ->
+                val count = entry.toRoute<CountDestination>().count
+                CountDialogRoute(countDialogViewModel(entry), count, close) { state, onAction ->
+                    NavigationDialog({ onAction(SelectTokensNumberAction.Cancel) }) {
+                        SelectTokensNumberScreen(state, onAction)
                     }
-                },
-                settings = { entry -> SettingsRoute(settingsViewModel(entry)) },
-                count = { entry, closeDialog ->
-                    CountDialogRoute(countDialogViewModel(entry), entry.toRoute<CountDestination>().count, closeDialog) { state, onAction ->
-                        NavigationDialog({ onAction(SelectTokensNumberAction.Cancel) }) {
-                            SelectTokensNumberScreen(state, onAction)
-                        }
+                }
+            }
+            guardedDialog<ColorDestination>(navController, GuardedDialogProperties) { entry, close ->
+                ColorDialogRoute(colorDialogViewModel(entry), close) { state, onAction ->
+                    NavigationDialog({ onAction(ColorAction.Cancel) }) {
+                        SelectColorScreen(state, onAction)
                     }
-                },
-                color = { entry, closeDialog ->
-                    ColorDialogRoute(colorDialogViewModel(entry), closeDialog) { state, onAction ->
-                        NavigationDialog({ onAction(ColorAction.Cancel) }) {
-                            SelectColorScreen(state, onAction)
-                        }
-                    }
-                },
-            )
+                }
+            }
         }
     }
     override fun open(navController: NavController, entry: TokensEntry) {

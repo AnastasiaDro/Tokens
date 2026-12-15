@@ -27,7 +27,7 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.Serializable
 import navigation.popEntryIfCurrent
-import navigation.tokenDialogs
+import navigation.guardedDialog
 import okio.FileSystem
 import okio.Path.Companion.toPath
 import org.koin.core.annotation.KoinInternalApi
@@ -79,9 +79,8 @@ class IosCountDialogTest {
             nav.navigatorProvider.addNavigator(DialogNavigator())
             nav.graph = nav.createGraph(startDestination = TestBoard) {
                 composable<TestBoard> {}
-                tokenDialogs<IosCountDestination, IosColorDestination>(
-                    IosCountDialogProperties, IosColorDialogProperties, count = {}, color = {},
-                )
+                guardedDialog<IosCountDestination>(nav, IosCountDialogProperties) { _, _ -> }
+                guardedDialog<IosColorDestination>(nav, IosColorDialogProperties) { _, _ -> }
             }
             val boardEntry = nav.currentBackStackEntry
             fun resolve(entry: NavBackStackEntry): SelectTokensNumberViewModel = resolveViewModel(

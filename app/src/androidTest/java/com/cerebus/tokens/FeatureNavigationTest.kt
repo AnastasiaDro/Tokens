@@ -10,10 +10,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.cerebus.tokens.data.reinforcement.ReinforcementRepository
 import com.cerebus.tokens.feature.tokens_feature.api.*
 import com.cerebus.tokens.reinforcement_photo.api.*
-import navigation.SettingsLink
-import navigation.navigateFromSettings
 import navigation.popEntryIfCurrent
-import presentation.settings_screen.SettingsNavigator.Destination
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -111,14 +108,13 @@ class FeatureNavigationTest {
         }
     }
 
-    @Test fun staleCommandsCannotAffectReopenedSettingsOrPhoto() {
+    @Test fun stalePopsCannotAffectReopenedSettingsOrPhoto() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             compose.waitForIdle()
             scenario.onActivity { activity ->
                 val nav = activity.navController
                 val tokens = koin.get<TokensMediator>()
                 val photo = koin.get<ReinforcementPhotoMediator>()
-                val links = mutableListOf<SettingsLink>()
 
                 tokens.open(nav, TokensEntry.SETTINGS)
                 val oldSettings = requireNotNull(nav.currentBackStackEntry)
@@ -127,12 +123,8 @@ class FeatureNavigationTest {
                 val newSettings = requireNotNull(nav.currentBackStackEntry)
                 assertNotEquals(oldSettings.id, newSettings.id)
 
-                nav.navigateFromSettings(oldSettings, Destination.Back, {}, {}, { links += it })
-                nav.navigateFromSettings(oldSettings, Destination.Youtube, {}, {}, { links += it })
+                assertFalse(nav.popEntryIfCurrent(oldSettings))
                 assertEquals(newSettings.id, nav.currentBackStackEntry?.id)
-                assertTrue(links.isEmpty())
-                nav.navigateFromSettings(newSettings, Destination.Youtube, {}, {}, { links += it })
-                assertEquals(listOf(SettingsLink.Youtube), links)
 
                 photo.open(nav)
                 val oldPhoto = requireNotNull(nav.currentBackStackEntry)

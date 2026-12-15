@@ -1,7 +1,6 @@
 package com.cerebus.tokens.kmp.ios
 
 import androidx.lifecycle.ViewModelStore
-import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.ComposeNavigator
 import androidx.navigation.compose.DialogNavigator
@@ -10,8 +9,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
-import navigation.photoDestination
-import navigation.tokensDestinations
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -82,40 +79,31 @@ class IosBoardLifecycleTest {
             nav.navigatorProvider.addNavigator(ComposeNavigator())
             nav.navigatorProvider.addNavigator(DialogNavigator())
             nav.graph = nav.createGraph(startDestination = Board) {
-                tokensDestinations<Board, Settings, IosCountDestination, IosColorDestination>(
-                    nav,
-                    IosCountDialogProperties, IosColorDialogProperties,
-                    board = {},
-                    settings = {},
-                    count = { _, _ -> },
-                    color = { _, _ -> },
-                )
-                photoDestination<IosPhotoDestination>(nav, IosPhotoDialogProperties) { _, _ -> }
+                iosTokensGraph(nav, lifecycle)
             }
-            val listener = NavController.OnDestinationChangedListener { controller, _, _ ->
-                lifecycle.destinationChanged(controller)
+            val previousAttachment = lifecycle.attach(nav)
+            lifecycle.attach(nav).use {
+                previousAttachment.close()
+                val board = requireNotNull(nav.currentBackStackEntry)
+                lifecycle.bind(board.id, { events += "start" }, { events += "stop" }).use {
+                    lifecycle.sceneChanged(true)
+                    nav.navigate(IosCountDestination(COUNT))
+                    assertEquals(listOf("start"), events)
+                    nav.popBackStack()
+                    nav.navigate(IosPhotoDestination)
+                    assertEquals(listOf("start"), events)
+                    lifecycle.sceneChanged(false)
+                    lifecycle.sceneChanged(true)
+                    assertEquals(listOf("start", "stop", "start"), events)
+                    nav.popBackStack()
+                    nav.navigate(Settings)
+                    nav.navigate(IosCountDestination(COUNT))
+                    assertEquals(listOf("start", "stop", "start", "stop"), events)
+                    nav.popBackStack()
+                    nav.popBackStack()
+                    assertEquals(listOf("start", "stop", "start", "stop", "start"), events)
+                }
             }
-            nav.addOnDestinationChangedListener(listener)
-            val board = requireNotNull(nav.currentBackStackEntry)
-            lifecycle.bind(board.id, { events += "start" }, { events += "stop" }).use {
-                lifecycle.sceneChanged(true)
-                nav.navigate(IosCountDestination(COUNT))
-                assertEquals(listOf("start"), events)
-                nav.popBackStack()
-                nav.navigate(IosPhotoDestination)
-                assertEquals(listOf("start"), events)
-                lifecycle.sceneChanged(false)
-                lifecycle.sceneChanged(true)
-                assertEquals(listOf("start", "stop", "start"), events)
-                nav.popBackStack()
-                nav.navigate(Settings)
-                nav.navigate(IosCountDestination(COUNT))
-                assertEquals(listOf("start", "stop", "start", "stop"), events)
-                nav.popBackStack()
-                nav.popBackStack()
-                assertEquals(listOf("start", "stop", "start", "stop", "start"), events)
-            }
-            nav.removeOnDestinationChangedListener(listener)
         } finally {
             store.clear()
             Dispatchers.resetMain()

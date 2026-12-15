@@ -9,6 +9,23 @@ internal class IosBoardLifecycle {
     private var visibleEntry: String? = null
     private var binding: Binding? = null
     private var active: Binding? = null
+    private var navigationAttachment: Any? = null
+
+    fun attach(nav: NavController): AutoCloseable {
+        val attachment = Any()
+        navigationAttachment = attachment
+        val listener = NavController.OnDestinationChangedListener { controller, _, _ ->
+            if (navigationAttachment === attachment) destinationChanged(controller)
+        }
+        nav.addOnDestinationChangedListener(listener)
+        return AutoCloseable {
+            nav.removeOnDestinationChangedListener(listener)
+            if (navigationAttachment === attachment) {
+                navigationAttachment = null
+                destinationChanged(null)
+            }
+        }
+    }
 
     fun bind(entry: String, start: () -> Unit, stop: () -> Unit): AutoCloseable {
         val current = Binding(entry, start, stop)

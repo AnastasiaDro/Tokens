@@ -10,11 +10,11 @@ import com.cerebus.tokens.reinforcement_photo.api.PhotoDestination
 import com.cerebus.tokens.reinforcement_photo.api.ReinforcementPhotoMediator
 import com.cerebus.tokens.reinforcement_photo.presentation.ChangePhotoViewModel
 import com.cerebus.tokens.reinforcement_photo.presentation.PhotoDestinationContent
-import navigation.photoDestination
+import navigation.guardedDialog
 
 internal class ReinforcementPhotoMediatorImpl : ReinforcementPhotoMediator {
     override fun registerGraph(builder: NavGraphBuilder, navController: NavHostController) {
-        builder.photoDestination<PhotoDestination>(
+        builder.guardedDialog<PhotoDestination>(
             nav = navController,
             properties = GuardedDialogProperties,
             deepLinks = listOf(navDeepLink { uriPattern = PHOTO_DEEP_LINK }),
