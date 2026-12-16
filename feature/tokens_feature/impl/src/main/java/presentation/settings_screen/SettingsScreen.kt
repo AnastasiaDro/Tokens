@@ -4,9 +4,7 @@ import androidx.compose.runtime.Composable
 import presentation.tokens_screen.AndroidCountDialog
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.cerebus.tokens.feature.tokens_feature.R
 import java.util.Calendar
 
 @Composable
@@ -29,7 +27,7 @@ internal fun SettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     val text = settingsScreenText(Calendar.getInstance().get(Calendar.YEAR))
-    SharedSettingsScreen(state, onAction, text, painterResource(R.drawable.me1), modifier)
+    SharedSettingsScreen(state, onAction, text, modifier)
 }
 
 internal const val SETTINGS_COUNT_TAG = "settings-token-count"

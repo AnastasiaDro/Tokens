@@ -33,7 +33,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -41,7 +40,10 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.cerebus.tokens.kmp.ui.SharedTokensColors
+import org.jetbrains.compose.resources.painterResource
 import presentation.state.StorageFailure
+import tokens.shared.generated.resources.Res
+import tokens.shared.generated.resources.author
 
 data class SettingsScreenText(
     val title: String,
@@ -67,7 +69,6 @@ fun SharedSettingsScreen(
     state: SettingsUiState,
     onAction: (SettingsAction) -> Unit,
     text: SettingsScreenText,
-    author: Painter,
     modifier: Modifier = Modifier,
     navigationIcon: (@Composable () -> Unit)? = null,
 ) {
@@ -86,14 +87,14 @@ fun SharedSettingsScreen(
                     SettingsControls(state, onAction, text, controlSpacing, switchPadding, titleStartPadding)
                 }
                 Column(Modifier.weight(PANE_WEIGHT).verticalScroll(rememberScrollState())) {
-                    AboutApp(onAction, text, author)
+                    AboutApp(onAction, text)
                 }
             }
         } else {
             Column(Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(SETTINGS_SPACING)) {
                 SettingsControls(state, onAction, text, controlSpacing, switchPadding, titleStartPadding)
-                AboutApp(onAction, text, author)
+                AboutApp(onAction, text)
             }
         }
         if (navigationIcon != null) {
@@ -223,12 +224,12 @@ private fun SectionTitle(text: String, modifier: Modifier = Modifier, verticalSp
 }
 
 @Composable
-private fun AboutApp(onAction: (SettingsAction) -> Unit, text: SettingsScreenText, author: Painter) {
+private fun AboutApp(onAction: (SettingsAction) -> Unit, text: SettingsScreenText) {
     Column(verticalArrangement = Arrangement.spacedBy(SETTINGS_SPACING)) {
         SectionTitle(text.about)
         Row(verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(SETTINGS_SPACING)) {
-            Image(author, contentDescription = null,
+            Image(painterResource(Res.drawable.author), contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.size(AUTHOR_PHOTO_SIZE).clip(CircleShape))
             Column {

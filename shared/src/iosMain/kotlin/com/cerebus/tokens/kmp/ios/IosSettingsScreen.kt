@@ -17,7 +17,6 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import navigation.SettingsLink
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import platform.Foundation.NSDate
 import platform.Foundation.NSDateFormatter
@@ -56,7 +55,7 @@ private fun IosSettingsScreen(state: SettingsUiState, onAction: (SettingsAction)
     val year = NSDateFormatter().apply { dateFormat = YEAR_FORMAT }.stringFromDate(NSDate()).toIntOrNull()
         ?: CURRENT_YEAR_FALLBACK
     val text = settingsScreenText(year)
-    SharedSettingsScreen(state, onAction, text, painterResource(Res.drawable.author), navigationIcon = {
+    SharedSettingsScreen(state, onAction, text, navigationIcon = {
         IconButton(onClick = { onAction(SettingsAction.BackClicked) }, enabled = !state.saving,
             modifier = Modifier.semantics { contentDescription = backDescription }) {
             Text("‹", color = MaterialTheme.colorScheme.primary,
