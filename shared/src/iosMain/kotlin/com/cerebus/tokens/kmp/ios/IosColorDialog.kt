@@ -22,42 +22,27 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
-import org.jetbrains.compose.resources.stringResource
 import presentation.settings_screen.ColorAction
 import presentation.settings_screen.ColorUiState
 import presentation.settings_screen.ColorDialogAppearance
-import presentation.settings_screen.ColorDialogText
+import presentation.settings_screen.colorDialogText
 import presentation.settings_screen.ColorPickerSlots
 import presentation.settings_screen.ColorPreview
 import presentation.settings_screen.SharedColorDialog
-import tokens.shared.generated.resources.*
 
 @Composable
 internal fun IosColorDialog(state: ColorUiState, onAction: (ColorAction) -> Unit) {
-    val paletteDescription = stringResource(Res.string.color_palette)
-    val previewDescription = stringResource(Res.string.selected_color_preview)
-    val brightness = stringResource(Res.string.brightness)
+    val text = colorDialogText(ColorDialogAppearance.Ios)
     IosSettingsModal(onDismiss = { onAction(ColorAction.Cancel) }) {
         SharedColorDialog(
             state, onAction,
-            text = ColorDialogText(
-                title = stringResource(Res.string.color_title),
-                brightness = brightness,
-                historyTitle = stringResource(Res.string.recent_colors),
-                emptyHistory = stringResource(Res.string.no_recent_colors),
-                presetsTitle = stringResource(Res.string.quick_selection),
-                readRetry = stringResource(Res.string.colors_read_retry),
-                saveError = stringResource(Res.string.save_error),
-                cancel = stringResource(Res.string.cancel),
-                confirm = stringResource(Res.string.select),
-                loading = stringResource(Res.string.colors_loading),
-            ),
+            text = text,
             appearance = ColorDialogAppearance.Ios,
             dialogTag = IOS_COLOR_DIALOG_TAG,
             panelModifier = Modifier.pointerInput(Unit) { detectTapGestures { /* Keep taps inside. */ } },
         ) { pickerState, onSelect ->
             IosColorPicker(requireNotNull(pickerState.color), pickerState.editable, onSelect,
-                paletteDescription, brightness, previewDescription)
+                text.palette, text.brightness, text.preview)
         }
     }
 }

@@ -33,6 +33,7 @@
     <string name="save_error">Could not save. Please try again.</string>
     <string name="quick_selection">Quick selection</string>
     <string name="count_range">You can select from %1$d to %2$d</string>
+    <string name="close_color_selection">Close color selection</string>
     <string name="color_title">Select a color</string>
     <string name="colors_read_retry">Could not load colors. Retry</string>
     <string name="colors_loading">Loading colors</string>

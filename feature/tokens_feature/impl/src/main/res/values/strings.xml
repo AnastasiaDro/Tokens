@@ -8,10 +8,7 @@
 
 <!-- Settings -->
     <string name="settings_saving">Saving…</string>
-    <string name="decrease_tokens_count">Decrease token count</string>
-    <string name="increase_tokens_count">Increase token count</string>
     <string name="quick_count_selection">Quick selection</string>
-    <string name="token_count_range">You can select from %1$d to %2$d</string>
     <string name="link_open_error">No app is available to open this link.</string>
     <!-- About app -->
 
@@ -32,14 +29,4 @@
     <string name="settings_sound">Win sound</string>
 
     <string name="reinforcement_image">Reinforcement photo</string>
-    <!-- Dialog -->
-    <string name="select_color">Select a color</string>
-    <string name="selected_color_preview">Selected color</string>
-    <string name="color_palette">Color palette</string>
-    <string name="color_brightness">Brightness</string>
-    <string name="quick_color_selection">Quick selection</string>
-    <string name="recent_colors">Recent colors</string>
-    <string name="no_recent_colors">no colors yet</string>
-    <string name="close_color_dialog">Close color selection</string>
-    <string name="keep_board_screen_on">Keep tokens screen on</string>
 </resources>

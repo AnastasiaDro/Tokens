@@ -32,6 +32,8 @@ import presentation.state.SaveState
 data class ColorDialogText(
     val title: String,
     val brightness: String,
+    val palette: String,
+    val preview: String,
     val historyTitle: String,
     val emptyHistory: String,
     val presetsTitle: String,
@@ -93,7 +95,8 @@ fun SharedColorDialog(
                     Box(if (android) body.verticalScroll(rememberScrollState()) else body,
                         contentAlignment = alignment) {
                         if (state.readError) {
-                            TextButton(onClick = { onAction(ColorAction.RetryRead) }, enabled = state.cancellable) {
+                            TextButton(onClick = { onAction(ColorAction.RetryRead) }, enabled = state.cancellable,
+                                modifier = Modifier.testTag(COLOR_READ_RETRY_TAG)) {
                                 if (android) Text(text.readRetry, color = MaterialTheme.colorScheme.error)
                                 else Text(text.readRetry)
                             }
@@ -201,7 +204,8 @@ private fun ColorControls(
         Column(verticalArrangement = labelSpacing) {
             Text(text.historyTitle, style = MaterialTheme.typography.titleSmall)
             if (recent.isEmpty()) {
-                Text(text.emptyHistory, if (android) Modifier.heightIn(min = SWATCH_TOUCH_TARGET) else Modifier,
+                Text(text.emptyHistory, Modifier.testTag(COLOR_EMPTY_HISTORY_TAG)
+                    .then(if (android) Modifier.heightIn(min = SWATCH_TOUCH_TARGET) else Modifier),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else ColorSwatches(recent, state, RECENT_COLOR_SWATCHES_TAG, android, onSelect)
         }
@@ -267,6 +271,8 @@ private fun ColorDialogActions(state: ColorUiState, text: ColorDialogText, andro
     }
 }
 
+const val COLOR_READ_RETRY_TAG = "color-read-retry"
+const val COLOR_EMPTY_HISTORY_TAG = "color-empty-history"
 const val COLOR_DIALOG_TAG = "color-dialog"
 const val COLOR_TITLE_TAG = "color-title"
 const val COLOR_ACTIONS_TAG = "color-actions"

@@ -21,42 +21,26 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.cerebus.tokens.feature.tokens_feature.R
 import com.github.skydoves.colorpicker.compose.BrightnessSlider
 import com.github.skydoves.colorpicker.compose.ColorPickerController
 import com.github.skydoves.colorpicker.compose.HsvColorPicker
 import com.github.skydoves.colorpicker.compose.rememberColorPickerController
 import androidx.compose.ui.graphics.Canvas as GraphicsCanvas
-import com.cerebus.tokens.core.ui.R as CoreR
 
 @Composable
 internal fun SelectColorScreen(state: ColorUiState, onAction: (ColorAction) -> Unit, modifier: Modifier = Modifier) {
-    val brightness = stringResource(R.string.color_brightness)
-    val wheelDescription = stringResource(R.string.color_palette)
-    val previewDescription = stringResource(R.string.selected_color_preview)
+    val text = colorDialogText(ColorDialogAppearance.Android)
     SharedColorDialog(
         state, onAction,
-        text = ColorDialogText(
-            title = stringResource(R.string.select_color),
-            brightness = brightness,
-            historyTitle = stringResource(R.string.recent_colors),
-            emptyHistory = stringResource(R.string.no_recent_colors),
-            presetsTitle = stringResource(R.string.quick_color_selection),
-            readRetry = stringResource(CoreR.string.storage_read_error),
-            saveError = stringResource(CoreR.string.storage_save_error),
-            cancel = stringResource(CoreR.string.cancel),
-            confirm = stringResource(R.string.select_button_text),
-            close = stringResource(R.string.close_color_dialog),
-        ),
+        text = text,
         appearance = ColorDialogAppearance.Android,
         modifier = modifier.safeDrawingPadding(),
     ) { pickerState, onSelect ->
-        AndroidColorPicker(pickerState, onSelect, wheelDescription, brightness, previewDescription)
+        AndroidColorPicker(pickerState, onSelect, text.palette, text.brightness, text.preview)
     }
 }
 

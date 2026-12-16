@@ -4,10 +4,7 @@
     <string name="settings">Настройки</string>
     <string name="tokens_menu">Меню жетонов</string>
     <string name="settings_saving">Сохранение…</string>
-    <string name="decrease_tokens_count">Уменьшить количество жетонов</string>
-    <string name="increase_tokens_count">Увеличить количество жетонов</string>
     <string name="quick_count_selection">Быстрый выбор</string>
-    <string name="token_count_range">Можно выбрать от %1$d до %2$d</string>
     <string name="link_open_error">Нет приложения для открытия ссылки.</string>
     <string name="changeChips">Кол-во жетонов</string>
     <string name="clearChecked">Очистить</string>
@@ -31,14 +28,4 @@
 
     <string name="reinforcement_image">Фото поощрения</string>
 
-    <!-- Dialog -->
-    <string name="select_color">Выберите цвет</string>
-    <string name="selected_color_preview">Выбранный цвет</string>
-    <string name="color_palette">Палитра цветов</string>
-    <string name="color_brightness">Яркость</string>
-    <string name="quick_color_selection">Быстрый выбор</string>
-    <string name="recent_colors">Недавние цвета</string>
-    <string name="no_recent_colors">пока нет цветов</string>
-    <string name="close_color_dialog">Закрыть выбор цвета</string>
-    <string name="keep_board_screen_on">Не выключать экран жетонов</string>
 </resources>

@@ -11,7 +11,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import com.cerebus.tokens.feature.tokens_feature.R
+import presentation.settings_screen.COLOR_EMPTY_HISTORY_TAG
+import presentation.settings_screen.COLOR_READ_RETRY_TAG
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -128,7 +129,7 @@ class ColorPickerTest {
         compose.onNodeWithTag(COLOR_CONFIRM_TAG).assertIsNotEnabled()
         compose.onNodeWithText(context.getString(CoreR.string.cancel)).assertIsEnabled()
         compose.runOnIdle { state.value = ColorUiState(color = RED_COLOR, loading = false, readError = true, save = SaveState.ERROR) }
-        compose.onNodeWithText(context.getString(CoreR.string.storage_read_error)).performClick()
+        compose.onNodeWithTag(COLOR_READ_RETRY_TAG).performClick()
         compose.onNodeWithText(context.getString(CoreR.string.storage_save_error)).assertDoesNotExist()
         compose.onNodeWithTag(COLOR_CONFIRM_TAG).assertIsNotEnabled()
         compose.runOnIdle {
@@ -148,10 +149,10 @@ class ColorPickerTest {
         compose.setContent {
             TokensTheme { ColorScreenUnderTest(state.value, { state.value = state.value.copy(color = it) }, {}, {}, {}) }
         }
-        compose.onNodeWithText(context.getString(R.string.no_recent_colors)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(COLOR_EMPTY_HISTORY_TAG).performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag(QUICK_COLOR_SWATCHES_TAG).onChildren().assertCountEquals(SWATCH_COUNT)
         compose.runOnIdle { state.value = state.value.copy(recentColors = listOf(ORANGE_COLOR) + TEST_COLORS + TEST_COLORS + DARK_COLOR) }
-        compose.onNodeWithText(context.getString(R.string.no_recent_colors)).assertDoesNotExist()
+        compose.onNodeWithTag(COLOR_EMPTY_HISTORY_TAG).assertDoesNotExist()
         compose.onNodeWithTag(RECENT_COLOR_SWATCHES_TAG).onChildren().assertCountEquals(SWATCH_COUNT)
         compose.onNodeWithTag(recentColorTag(FIRST_SWATCH)).performScrollTo().performClick()
         compose.runOnIdle { assertEquals(ORANGE_COLOR, state.value.color) }

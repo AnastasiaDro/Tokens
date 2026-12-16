@@ -33,6 +33,7 @@
     <string name="save_error">Impossibile salvare. Riprova.</string>
     <string name="quick_selection">Selezione rapida</string>
     <string name="count_range">Puoi selezionare da %1$d a %2$d</string>
+    <string name="close_color_selection">Chiudi la selezione del colore</string>
     <string name="color_title">Seleziona un colore</string>
     <string name="colors_read_retry">Impossibile caricare i colori. Riprova</string>
     <string name="colors_loading">Caricamento dei colori</string>

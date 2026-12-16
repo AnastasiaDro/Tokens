@@ -9,10 +9,7 @@
 
     <!-- Settings -->
     <string name="settings_saving">Salvataggio…</string>
-    <string name="decrease_tokens_count">Riduci il numero di gettoni</string>
-    <string name="increase_tokens_count">Aumenta il numero di gettoni</string>
     <string name="quick_count_selection">Selezione rapida</string>
-    <string name="token_count_range">Puoi selezionare da %1$d a %2$d</string>
     <string name="link_open_error">Nessuna app disponibile per aprire questo link.</string>
 
     <!-- About app -->
@@ -35,14 +32,4 @@
 
     <string name="reinforcement_image">Foto di rinforzo</string>
 
-    <!-- Dialog -->
-    <string name="select_color">Seleziona un colore</string>
-    <string name="selected_color_preview">Colore selezionato</string>
-    <string name="color_palette">Tavolozza dei colori</string>
-    <string name="color_brightness">Luminosità</string>
-    <string name="quick_color_selection">Selezione rapida</string>
-    <string name="recent_colors">Colori recenti</string>
-    <string name="no_recent_colors">nessun colore recente</string>
-    <string name="close_color_dialog">Chiudi la selezione del colore</string>
-    <string name="keep_board_screen_on">Mantieni lo schermo acceso durante la visualizzazione dei gettoni</string>
 </resources>
