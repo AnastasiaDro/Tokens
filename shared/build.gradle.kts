@@ -10,6 +10,7 @@ kotlin {
     android {
         namespace = "com.cerebus.tokens.shared"
         minSdk = 28
+        androidResources.enable = true
         compilerOptions {
             jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
         }

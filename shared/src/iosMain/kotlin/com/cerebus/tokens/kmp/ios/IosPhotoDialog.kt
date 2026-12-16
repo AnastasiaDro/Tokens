@@ -17,15 +17,13 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.stringResource
 import presentation.photo.PhotoAction
 import presentation.photo.PhotoDialogAppearance
-import presentation.photo.PhotoDialogText
 import presentation.photo.PhotoRoute
 import presentation.photo.PhotoViewModel
 import presentation.photo.PickedPhoto
 import presentation.photo.SharedPhotoDialog
-import tokens.shared.generated.resources.*
+import presentation.photo.photoDialogText
 
 internal val IosPhotoDialogProperties = DialogProperties(
     dismissOnBackPress = false,
@@ -60,16 +58,7 @@ internal fun IosPhotoRoute(
             SharedPhotoDialog(
                 state = state,
                 onAction = onAction,
-                text = PhotoDialogText(
-                    title = stringResource(Res.string.reinforcement_photo),
-                    gallery = stringResource(Res.string.from_gallery),
-                    camera = stringResource(Res.string.take_photo),
-                    close = stringResource(Res.string.close),
-                    readRetry = stringResource(Res.string.photo_read_retry),
-                    writeRetry = stringResource(Res.string.photo_save_retry),
-                    sourceFailure = stringResource(Res.string.photo_source_failure),
-                    previousWriteRetry = stringResource(Res.string.photo_previous_write_retry),
-                ),
+                text = photoDialogText(),
                 appearance = PhotoDialogAppearance.Ios,
                 modifier = Modifier.pointerInput(Unit) { detectTapGestures { /* Keep taps inside. */ } },
                 preview = { uri, position -> IosPhotoPreview(uri, position) },

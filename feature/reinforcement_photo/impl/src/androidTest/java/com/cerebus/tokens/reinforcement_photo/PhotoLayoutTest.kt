@@ -42,6 +42,7 @@ import presentation.photo.PHOTO_CAMERA_TAG
 import presentation.photo.PHOTO_CLOSE_TAG
 import presentation.photo.PHOTO_GALLERY_TAG
 import presentation.photo.PHOTO_RETRY_TAG
+import presentation.photo.PHOTO_SOURCE_FAILURE_TAG
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -208,7 +209,7 @@ class PhotoLayoutTest {
         launch().use { scenario ->
             scenario.onActivity { it.failCamera = true }
             click(PHOTO_CAMERA_TAG)
-            compose.onNodeWithText(instrumentation.targetContext.getString(R.string.photo_source_unavailable))
+            compose.onNodeWithTag(PHOTO_SOURCE_FAILURE_TAG)
                 .performScrollTo().assertIsDisplayed()
             compose.onNodeWithTag(PHOTO_RETRY_TAG).assertDoesNotExist()
             assertEquals(listOf(CAPTURE_URI), files.removed)

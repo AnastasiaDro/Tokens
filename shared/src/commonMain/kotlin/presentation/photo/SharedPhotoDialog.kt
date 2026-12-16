@@ -32,6 +32,16 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.stringResource
+import tokens.shared.generated.resources.Res
+import tokens.shared.generated.resources.close
+import tokens.shared.generated.resources.from_gallery
+import tokens.shared.generated.resources.photo_previous_write_retry
+import tokens.shared.generated.resources.photo_read_retry
+import tokens.shared.generated.resources.photo_save_retry
+import tokens.shared.generated.resources.photo_source_failure
+import tokens.shared.generated.resources.reinforcement_photo
+import tokens.shared.generated.resources.take_photo
 
 data class PhotoDialogText(
     val title: String,
@@ -42,6 +52,18 @@ data class PhotoDialogText(
     val writeRetry: String,
     val sourceFailure: String,
     val previousWriteRetry: String = writeRetry,
+)
+
+@Composable
+fun photoDialogText(): PhotoDialogText = PhotoDialogText(
+    title = stringResource(Res.string.reinforcement_photo),
+    gallery = stringResource(Res.string.from_gallery),
+    camera = stringResource(Res.string.take_photo),
+    close = stringResource(Res.string.close),
+    readRetry = stringResource(Res.string.photo_read_retry),
+    writeRetry = stringResource(Res.string.photo_save_retry),
+    sourceFailure = stringResource(Res.string.photo_source_failure),
+    previousWriteRetry = stringResource(Res.string.photo_previous_write_retry),
 )
 
 enum class PhotoDialogAppearance { Android, Ios }
@@ -153,7 +175,7 @@ private fun PhotoActions(
     val (error, showSource) = if (state.saving) idleErrors else errors
     if (showSource) {
         val visibility = if (state.saving) Modifier.alpha(HIDDEN).clearAndSetSemantics {} else Modifier
-        Text(text.sourceFailure, visibility)
+        Text(text.sourceFailure, Modifier.testTag(PHOTO_SOURCE_FAILURE_TAG).then(visibility))
     }
     if (error != null) {
         TextButton(
@@ -188,6 +210,7 @@ const val PHOTO_CAMERA_TAG = "photo-camera"
 const val PHOTO_GALLERY_TAG = "photo-gallery"
 const val PHOTO_CLOSE_TAG = "photo-close"
 const val PHOTO_RETRY_TAG = "photo-retry"
+const val PHOTO_SOURCE_FAILURE_TAG = "photo-source-failure"
 internal const val IOS_PHOTO_DIALOG_TAG = "ios-photo-dialog"
 private val DIALOG_WIDTH = 360.dp
 private val COMPACT_DIALOG_WIDTH = 300.dp

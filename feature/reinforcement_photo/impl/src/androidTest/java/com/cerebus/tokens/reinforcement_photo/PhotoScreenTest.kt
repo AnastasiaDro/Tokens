@@ -23,6 +23,7 @@ import presentation.photo.PHOTO_CAMERA_TAG
 import presentation.photo.PHOTO_CLOSE_TAG
 import presentation.photo.PHOTO_GALLERY_TAG
 import presentation.photo.PHOTO_RETRY_TAG
+import presentation.photo.PHOTO_SOURCE_FAILURE_TAG
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -85,7 +86,7 @@ class PhotoScreenTest {
             compose.onNodeWithTag(it).performScrollTo().assertIsNotEnabled()
         }
         compose.runOnIdle { state.value = PhotoSelectionState(loading = false, sourceFailure = true) }
-        compose.onNodeWithText(context.getString(R.string.photo_source_unavailable))
+        compose.onNodeWithTag(PHOTO_SOURCE_FAILURE_TAG)
             .performScrollTo().assertIsDisplayed().assertHasNoClickAction()
         compose.onNodeWithTag(PHOTO_RETRY_TAG).assertDoesNotExist()
         compose.onNodeWithTag(PHOTO_GALLERY_TAG).performScrollTo().assertIsEnabled()
