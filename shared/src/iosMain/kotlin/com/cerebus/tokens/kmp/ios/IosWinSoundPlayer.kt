@@ -2,29 +2,25 @@ package com.cerebus.tokens.kmp.ios
 
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.AVFAudio.AVAudioPlayer
-import platform.Foundation.NSBundle
+import platform.Foundation.NSURL
+import presentation.tokens_screen.winFanfareUri
 
-/** Reuses the Android fanfare bundled with the iOS app. Called from the UI thread. */
+/** Plays the bundled fanfare on the UI thread. */
 @OptIn(ExperimentalForeignApi::class)
 internal class IosWinSoundPlayer {
     private var player: AVAudioPlayer? = null
 
     fun play() {
         stop()
-        val url = NSBundle.mainBundle.URLForResource(FANFARE_NAME, FANFARE_EXTENSION) ?: return
-        player = AVAudioPlayer(contentsOfURL = url, error = null).also {
-            it.prepareToPlay()
-            it.play()
-        }
+        val url = NSURL.URLWithString(winFanfareUri()) ?: return
+        val nextPlayer = runCatching { AVAudioPlayer(contentsOfURL = url, error = null) }.getOrNull()
+            ?: return
+        if (!nextPlayer.prepareToPlay() || !nextPlayer.play()) return
+        player = nextPlayer
     }
 
     fun stop() {
         player?.stop()
         player = null
-    }
-
-    private companion object {
-        const val FANFARE_NAME = "fanfare"
-        const val FANFARE_EXTENSION = "mp3"
     }
 }

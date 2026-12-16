@@ -25,12 +25,17 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.cinterop.ExperimentalForeignApi
+import platform.AVFAudio.AVAudioFile
 import presentation.tokens_screen.TokensAction
 import presentation.tokens_screen.RecordingTokensNavigator
 import presentation.tokens_screen.TokensObservation
 import presentation.tokens_screen.TokensSnapshot
 import presentation.tokens_screen.TokensSource
 import presentation.tokens_screen.TokensViewModel
+import presentation.tokens_screen.winFanfareUri
+import platform.Foundation.NSFileManager
+import platform.Foundation.NSURL
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -38,6 +43,16 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class IosTokensEffectsTest {
+    @OptIn(ExperimentalForeignApi::class)
+    @Test fun sharedFanfareOpensWithNativeDecoder() {
+        val uri = winFanfareUri()
+        val url = requireNotNull(NSURL.URLWithString(uri))
+        val path = requireNotNull(url.path)
+        assertTrue(NSFileManager.defaultManager.fileExistsAtPath(path), "Missing audio at $path")
+        val audio = AVAudioFile(forReading = url, error = null)
+        assertTrue(audio.length > 0, "Empty audio at $path")
+    }
+
     @Test fun keepScreenOnFollowsActiveBoardAndClearsOnDisposal() = runTest {
         withBoard(keepScreenOn = true) { model, lifecycle, _, _ ->
             var keepScreenOn = false

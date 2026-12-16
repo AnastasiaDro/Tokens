@@ -8,14 +8,12 @@
 
 /* Begin PBXBuildFile section */
 		100000000000000000000001 /* TokensApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000002 /* TokensApp.swift */; };
-		100000000000000000000012 /* fanfare.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000013 /* fanfare.mp3 */; };
 		100000000000000000000015 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000016 /* InfoPlist.strings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		100000000000000000000002 /* TokensApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokensApp.swift; sourceTree = "<group>"; };
 		100000000000000000000003 /* iosApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = iosApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		100000000000000000000013 /* fanfare.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = fanfare.mp3; sourceTree = "<group>"; };
 		100000000000000000000017 /* en */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		100000000000000000000018 /* ru */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.strings; name = ru; path = ru.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		100000000000000000000019 /* it */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.strings; name = it; path = it.lproj/InfoPlist.strings; sourceTree = "<group>"; };
@@ -44,7 +42,6 @@
 			isa = PBXGroup;
 			children = (
 				100000000000000000000002 /* TokensApp.swift */,
-				100000000000000000000013 /* fanfare.mp3 */,
 				100000000000000000000016 /* InfoPlist.strings */,
 			);
 			path = iosApp;
@@ -118,7 +115,6 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				100000000000000000000012 /* fanfare.mp3 in Resources */,
 				100000000000000000000015 /* InfoPlist.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
