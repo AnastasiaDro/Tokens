@@ -1,5 +1,6 @@
 package presentation
 
+import presentation.settings_screen.SETTINGS_CHANGE_COUNT_TAG
 import android.content.Intent
 import android.os.Bundle
 import android.content.pm.ActivityInfo
@@ -135,7 +136,7 @@ class SettingsFlowTest {
     )
 
     private fun openCount() {
-        compose.onNodeWithText(context.getString(CoreR.string.change)).performScrollTo().performClick()
+        compose.onNodeWithTag(SETTINGS_CHANGE_COUNT_TAG).performScrollTo().performClick()
         compose.onNodeWithTag(COUNT_VALUE_TAG).assertTextEquals(INITIAL_COUNT.toString())
     }
 
@@ -253,7 +254,7 @@ class SettingsFlowTest {
             scenario.onActivity { activity ->
                 assertTrue(activity.navController.currentDestination!!.hasRoute<TokensSettings>())
             }
-            compose.onNodeWithText(context.getString(CoreR.string.change)).performScrollTo().performClick()
+            compose.onNodeWithTag(SETTINGS_CHANGE_COUNT_TAG).performScrollTo().performClick()
             compose.onNodeWithTag(COUNT_VALUE_TAG).assertTextEquals(CHANGED_COUNT.toString())
             compose.onNodeWithText(context.getString(CoreR.string.cancel)).performClick()
             scenario.onActivity { activity ->

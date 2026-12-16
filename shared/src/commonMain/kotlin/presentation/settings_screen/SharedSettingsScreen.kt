@@ -120,6 +120,7 @@ private fun SettingsControls(
             state.error != null -> Button(
                 onClick = { onAction(SettingsAction.RetryClicked) },
                 enabled = !state.saving && !state.loading,
+                modifier = Modifier.testTag(SETTINGS_RETRY_TAG),
             ) {
                 Text(if (state.error == StorageFailure.READ) text.readRetry else text.writeRetry)
             }
@@ -131,7 +132,7 @@ private fun SettingsControls(
                 style = MaterialTheme.typography.bodyLarge)
             Text(state.count?.toString().orEmpty(), Modifier.testTag(SETTINGS_COUNT_TAG),
                 style = MaterialTheme.typography.bodyLarge)
-            SettingsActionButton(text.change, state.editable) {
+            SettingsActionButton(text.change, state.editable, Modifier.testTag(SETTINGS_CHANGE_COUNT_TAG)) {
                 onAction(SettingsAction.SelectCountClicked)
             }
         }
@@ -165,9 +166,9 @@ private fun SettingsControls(
 }
 
 @Composable
-private fun SettingsActionButton(text: String, enabled: Boolean, onClick: () -> Unit) {
+private fun SettingsActionButton(text: String, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val actionColor = MaterialTheme.colorScheme.primary
-    TextButton(onClick = onClick, enabled = enabled,
+    TextButton(onClick = onClick, enabled = enabled, modifier = modifier,
         colors = ButtonDefaults.textButtonColors(contentColor = actionColor,
             disabledContentColor = actionColor)) {
         Text(text, style = MaterialTheme.typography.bodyLarge.copy(textDecoration = TextDecoration.Underline))
@@ -231,11 +232,11 @@ private fun AboutApp(onAction: (SettingsAction) -> Unit, text: SettingsScreenTex
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.size(AUTHOR_PHOTO_SIZE).clip(CircleShape))
             Column {
-                TextButton(onClick = { onAction(SettingsAction.YoutubeClicked) }) {
+                TextButton(onClick = { onAction(SettingsAction.YoutubeClicked) }, modifier = Modifier.testTag(SETTINGS_YOUTUBE_TAG)) {
                     Text(text.youtube,
                         style = MaterialTheme.typography.bodyLarge.copy(textDecoration = TextDecoration.Underline))
                 }
-                TextButton(onClick = { onAction(SettingsAction.OtherAppsClicked) }) {
+                TextButton(onClick = { onAction(SettingsAction.OtherAppsClicked) }, modifier = Modifier.testTag(SETTINGS_OTHER_APPS_TAG)) {
                     Text(text.otherApps,
                         style = MaterialTheme.typography.bodyLarge.copy(textDecoration = TextDecoration.Underline))
                 }
@@ -245,6 +246,10 @@ private fun AboutApp(onAction: (SettingsAction) -> Unit, text: SettingsScreenTex
     }
 }
 
+const val SETTINGS_RETRY_TAG = "settings-retry"
+const val SETTINGS_CHANGE_COUNT_TAG = "settings-change-count"
+const val SETTINGS_YOUTUBE_TAG = "settings-youtube"
+const val SETTINGS_OTHER_APPS_TAG = "settings-other-apps"
 internal const val SETTINGS_COUNT_TAG = "settings-token-count"
 internal const val SETTINGS_COLOR_TAG = "settings-token-color"
 internal const val ANIMATION_SWITCH_TAG = "settings-animation"

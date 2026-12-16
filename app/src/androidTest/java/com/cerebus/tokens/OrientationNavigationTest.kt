@@ -1,7 +1,9 @@
 package com.cerebus.tokens
 
+import presentation.settings_screen.SETTINGS_CHANGE_COUNT_TAG
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -97,7 +99,7 @@ class OrientationNavigationTest {
             waitForRoute<TokensSettings>(scenario)
             waitForRequestedOrientation(scenario, boardOrientation)
 
-            compose.onNodeWithText(context.getString(CoreR.string.change)).performScrollTo().performClick()
+            compose.onNodeWithTag(SETTINGS_CHANGE_COUNT_TAG).performScrollTo().performClick()
             compose.onNodeWithText(context.getString(TokensR.string.quick_count_selection))
                 .fetchSemanticsNode()
             waitForRequestedOrientation(scenario, boardOrientation)

@@ -1,5 +1,10 @@
 package presentation
 
+import androidx.compose.material3.Text
+import presentation.settings_screen.SETTINGS_CHANGE_COUNT_TAG
+import presentation.settings_screen.SETTINGS_OTHER_APPS_TAG
+import presentation.settings_screen.SETTINGS_RETRY_TAG
+import presentation.settings_screen.SETTINGS_YOUTUBE_TAG
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
@@ -28,6 +33,7 @@ import presentation.settings_screen.SettingsAction
 import presentation.settings_screen.SettingsScreen
 import presentation.settings_screen.SettingsUiState
 import presentation.settings_screen.TokenSettingsState
+import presentation.settings_screen.settingsScreenText
 import presentation.state.SaveState
 import presentation.tokens_screen.COUNT_VALUE_TAG
 import presentation.tokens_screen.COUNT_WHEEL_TAG
@@ -37,10 +43,25 @@ import presentation.tokens_screen.SelectTokensNumberUiState
 import presentation.tokens_screen.ReinforcementUiState
 import presentation.tokens_screen.countPresetTag
 import com.cerebus.tokens.core.ui.R as CoreR
+import java.util.Locale
 
 @RunWith(AndroidJUnit4::class)
 class SettingsScreenTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun aboutUsesRussianPluralFormsForExperience() {
+        val years = listOf(2014 to "1 год.", 2015 to "2 года.", 2018 to "5 лет.")
+        val previousLocale = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.forLanguageTag("ru"))
+            compose.setContent {
+                years.forEach { (year, _) -> Text(settingsScreenText(year).description) }
+            }
+            years.forEach { (_, expected) -> compose.onNodeWithText("уже $expected", substring = true).assertExists() }
+        } finally {
+            Locale.setDefault(previousLocale)
+        }
+    }
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
     @Test fun firstLoadedSwitchIsAlreadyAtItsFinalPositionAndRetryKeepsValue() {
@@ -113,12 +134,12 @@ class SettingsScreenTest {
                 SettingsScreen(state.value, onAction = { retries += it })
             }
         }
-        val change = compose.onNodeWithText(context.getString(CoreR.string.change))
+        val change = compose.onNodeWithTag(SETTINGS_CHANGE_COUNT_TAG)
         val select = compose.onNodeWithText(context.getString(R.string.select_button_text))
         change.performScrollTo().assertIsNotEnabled()
         compose.runOnIdle { state.value = ready().copy(readFailure = true, writeFailure = true) }
         change.assertIsNotEnabled()
-        compose.onNodeWithText(context.getString(CoreR.string.storage_read_error)).performScrollTo().performClick()
+        compose.onNodeWithTag(SETTINGS_RETRY_TAG).performScrollTo().performClick()
         compose.runOnIdle {
             assertEquals(listOf(SettingsAction.RetryClicked), retries)
             state.value = ready()
@@ -159,7 +180,7 @@ class SettingsScreenTest {
             }
         }
         compose.runOnIdle { state.value = ready().copy(writeFailure = true) }
-        compose.onNodeWithText(context.getString(CoreR.string.storage_write_error)).performScrollTo().assertIsEnabled()
+        compose.onNodeWithTag(SETTINGS_RETRY_TAG).performScrollTo().assertIsEnabled()
         change.assertIsEnabled()
     }
 
@@ -186,15 +207,15 @@ class SettingsScreenTest {
                 }
             }
         }
-        compose.onNodeWithText(context.getString(R.string.youtube_link)).performScrollTo().assertIsDisplayed().performClick()
-        compose.onNodeWithText(context.getString(R.string.other_apps)).performScrollTo().assertIsDisplayed().performClick()
+        compose.onNodeWithTag(SETTINGS_YOUTUBE_TAG).performScrollTo().assertIsDisplayed().performClick()
+        compose.onNodeWithTag(SETTINGS_OTHER_APPS_TAG).performScrollTo().assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals(listOf(SettingsAction.YoutubeClicked, SettingsAction.OtherAppsClicked), clicks) }
     }
 
     @Test fun countColorAndAnimationEmitActionsWithoutChangingDisplayedState() {
         val actions = mutableListOf<SettingsAction>()
         compose.setContent { TokensTheme { SettingsScreen(ready(), { actions += it }) } }
-        compose.onNodeWithText(context.getString(CoreR.string.change)).performScrollTo().performClick()
+        compose.onNodeWithTag(SETTINGS_CHANGE_COUNT_TAG).performScrollTo().performClick()
         compose.onNodeWithText(context.getString(R.string.select_button_text)).performScrollTo().performClick()
         compose.onNodeWithText(context.getString(R.string.settings_animation)).performScrollTo()
             .assertIsOn().performClick().assertIsOn()

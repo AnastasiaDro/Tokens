@@ -8,4 +8,7 @@ interface TokensRoutes {
     fun openPhoto(nav: NavController)
 }
 
-enum class SettingsLink { Youtube, OtherApps }
+enum class SettingsLink(val url: String) {
+    Youtube("https://www.youtube.com/channel/UCy-bYj7AH7QcmMxWWFklfkg"),
+    OtherApps("https://hablotech.ru"),
+}

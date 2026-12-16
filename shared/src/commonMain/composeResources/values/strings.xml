@@ -30,7 +30,7 @@
     <string name="confirm_ok">OK</string>
     <string name="cancel">Cancel</string>
     <string name="close">Close</string>
-    <string name="save_error">Could not save. Try again.</string>
+    <string name="save_error">Could not save. Please try again.</string>
     <string name="quick_selection">Quick selection</string>
     <string name="count_range">You can select from %1$d to %2$d</string>
     <string name="color_title">Select a color</string>
