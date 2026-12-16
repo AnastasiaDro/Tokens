@@ -1,5 +1,12 @@
 package presentation
 
+import tokens.shared.generated.resources.Res
+import tokens.shared.generated.resources.board_menu
+import tokens.shared.generated.resources.cancel
+import tokens.shared.generated.resources.confirm_ok
+import tokens.shared.generated.resources.save_error
+import tokens.shared.generated.resources.select
+import tokens.shared.generated.resources.settings_title
 import presentation.settings_screen.SETTINGS_CHANGE_COUNT_TAG
 import android.content.Intent
 import android.os.Bundle
@@ -46,7 +53,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.cerebus.tokens.data.reinforcement.ReinforcementRepository
 import com.cerebus.tokens.data.reinforcement.ReinforcementSettings
-import com.cerebus.tokens.feature.tokens_feature.R
 import com.cerebus.tokens.feature.tokens_feature.di.tokensFeatureModule
 import domain.models.Token
 import domain.models.TokenColorSettings
@@ -87,7 +93,6 @@ import presentation.tokens_screen.WinSoundOutput
 import presentation.tokens_screen.sharedTokenTag
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
-import com.cerebus.tokens.core.ui.R as CoreR
 
 @RunWith(AndroidJUnit4::class)
 class SettingsFlowTest {
@@ -154,8 +159,8 @@ class SettingsFlowTest {
             compose.onNodeWithTag(sharedTokenTag(board.board.value.tokens.first().id)).assertIsDisplayed()
             lateinit var boardId: String
             scenario.onActivity { boardId = checkNotNull(it.navController.currentBackStackEntry).id }
-            compose.onNodeWithContentDescription(context.getString(R.string.tokens_menu)).performClick()
-            compose.onNodeWithText(context.getString(R.string.settings)).performClick()
+            compose.onNodeWithContentDescription(Res.string.board_menu.localized()).performClick()
+            compose.onNodeWithText(Res.string.settings_title.localized()).performClick()
             compose.onNodeWithTag(SETTINGS_COUNT_TAG).assertIsDisplayed()
 
             lateinit var navigation: AppNavigation
@@ -199,13 +204,13 @@ class SettingsFlowTest {
             scenario.onActivity { boardEntryId = it.navController.currentBackStackEntry?.id }
             assertTrue(boardEntryId != null)
             repeat(REOPEN_ATTEMPTS) {
-                compose.onNodeWithContentDescription(context.getString(R.string.tokens_menu)).performClick()
-                compose.onNodeWithText(context.getString(R.string.settings)).performClick()
+                compose.onNodeWithContentDescription(Res.string.board_menu.localized()).performClick()
+                compose.onNodeWithText(Res.string.settings_title.localized()).performClick()
                 compose.onNodeWithTag(SETTINGS_COUNT_TAG).assertIsDisplayed()
                 if (it == INITIAL_VISIT) {
                     openCount()
                     selectCount(CHANGED_COUNT)
-                    compose.onNodeWithText(context.getString(CoreR.string.OK)).performClick()
+                    compose.onNodeWithText(Res.string.confirm_ok.localized()).performClick()
                 }
                 compose.onNodeWithTag(SETTINGS_COUNT_TAG).assertTextEquals(CHANGED_COUNT.toString())
                 scenario.onActivity { activity -> activity.onBackPressedDispatcher.onBackPressed() }
@@ -245,7 +250,7 @@ class SettingsFlowTest {
             assertEquals(INITIAL_COUNT, board.board.value.count)
             scenario.recreate()
             compose.onNodeWithTag(COUNT_VALUE_TAG).assertTextEquals(CHANGED_COUNT.toString())
-            compose.onNodeWithText(context.getString(CoreR.string.OK)).performClick()
+            compose.onNodeWithText(Res.string.confirm_ok.localized()).performClick()
             compose.onNodeWithTag(SETTINGS_COUNT_TAG).assertTextEquals(CHANGED_COUNT.toString())
             assertEquals(CHANGED_COUNT, board.board.value.count)
             assertEquals(SINGLE_WRITE, board.writes.get())
@@ -256,7 +261,7 @@ class SettingsFlowTest {
             }
             compose.onNodeWithTag(SETTINGS_CHANGE_COUNT_TAG).performScrollTo().performClick()
             compose.onNodeWithTag(COUNT_VALUE_TAG).assertTextEquals(CHANGED_COUNT.toString())
-            compose.onNodeWithText(context.getString(CoreR.string.cancel)).performClick()
+            compose.onNodeWithText(Res.string.cancel.localized()).performClick()
             scenario.onActivity { activity ->
                 assertTrue(activity.navController.currentDestination!!.hasRoute<TokensSettings>())
             }
@@ -316,7 +321,7 @@ class SettingsFlowTest {
         launch().use {
             openCount()
             selectCount(CHANGED_COUNT)
-            compose.onNodeWithText(context.getString(CoreR.string.cancel)).performClick()
+            compose.onNodeWithText(Res.string.cancel.localized()).performClick()
             compose.onNodeWithTag(SETTINGS_COUNT_TAG).assertTextEquals(INITIAL_COUNT.toString())
             openCount()
             assertEquals(NO_WRITES, board.writes.get())
@@ -325,12 +330,12 @@ class SettingsFlowTest {
 
     @Test fun composeSettingsOpensColorDialogAndCancelDiscardsDraft() {
         launch().use { scenario ->
-            compose.onNodeWithText(context.getString(R.string.select_button_text)).performScrollTo().performClick()
+            compose.onNodeWithText(Res.string.select.localized()).performScrollTo().performClick()
             scenario.onActivity { activity ->
                 assertTrue(activity.navController.currentDestination!!.hasRoute<TokensSettings>())
             }
             changeColor()
-            compose.onNodeWithText(context.getString(CoreR.string.cancel)).performClick()
+            compose.onNodeWithText(Res.string.cancel.localized()).performClick()
             compose.onNodeWithTag(SETTINGS_COUNT_TAG).assertTextEquals(INITIAL_COUNT.toString())
             assertEquals(NO_WRITES, board.writes.get())
             openColor()
@@ -341,7 +346,7 @@ class SettingsFlowTest {
     @Test fun colorPresetsAreDraftUntilConfirmAndAllDismissActionsDiscardThem() {
         launch().use {
             val dismissActions: List<() -> Unit> = listOf(
-                { compose.onNodeWithText(context.getString(CoreR.string.cancel)).performClick() },
+                { compose.onNodeWithText(Res.string.cancel.localized()).performClick() },
                 { compose.onNodeWithTag(COLOR_CLOSE_TAG).performClick() },
                 { onView(isRoot()).inRoot(isDialog()).perform(pressBack()) },
                 { compose.onNodeWithTag(NAVIGATION_DIALOG_TAG).performTouchInput { click(Offset(OUTSIDE_POINT, OUTSIDE_POINT)) } },
@@ -382,7 +387,7 @@ class SettingsFlowTest {
             assertEquals(ORANGE_COLOR, draftColor())
             assertEquals(TOKEN_COLOR, board.board.value.color)
             compose.onNodeWithTag(recentColorTag(SECOND_RECENT_INDEX)).assertIsSelected()
-            compose.onNodeWithText(context.getString(CoreR.string.cancel)).performClick()
+            compose.onNodeWithText(Res.string.cancel.localized()).performClick()
 
             openColor()
             assertEquals(TOKEN_COLOR, draftColor())
@@ -420,7 +425,7 @@ class SettingsFlowTest {
             scenario.recreate()
             assertEquals(ORANGE_COLOR, draftColor())
             compose.runOnIdle { gate.complete(Unit) }
-            compose.onNodeWithText(context.getString(CoreR.string.storage_save_error)).performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText(Res.string.save_error.localized()).performScrollTo().assertIsDisplayed()
             assertEquals(TOKEN_COLOR, board.board.value.color)
             compose.runOnIdle { board.failWrite = false }
             compose.onNodeWithTag(COLOR_CONFIRM_TAG).assertIsDisplayed().performClick()
@@ -434,7 +439,7 @@ class SettingsFlowTest {
         .config[SemanticsProperties.StateDescription].removePrefix("#").toLong(HEX_RADIX).toInt()
 
     private fun openColor() {
-        compose.onNodeWithText(context.getString(R.string.select_button_text)).performScrollTo().performClick()
+        compose.onNodeWithText(Res.string.select.localized()).performScrollTo().performClick()
         compose.onNodeWithTag(COLOR_PREVIEW_TAG).assertExists()
     }
 
@@ -507,7 +512,7 @@ class SettingsFlowTest {
             val selected = changeColor()
             compose.onNodeWithTag(COLOR_CONFIRM_TAG).performClick()
             compose.onNodeWithTag(COLOR_CONFIRM_TAG).assertIsNotEnabled()
-            compose.onNodeWithText(context.getString(CoreR.string.cancel)).assertIsNotEnabled()
+            compose.onNodeWithText(Res.string.cancel.localized()).assertIsNotEnabled()
             scenario.recreate()
             scenario.onActivity { activity ->
                 assertTrue(activity.navController.currentDestination!!.hasRoute<TokensSettings>())
@@ -515,7 +520,7 @@ class SettingsFlowTest {
             onView(isRoot()).inRoot(isDialog()).perform(pressBack())
             assertEquals(selected, previewColor())
             compose.runOnIdle { gate.complete(Unit) }
-            compose.onNodeWithText(context.getString(CoreR.string.storage_save_error)).performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText(Res.string.save_error.localized()).performScrollTo().assertIsDisplayed()
             assertEquals(selected, previewColor())
             assertEquals(TOKEN_COLOR, board.board.value.color)
             compose.runOnIdle { board.failWrite = false }
@@ -546,9 +551,9 @@ class SettingsFlowTest {
         launch().use { scenario ->
             openCount()
             selectCount(CHANGED_COUNT)
-            compose.onNodeWithText(context.getString(CoreR.string.OK)).performClick()
-            compose.onNodeWithText(context.getString(CoreR.string.OK)).assertIsNotEnabled()
-            compose.onNodeWithText(context.getString(CoreR.string.cancel)).assertIsNotEnabled()
+            compose.onNodeWithText(Res.string.confirm_ok.localized()).performClick()
+            compose.onNodeWithText(Res.string.confirm_ok.localized()).assertIsNotEnabled()
+            compose.onNodeWithText(Res.string.cancel.localized()).assertIsNotEnabled()
             scenario.recreate()
             scenario.onActivity { activity ->
                 assertTrue(activity.navController.currentDestination!!.hasRoute<TokensSettings>())
@@ -556,10 +561,10 @@ class SettingsFlowTest {
             onView(isRoot()).inRoot(isDialog()).perform(pressBack())
             compose.onNodeWithTag(COUNT_VALUE_TAG).assertTextEquals(CHANGED_COUNT.toString())
             compose.runOnIdle { gate.complete(Unit) }
-            compose.onNodeWithText(context.getString(CoreR.string.storage_save_error)).assertIsDisplayed()
+            compose.onNodeWithText(Res.string.save_error.localized()).assertIsDisplayed()
             assertEquals(INITIAL_COUNT, board.board.value.count)
             compose.runOnIdle { board.failWrite = false }
-            compose.onNodeWithText(context.getString(CoreR.string.OK)).performClick()
+            compose.onNodeWithText(Res.string.confirm_ok.localized()).performClick()
             compose.onNodeWithTag(SETTINGS_COUNT_TAG).assertTextEquals(CHANGED_COUNT.toString())
             assertEquals(RETRY_WRITES, board.writes.get())
         }

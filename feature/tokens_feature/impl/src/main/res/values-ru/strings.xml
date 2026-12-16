@@ -1,13 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Жетоны</string>
-    <string name="settings">Настройки</string>
-    <string name="tokens_menu">Меню жетонов</string>
-    <string name="settings_saving">Сохранение…</string>
-    <string name="quick_count_selection">Быстрый выбор</string>
     <string name="link_open_error">Нет приложения для открытия ссылки.</string>
-    <string name="changeChips">Кол-во жетонов</string>
-    <string name="clearChecked">Очистить</string>
     <string name="aboutAppTV">""</string>
 
     <string name="my_channel">Мой канал</string>
@@ -16,16 +10,6 @@
 
     <string name="donate_description">Даже создание такого простого приложения требует усилий и времени. Вы можете поддержать меня, сделав донат</string>
 
-    <!-- Tokens -->
-    <string name="token_description">Жетон</string>
-    <string name="token_checked">Отмечен</string>
-    <string name="token_unchecked">Не отмечен</string>
-
     <!-- Animation -->
-    <string name="settings_animation">Анимация при победе</string>
-    <string name="settings_sound">Звук при победе</string>
-    <string name="select_button_text">Выбрать</string>
-
-    <string name="reinforcement_image">Фото поощрения</string>
 
 </resources>

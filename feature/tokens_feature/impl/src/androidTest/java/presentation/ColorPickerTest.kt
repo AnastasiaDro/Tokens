@@ -1,5 +1,8 @@
 package presentation
 
+import tokens.shared.generated.resources.Res
+import tokens.shared.generated.resources.cancel
+import tokens.shared.generated.resources.save_error
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Offset
@@ -16,7 +19,6 @@ import presentation.settings_screen.COLOR_READ_RETRY_TAG
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import com.cerebus.tokens.core.ui.theme.TokensTheme
 import org.junit.Assert.*
 import org.junit.Rule
@@ -24,12 +26,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import presentation.settings_screen.*
 import presentation.state.SaveState
-import com.cerebus.tokens.core.ui.R as CoreR
 
 @RunWith(AndroidJUnit4::class)
 class ColorPickerTest {
     @get:Rule val compose = createComposeRule()
-    private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
     @Composable
     private fun ColorScreenUnderTest(
@@ -127,17 +127,17 @@ class ColorPickerTest {
         }
         compose.onNodeWithTag(COLOR_PICKER_TAG).assertDoesNotExist()
         compose.onNodeWithTag(COLOR_CONFIRM_TAG).assertIsNotEnabled()
-        compose.onNodeWithText(context.getString(CoreR.string.cancel)).assertIsEnabled()
+        compose.onNodeWithText(Res.string.cancel.localized()).assertIsEnabled()
         compose.runOnIdle { state.value = ColorUiState(color = RED_COLOR, loading = false, readError = true, save = SaveState.ERROR) }
         compose.onNodeWithTag(COLOR_READ_RETRY_TAG).performClick()
-        compose.onNodeWithText(context.getString(CoreR.string.storage_save_error)).assertDoesNotExist()
+        compose.onNodeWithText(Res.string.save_error.localized()).assertDoesNotExist()
         compose.onNodeWithTag(COLOR_CONFIRM_TAG).assertIsNotEnabled()
         compose.runOnIdle {
             assertEquals(listOf(Unit), retries)
             state.value = state.value.copy(readError = false, save = SaveState.SAVING)
         }
         reveal(COLOR_PICKER_TAG).assertIsDisplayed().assertIsNotEnabled()
-        compose.onNodeWithText(context.getString(CoreR.string.cancel)).assertIsNotEnabled()
+        compose.onNodeWithText(Res.string.cancel.localized()).assertIsNotEnabled()
         compose.runOnIdle { state.value = state.value.copy(save = SaveState.ERROR) }
         reveal(COLOR_PICKER_TAG).assertIsDisplayed()
         compose.onNodeWithTag(COLOR_CONFIRM_TAG).assertIsEnabled()

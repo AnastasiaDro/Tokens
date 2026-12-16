@@ -49,6 +49,7 @@ dependencies {
     debugImplementation(libs.composeUiTooling)
     debugImplementation(libs.composeUiTestManifest)
     androidTestImplementation(libs.composeUiTestJunit4)
+    androidTestImplementation(libs.composeMultiplatformResources)
 
     implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar"))))
     implementation(libs.androidxAppcompat)

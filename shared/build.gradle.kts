@@ -6,6 +6,10 @@ plugins {
     alias(libs.plugins.kotlinCompose)
 }
 
+compose.resources {
+    publicResClass = true
+}
+
 kotlin {
     android {
         namespace = "com.cerebus.tokens.shared"

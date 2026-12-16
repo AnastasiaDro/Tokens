@@ -1,5 +1,15 @@
 package presentation.tokens_screen
 
+import tokens.shared.generated.resources.Res
+import tokens.shared.generated.resources.board_menu
+import tokens.shared.generated.resources.clear_tokens
+import tokens.shared.generated.resources.reinforcement_photo
+import tokens.shared.generated.resources.settings_title
+import tokens.shared.generated.resources.token_checked
+import tokens.shared.generated.resources.token_description
+import tokens.shared.generated.resources.token_unchecked
+import tokens.shared.generated.resources.tokens_count
+import presentation.localized
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.WindowInsets
@@ -13,7 +23,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.dimensionResource
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.Density
@@ -24,7 +34,6 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import com.cerebus.tokens.core.ui.theme.TokensTheme
 import com.cerebus.tokens.core.ui.theme.TokensColors
 import com.cerebus.tokens.core.ui.theme.TokensDimensions
@@ -41,7 +50,6 @@ import presentation.state.TokenState
 @RunWith(AndroidJUnit4::class)
 class TokensScreenTest {
     @get:Rule val compose = createComposeRule()
-    private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
     @Composable
     private fun TokenBoardForTest(
@@ -57,9 +65,9 @@ class TokensScreenTest {
             preferredDiameter = dimensionResource(R.dimen.token_width),
             preferredGap = TokensDimensions.SmallSpacing,
             minimumTouchTarget = TokensDimensions.MinimumTouchTarget,
-            description = stringResource(R.string.token_description),
-            checkedDescription = stringResource(R.string.token_checked),
-            uncheckedDescription = stringResource(R.string.token_unchecked),
+            description = stringResource(Res.string.token_description),
+            checkedDescription = stringResource(Res.string.token_checked),
+            uncheckedDescription = stringResource(Res.string.token_unchecked),
             modifier = modifier,
         )
     }
@@ -114,9 +122,9 @@ class TokensScreenTest {
         } }
         compose.onNodeWithTag(BOARD_STORAGE_STATUS_TAG).assertIsDisplayed()
         openMenu()
-        compose.onNodeWithText(context.getString(R.string.changeChips)).assertIsNotEnabled()
-        compose.onNodeWithText(context.getString(R.string.clearChecked)).assertIsNotEnabled()
-        compose.onNodeWithText(context.getString(R.string.settings)).performClick()
+        compose.onNodeWithText(Res.string.tokens_count.localized()).assertIsNotEnabled()
+        compose.onNodeWithText(Res.string.clear_tokens.localized()).assertIsNotEnabled()
+        compose.onNodeWithText(Res.string.settings_title.localized()).performClick()
         compose.runOnIdle { state.value = ready().copy(readFailure = true, writeFailure = true) }
         compose.onNodeWithTag(tokenTag(tokens().first().id)).assertIsNotEnabled()
         compose.onNodeWithTag(BOARD_STORAGE_STATUS_TAG).performClick()
@@ -129,11 +137,11 @@ class TokensScreenTest {
             TokensScreen(ready(), { actions += it })
         } }
         openMenu()
-        compose.onNodeWithText(context.getString(R.string.changeChips)).performClick()
+        compose.onNodeWithText(Res.string.tokens_count.localized()).performClick()
         openMenu()
-        compose.onNodeWithText(context.getString(R.string.clearChecked)).performClick()
+        compose.onNodeWithText(Res.string.clear_tokens.localized()).performClick()
         openMenu()
-        compose.onNodeWithText(context.getString(R.string.settings)).performClick()
+        compose.onNodeWithText(Res.string.settings_title.localized()).performClick()
         compose.runOnIdle {
             assertEquals(listOf(TokensAction.SelectCountClicked, TokensAction.ClearClicked, TokensAction.SettingsClicked), actions)
         }
@@ -158,7 +166,7 @@ class TokensScreenTest {
                 TokensTheme { TokensScreen(ready(), {}) }
             }
         }
-        val menu = compose.onNodeWithContentDescription(context.getString(R.string.tokens_menu))
+        val menu = compose.onNodeWithContentDescription(Res.string.board_menu.localized())
             .assertWidthIsEqualTo(MENU_TOUCH_SIZE.dp).assertHeightIsEqualTo(MENU_TOUCH_SIZE.dp)
         val icon = compose.onNodeWithTag(TOKEN_MENU_ICON_TAG, useUnmergedTree = true)
             .assertIsDisplayed().assertWidthIsEqualTo(MENU_ICON_SIZE.dp).assertHeightIsEqualTo(MENU_ICON_SIZE.dp)
@@ -168,7 +176,7 @@ class TokensScreenTest {
         assertEquals(menuBounds.center.y, iconBounds.center.y, PIXEL_TOLERANCE)
         // The complete minimum touch target remains clickable around the centered indication.
         menu.performTouchInput { click(Offset(centerX, height * MENU_LOWER_TOUCH_FRACTION)) }
-        compose.onNodeWithText(context.getString(R.string.settings)).assertIsDisplayed()
+        compose.onNodeWithText(Res.string.settings_title.localized()).assertIsDisplayed()
     }
 
     @Test fun overflowMenuUsesCompactThemeMetrics() {
@@ -180,13 +188,13 @@ class TokensScreenTest {
             .assertIsDisplayed()
             .assertWidthIsEqualTo(TokensDimensions.MenuWidth)
         val popupBounds = popup.fetchSemanticsNode().boundsInRoot
-        val count = compose.onNodeWithText(context.getString(R.string.changeChips))
+        val count = compose.onNodeWithText(Res.string.tokens_count.localized())
             .assertHeightIsAtLeast(TokensDimensions.MenuItemMinHeight)
             .fetchSemanticsNode().boundsInRoot
-        val clear = compose.onNodeWithText(context.getString(R.string.clearChecked))
+        val clear = compose.onNodeWithText(Res.string.clear_tokens.localized())
             .assertHeightIsAtLeast(TokensDimensions.MenuItemMinHeight)
             .fetchSemanticsNode().boundsInRoot
-        val settings = compose.onNodeWithText(context.getString(R.string.settings))
+        val settings = compose.onNodeWithText(Res.string.settings_title.localized())
             .assertHeightIsAtLeast(TokensDimensions.MenuItemMinHeight)
             .fetchSemanticsNode().boundsInRoot
         val divider = compose.onNodeWithTag(TOKEN_MENU_DIVIDER_TAG)
@@ -301,7 +309,7 @@ class TokensScreenTest {
                 val leftPadding = maxOf(DESIGN_PADDING, edges.first).toFloat()
                 assertEquals(leftPadding, board.left - viewport.left, PIXEL_TOLERANCE)
                 assertPhotoAlignedWithMenu(photo)
-                val menu = compose.onNodeWithContentDescription(context.getString(R.string.tokens_menu))
+                val menu = compose.onNodeWithContentDescription(Res.string.board_menu.localized())
                     .fetchSemanticsNode().boundsInRoot
                 assertEquals(edges.second.toFloat(), viewport.right - menu.right, PIXEL_TOLERANCE)
                 assertTrue(viewport.right - photo.right >= maxOf(DESIGN_PADDING, edges.second))
@@ -452,7 +460,7 @@ class TokensScreenTest {
                 val viewport = compose.onNodeWithTag(WINDOW_TAG).fetchSemanticsNode().boundsInRoot
                 val tokensCenter = (bounds.minOf { it.top } + bounds.maxOf { it.bottom }) / CENTER_DIVISOR
                 assertEquals(viewport.center.y, tokensCenter, PIXEL_TOLERANCE)
-                val menu = compose.onNodeWithContentDescription(context.getString(R.string.tokens_menu))
+                val menu = compose.onNodeWithContentDescription(Res.string.board_menu.localized())
                     .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
                 bounds.forEach { assertFalse("Menu $menu overlaps token $it", it.overlaps(menu)) }
             }
@@ -472,14 +480,14 @@ class TokensScreenTest {
         assertTokensFit(MAX_TOKEN_COUNT)
         compose.onNodeWithTag(REINFORCEMENT_TAG).assertDoesNotExist()
         openMenu()
-        compose.onNodeWithText(context.getString(R.string.reinforcement_image)).performClick()
+        compose.onNodeWithText(Res.string.reinforcement_photo.localized()).performClick()
         compose.runOnIdle { assertEquals(listOf(TokensAction.PhotoClicked), photos) }
     }
 
     private fun assertPhotoAlignedWithMenu(photo: androidx.compose.ui.geometry.Rect) {
         val icon = compose.onNodeWithTag(TOKEN_MENU_ICON_TAG, useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
-        val menu = compose.onNodeWithContentDescription(context.getString(R.string.tokens_menu))
+        val menu = compose.onNodeWithContentDescription(Res.string.board_menu.localized())
             .fetchSemanticsNode().boundsInRoot
         // The vector's visible dots occupy x=10..14 inside its 24 dp viewport.
         assertEquals(icon.center.x + MENU_DOT_RADIUS, photo.right, PIXEL_TOLERANCE)
@@ -502,7 +510,7 @@ class TokensScreenTest {
         return bounds
     }
 
-    private fun openMenu() = compose.onNodeWithContentDescription(context.getString(R.string.tokens_menu)).performClick()
+    private fun openMenu() = compose.onNodeWithContentDescription(Res.string.board_menu.localized()).performClick()
     private fun tokens() = List(MAX_TOKEN_COUNT) { TokenState("token-$it", TokenShape.CIRCLE, COLOR, false) }
     private fun ready() = TokensUiState(board = BoardState(tokens(), COLOR, REVISION), loading = false)
 

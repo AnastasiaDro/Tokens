@@ -1,5 +1,14 @@
 package presentation.tokens_screen
 
+import tokens.shared.generated.resources.Res
+import tokens.shared.generated.resources.board_menu
+import tokens.shared.generated.resources.clear_tokens
+import tokens.shared.generated.resources.confirm_ok
+import tokens.shared.generated.resources.reinforcement_photo
+import tokens.shared.generated.resources.settings_title
+import tokens.shared.generated.resources.token_description
+import tokens.shared.generated.resources.tokens_count
+import presentation.localized
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
@@ -16,7 +25,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.cerebus.tokens.data.reinforcement.ReinforcementRepository
 import com.cerebus.tokens.data.reinforcement.ReinforcementSettings
-import com.cerebus.tokens.feature.tokens_feature.R
 import com.cerebus.tokens.feature.tokens_feature.di.tokensFeatureModule
 import com.cerebus.tokens.logger.api.Logger
 import com.cerebus.tokens.reinforcement_photo.api.ReinforcementPhotoMediator
@@ -38,7 +46,6 @@ import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import presentation.SettingsTestActivity
 import java.io.IOException
-import com.cerebus.tokens.core.ui.R as CoreR
 
 @RunWith(AndroidJUnit4::class)
 class TokensFlowTest {
@@ -68,7 +75,7 @@ class TokensFlowTest {
         Intent(InstrumentationRegistry.getInstrumentation().context, SettingsTestActivity::class.java)
             .putExtra(SettingsTestActivity.EXTRA_START_BOARD, true),
     )
-    private fun openMenu() = compose.onNodeWithContentDescription(context.getString(R.string.tokens_menu)).performClick()
+    private fun openMenu() = compose.onNodeWithContentDescription(Res.string.board_menu.localized()).performClick()
     private fun click(id: String) = compose.onNodeWithTag(tokenTag(id)).performClick()
     private fun win() { click(FIRST_ID); click(LAST_ID) }
     private fun selectCount(count: Int) {
@@ -91,7 +98,7 @@ class TokensFlowTest {
 
             assertKeepScreenOn(false)
             openMenu()
-            compose.onNodeWithText(context.getString(R.string.settings)).performClick()
+            compose.onNodeWithText(Res.string.settings_title.localized()).performClick()
             compose.onNode(hasClickAction() and hasAnyDescendant(hasTestTag("settings-keep-board-screen-on")),
                 useUnmergedTree = true).performScrollTo().performClick()
             assertKeepScreenOn(false)
@@ -104,7 +111,7 @@ class TokensFlowTest {
             assertKeepScreenOn(true)
 
             openMenu()
-            compose.onNodeWithText(context.getString(R.string.settings)).performClick()
+            compose.onNodeWithText(Res.string.settings_title.localized()).performClick()
             assertKeepScreenOn(false)
         }
     }
@@ -133,7 +140,7 @@ class TokensFlowTest {
             compose.runOnIdle { board.beforeWrite = { gate.await() } }
             click(LAST_ID)
             openMenu()
-            compose.onNodeWithText(context.getString(R.string.settings)).performClick()
+            compose.onNodeWithText(Res.string.settings_title.localized()).performClick()
             compose.runOnIdle { gate.complete(Unit) }
             scenario.onActivity {
                 assertTrue(it.navController.popBackStack())
@@ -154,7 +161,7 @@ class TokensFlowTest {
             win()
             compose.runOnIdle { assertEquals(listOf(Unit, Unit), sound.plays) }
             openMenu()
-            compose.onNodeWithText(context.getString(R.string.clearChecked)).performClick()
+            compose.onNodeWithText(Res.string.clear_tokens.localized()).performClick()
             compose.onNodeWithTag(tokenTag(LAST_ID)).assertIsOff()
         }
     }
@@ -177,15 +184,15 @@ class TokensFlowTest {
         launch().use {
             click(FIRST_ID)
             openMenu()
-            compose.onNodeWithText(context.getString(R.string.changeChips)).performClick()
+            compose.onNodeWithText(Res.string.tokens_count.localized()).performClick()
             compose.onNodeWithTag(COUNT_VALUE_TAG).assertTextEquals(board.board.value.count.toString())
             selectCount(RESIZED_COUNT)
-            compose.onNodeWithText(context.getString(CoreR.string.OK)).performClick()
-            compose.onAllNodesWithContentDescription(context.getString(R.string.token_description)).assertCountEquals(RESIZED_COUNT)
+            compose.onNodeWithText(Res.string.confirm_ok.localized()).performClick()
+            compose.onAllNodesWithContentDescription(Res.string.token_description.localized()).assertCountEquals(RESIZED_COUNT)
             compose.onNodeWithTag(tokenTag(FIRST_ID)).assertIsOn()
             compose.runOnIdle { assertTrue(sound.plays.isEmpty()) }
             openMenu()
-            compose.onNodeWithText(context.getString(R.string.changeChips)).performClick()
+            compose.onNodeWithText(Res.string.tokens_count.localized()).performClick()
             compose.onNodeWithTag(COUNT_VALUE_TAG).assertTextEquals(RESIZED_COUNT.toString())
         }
     }
@@ -194,7 +201,7 @@ class TokensFlowTest {
         reinforcement.settings.value = ReinforcementSettings(enabled = true)
         launch().use { scenario ->
             openMenu()
-            compose.onNodeWithText(context.getString(R.string.reinforcement_image)).performClick()
+            compose.onNodeWithText(Res.string.reinforcement_photo.localized()).performClick()
             compose.runOnIdle {
                 assertEquals(listOf(Unit), photo.opens)
                 reinforcement.settings.value = reinforcement.settings.value.copy(photoUri = "content://test/photo")
@@ -204,7 +211,7 @@ class TokensFlowTest {
             compose.onNodeWithTag(tokenTag(FIRST_ID)).assertIsDisplayed()
             compose.runOnIdle { assertEquals(listOf(Unit), photo.opens) }
             openMenu()
-            compose.onNodeWithText(context.getString(R.string.reinforcement_image)).performClick()
+            compose.onNodeWithText(Res.string.reinforcement_photo.localized()).performClick()
             compose.runOnIdle { assertEquals(listOf(Unit, Unit), photo.opens) }
         }
     }
@@ -227,25 +234,25 @@ class TokensFlowTest {
         launch().use { scenario ->
             click(FIRST_ID)
             openMenu()
-            compose.onNodeWithText(context.getString(R.string.changeChips)).performClick()
+            compose.onNodeWithText(Res.string.tokens_count.localized()).performClick()
             selectCount(MAX_TOKEN_COUNT)
             scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
             compose.waitUntil(ROTATION_TIMEOUT_MS) {
                 context.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
             }
             compose.onNodeWithTag(COUNT_VALUE_TAG).assertTextEquals(MAX_TOKEN_COUNT.toString())
-            compose.onNodeWithText(context.getString(CoreR.string.OK)).performClick()
+            compose.onNodeWithText(Res.string.confirm_ok.localized()).performClick()
             listOf(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE, ActivityInfo.SCREEN_ORIENTATION_PORTRAIT).forEach { orientation ->
                 scenario.onActivity { it.requestedOrientation = orientation }
                 val expected = if (orientation == ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
                     Configuration.ORIENTATION_PORTRAIT else Configuration.ORIENTATION_LANDSCAPE
                 compose.waitUntil(ROTATION_TIMEOUT_MS) { context.resources.configuration.orientation == expected }
-                compose.onAllNodesWithContentDescription(context.getString(R.string.token_description)).assertCountEquals(MAX_TOKEN_COUNT)
+                compose.onAllNodesWithContentDescription(Res.string.token_description.localized()).assertCountEquals(MAX_TOKEN_COUNT)
                 board.board.value.tokens.forEach { compose.onNodeWithTag(tokenTag(it.id)).assertIsDisplayed() }
                 compose.onNodeWithTag(tokenTag(FIRST_ID)).assertIsOn()
             }
             scenario.recreate()
-            compose.onAllNodesWithContentDescription(context.getString(R.string.token_description)).assertCountEquals(MAX_TOKEN_COUNT)
+            compose.onAllNodesWithContentDescription(Res.string.token_description.localized()).assertCountEquals(MAX_TOKEN_COUNT)
             compose.onNodeWithTag(tokenTag(FIRST_ID)).assertIsOn()
             compose.runOnIdle { assertTrue(sound.plays.isEmpty()) }
         }

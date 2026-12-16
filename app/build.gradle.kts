@@ -44,6 +44,7 @@ dependencies {
     implementation(project(":shared"))
     androidTestImplementation(platform(libs.composeBom))
     androidTestImplementation(libs.composeUiTestJunit4)
+    androidTestImplementation(libs.composeMultiplatformResources)
     implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar"))))
     implementation(libs.androidxAppcompat)
     testImplementation(libs.junit)

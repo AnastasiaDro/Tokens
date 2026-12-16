@@ -1,5 +1,14 @@
 package com.cerebus.tokens
 
+import tokens.shared.generated.resources.Res
+import tokens.shared.generated.resources.board_menu
+import tokens.shared.generated.resources.cancel
+import tokens.shared.generated.resources.quick_selection
+import tokens.shared.generated.resources.select
+import tokens.shared.generated.resources.tokens_count
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
 import presentation.settings_screen.SETTINGS_CHANGE_COUNT_TAG
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
@@ -12,9 +21,6 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import com.cerebus.tokens.core.ui.R as CoreR
-import com.cerebus.tokens.feature.tokens_feature.R as TokensR
 import com.cerebus.tokens.feature.tokens_feature.api.TokensBoard
 import com.cerebus.tokens.feature.tokens_feature.api.TokensEntry
 import com.cerebus.tokens.feature.tokens_feature.api.TokensMediator
@@ -33,7 +39,6 @@ class OrientationNavigationTest {
     val compose = createEmptyComposeRule()
 
     private val koin get() = GlobalContext.get()
-    private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
     @Test
     fun boardAndSettingsUsePhoneLandscape() {
@@ -86,12 +91,12 @@ class OrientationNavigationTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             waitForRoute<TokensBoard>(scenario)
             val boardOrientation = scenario.expectedBoardOrientation()
-            compose.onNodeWithContentDescription(context.getString(TokensR.string.tokens_menu)).performClick()
-            compose.onNodeWithText(context.getString(TokensR.string.changeChips)).performClick()
-            compose.onNodeWithText(context.getString(TokensR.string.quick_count_selection))
+            compose.onNodeWithContentDescription(Res.string.board_menu.localized()).performClick()
+            compose.onNodeWithText(Res.string.tokens_count.localized()).performClick()
+            compose.onNodeWithText(Res.string.quick_selection.localized())
                 .fetchSemanticsNode()
             waitForRequestedOrientation(scenario, boardOrientation)
-            compose.onNodeWithText(context.getString(CoreR.string.cancel)).performClick()
+            compose.onNodeWithText(Res.string.cancel.localized()).performClick()
 
             scenario.onActivity {
                 koin.get<TokensMediator>().open(it.navController, TokensEntry.SETTINGS)
@@ -100,14 +105,14 @@ class OrientationNavigationTest {
             waitForRequestedOrientation(scenario, boardOrientation)
 
             compose.onNodeWithTag(SETTINGS_CHANGE_COUNT_TAG).performScrollTo().performClick()
-            compose.onNodeWithText(context.getString(TokensR.string.quick_count_selection))
+            compose.onNodeWithText(Res.string.quick_selection.localized())
                 .fetchSemanticsNode()
             waitForRequestedOrientation(scenario, boardOrientation)
-            compose.onNodeWithText(context.getString(CoreR.string.cancel)).performClick()
+            compose.onNodeWithText(Res.string.cancel.localized()).performClick()
 
-            compose.onNodeWithText(context.getString(TokensR.string.select_button_text))
+            compose.onNodeWithText(Res.string.select.localized())
                 .performScrollTo().performClick()
-            compose.onNodeWithText(context.getString(CoreR.string.cancel)).fetchSemanticsNode()
+            compose.onNodeWithText(Res.string.cancel.localized()).fetchSemanticsNode()
             waitForRequestedOrientation(scenario, boardOrientation)
         }
     }
@@ -189,3 +194,5 @@ class OrientationNavigationTest {
         const val LARGE_SCREEN_SMALLEST_WIDTH_DP = 600
     }
 }
+
+private fun StringResource.localized(): String = runBlocking { getString(this@localized) }

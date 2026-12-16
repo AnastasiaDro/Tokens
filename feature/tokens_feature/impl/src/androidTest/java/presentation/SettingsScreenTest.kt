@@ -1,5 +1,13 @@
 package presentation
 
+import tokens.shared.generated.resources.Res
+import tokens.shared.generated.resources.cancel
+import tokens.shared.generated.resources.confirm_ok
+import tokens.shared.generated.resources.reinforcement_photo
+import tokens.shared.generated.resources.save_error
+import tokens.shared.generated.resources.select
+import tokens.shared.generated.resources.win_animation
+import tokens.shared.generated.resources.win_sound
 import androidx.compose.material3.Text
 import presentation.settings_screen.SETTINGS_CHANGE_COUNT_TAG
 import presentation.settings_screen.SETTINGS_OTHER_APPS_TAG
@@ -19,9 +27,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import com.cerebus.tokens.core.ui.theme.TokensTheme
-import com.cerebus.tokens.feature.tokens_feature.R
 import domain.repository.EffectsSettings
 import domain.repository.MAX_TOKEN_COUNT
 import domain.repository.MIN_TOKEN_COUNT
@@ -42,7 +48,6 @@ import presentation.tokens_screen.SelectTokensNumberAction
 import presentation.tokens_screen.SelectTokensNumberUiState
 import presentation.tokens_screen.ReinforcementUiState
 import presentation.tokens_screen.countPresetTag
-import com.cerebus.tokens.core.ui.R as CoreR
 import java.util.Locale
 
 @RunWith(AndroidJUnit4::class)
@@ -62,7 +67,6 @@ class SettingsScreenTest {
             Locale.setDefault(previousLocale)
         }
     }
-    private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
     @Test fun firstLoadedSwitchIsAlreadyAtItsFinalPositionAndRetryKeepsValue() {
         val state = mutableStateOf(SettingsUiState())
@@ -71,11 +75,11 @@ class SettingsScreenTest {
             SettingsScreen(state.value, {})
         } }
         compose.onAllNodes(isToggleable()).assertCountEquals(NO_SWITCHES)
-        compose.onNodeWithText(context.getString(R.string.settings_sound)).assertExists()
+        compose.onNodeWithText(Res.string.win_sound.localized()).assertExists()
 
         compose.runOnIdle { state.value = ready() }
         compose.mainClock.advanceTimeByFrame()
-        val sound = compose.onNodeWithText(context.getString(R.string.settings_sound))
+        val sound = compose.onNodeWithText(Res.string.win_sound.localized())
         sound.assertIsOn()
         val firstFrame = sound.captureToImage().toPixelMap()
         compose.mainClock.advanceTimeBy(SWITCH_SETTLE_MILLIS)
@@ -103,8 +107,8 @@ class SettingsScreenTest {
         } }
         compose.onAllNodes(isToggleable()).assertCountEquals(NO_SWITCHES)
         compose.runOnIdle { state.value = ready().copy(effects = EffectsSettings(animation = false, sound = true)) }
-        compose.onNodeWithText(context.getString(R.string.settings_animation)).performScrollTo().assertIsOff()
-        compose.onNodeWithText(context.getString(R.string.settings_sound)).performScrollTo().assertIsOn()
+        compose.onNodeWithText(Res.string.win_animation.localized()).performScrollTo().assertIsOff()
+        compose.onNodeWithText(Res.string.win_sound.localized()).performScrollTo().assertIsOn()
         compose.runOnIdle { assertTrue(changes.isEmpty()) }
     }
 
@@ -116,7 +120,7 @@ class SettingsScreenTest {
                 SettingsScreen(state.value, onAction = { changes += it })
             }
         }
-        val sound = compose.onNodeWithText(context.getString(R.string.settings_sound))
+        val sound = compose.onNodeWithText(Res.string.win_sound.localized())
         sound.performScrollTo().assertIsOn().performClick().assertIsOn()
         compose.runOnIdle {
             assertEquals(listOf(SettingsAction.SoundChanged(false)), changes)
@@ -135,7 +139,7 @@ class SettingsScreenTest {
             }
         }
         val change = compose.onNodeWithTag(SETTINGS_CHANGE_COUNT_TAG)
-        val select = compose.onNodeWithText(context.getString(R.string.select_button_text))
+        val select = compose.onNodeWithText(Res.string.select.localized())
         change.performScrollTo().assertIsNotEnabled()
         compose.runOnIdle { state.value = ready().copy(readFailure = true, writeFailure = true) }
         change.assertIsNotEnabled()
@@ -145,10 +149,10 @@ class SettingsScreenTest {
             state.value = ready()
         }
         val enabledButton = change.performScrollTo().assertIsEnabled().captureToImage().toPixelMap()
-        val sound = compose.onNodeWithText(context.getString(R.string.settings_sound))
+        val sound = compose.onNodeWithText(Res.string.win_sound.localized())
         val enabledCheckedSwitch = sound.performScrollTo().assertIsEnabled().assertIsOn()
             .captureToImage().toPixelMap()
-        val reinforcement = compose.onNodeWithText(context.getString(R.string.reinforcement_image))
+        val reinforcement = compose.onNodeWithText(Res.string.reinforcement_photo.localized())
         val enabledUncheckedSwitch = reinforcement.performScrollTo().assertIsEnabled().assertIsOff()
             .captureToImage().toPixelMap()
         compose.runOnIdle {
@@ -156,7 +160,9 @@ class SettingsScreenTest {
         }
         change.performScrollTo().assertIsNotEnabled()
         select.performScrollTo().assertIsNotEnabled()
-        compose.onNodeWithText(context.getString(R.string.settings_saving)).assertDoesNotExist()
+        listOf("Saving…", "Сохранение…", "Salvataggio…").forEach { label ->
+            compose.onNodeWithText(label).assertDoesNotExist()
+        }
         val disabledButton = change.captureToImage().toPixelMap()
         val disabledCheckedSwitch = sound.performScrollTo().assertIsNotEnabled().assertIsOn()
             .captureToImage().toPixelMap()
@@ -190,7 +196,7 @@ class SettingsScreenTest {
             SettingsScreen(ready().copy(reinforcement = ReinforcementUiState(enabled = true, photoUri = null)),
                 onAction = { changes += it })
         } }
-        compose.onNodeWithText(context.getString(R.string.reinforcement_image)).performScrollTo()
+        compose.onNodeWithText(Res.string.reinforcement_photo.localized()).performScrollTo()
             .assertIsOn().assertIsEnabled().performClick().assertIsOn()
         compose.runOnIdle { assertEquals(listOf(SettingsAction.ReinforcementChanged(false)), changes) }
     }
@@ -216,8 +222,8 @@ class SettingsScreenTest {
         val actions = mutableListOf<SettingsAction>()
         compose.setContent { TokensTheme { SettingsScreen(ready(), { actions += it }) } }
         compose.onNodeWithTag(SETTINGS_CHANGE_COUNT_TAG).performScrollTo().performClick()
-        compose.onNodeWithText(context.getString(R.string.select_button_text)).performScrollTo().performClick()
-        compose.onNodeWithText(context.getString(R.string.settings_animation)).performScrollTo()
+        compose.onNodeWithText(Res.string.select.localized()).performScrollTo().performClick()
+        compose.onNodeWithText(Res.string.win_animation.localized()).performScrollTo()
             .assertIsOn().performClick().assertIsOn()
         compose.runOnIdle {
             assertEquals(listOf(SettingsAction.SelectCountClicked, SettingsAction.SelectColorClicked,
@@ -272,14 +278,14 @@ class SettingsScreenTest {
                 })
             }
         }
-        compose.onNodeWithText(context.getString(CoreR.string.OK)).assertIsNotEnabled()
-        compose.onNodeWithText(context.getString(CoreR.string.cancel)).assertIsNotEnabled()
+        compose.onNodeWithText(Res.string.confirm_ok.localized()).assertIsNotEnabled()
+        compose.onNodeWithText(Res.string.cancel.localized()).assertIsNotEnabled()
         compose.onNodeWithTag(COUNT_WHEEL_TAG).assertIsNotEnabled()
         compose.onNodeWithTag(countPresetTag(SELECTED_COUNT)).assertIsNotEnabled()
         compose.runOnIdle { state.value = state.value.copy(save = SaveState.ERROR) }
         compose.onNodeWithTag(COUNT_VALUE_TAG).assertTextEquals(SELECTED_COUNT.toString())
-        compose.onNodeWithText(context.getString(CoreR.string.storage_save_error)).assertIsDisplayed()
-        val confirm = compose.onNodeWithText(context.getString(CoreR.string.OK))
+        compose.onNodeWithText(Res.string.save_error.localized()).assertIsDisplayed()
+        val confirm = compose.onNodeWithText(Res.string.confirm_ok.localized())
         val errorPosition = confirm.fetchSemanticsNode().boundsInRoot
         confirm.performClick().assertIsNotEnabled()
         assertEquals(errorPosition, confirm.fetchSemanticsNode().boundsInRoot)

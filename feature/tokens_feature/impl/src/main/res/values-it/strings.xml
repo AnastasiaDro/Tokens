@@ -1,15 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Gettoni</string>
-    <string name="settings">Impostazioni</string>
-    <string name="tokens_menu">Menu del tabellone</string>
-    <string name="changeChips">Numero di gettoni</string>
-    <string name="clearChecked">Rimuovi tutte le spunte</string>
     <string name="aboutAppTV">""</string>
 
     <!-- Settings -->
-    <string name="settings_saving">Salvataggio…</string>
-    <string name="quick_count_selection">Selezione rapida</string>
     <string name="link_open_error">Nessuna app disponibile per aprire questo link.</string>
 
     <!-- About app -->
@@ -19,17 +13,5 @@
     <string name="about_therapy">Informazioni sulla chinesiterapia ontogenetica</string>
 
     <string name="donate_description">Anche creare un\'applicazione così semplice richiede impegno e tempo. Puoi sostenermi con una donazione =)</string>
-
-    <!-- Tokens -->
-    <string name="token_description">Gettone</string>
-    <string name="token_checked">Contrassegnato</string>
-    <string name="token_unchecked">Non contrassegnato</string>
-    <string name="select_button_text">Seleziona</string>
-
-    <!-- Effects -->
-    <string name="settings_animation">Animazione di vittoria</string>
-    <string name="settings_sound">Suono di vittoria</string>
-
-    <string name="reinforcement_image">Foto di rinforzo</string>
 
 </resources>

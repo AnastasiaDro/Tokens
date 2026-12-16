@@ -1,5 +1,10 @@
 package presentation.tokens_screen
 
+import tokens.shared.generated.resources.Res
+import tokens.shared.generated.resources.token_checked
+import tokens.shared.generated.resources.token_description
+import tokens.shared.generated.resources.token_unchecked
+import presentation.localized
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -55,16 +60,16 @@ class TokenTest {
         }
         val node = compose.onNodeWithTag(TOKEN_TAG)
         node.assertIsOff()
-            .assertContentDescriptionEquals(context.getString(R.string.token_description))
+            .assertContentDescriptionEquals(Res.string.token_description.localized())
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox))
             .assert(SemanticsMatcher.expectValue(
-                SemanticsProperties.StateDescription, context.getString(R.string.token_unchecked),
+                SemanticsProperties.StateDescription, Res.string.token_unchecked.localized(),
             ))
         node.assertCenterColor(context.getColor(R.color.baseColor))
 
         compose.runOnIdle { state.value = state.value.copy(checked = true) }
         node.assertIsOn().assert(SemanticsMatcher.expectValue(
-            SemanticsProperties.StateDescription, context.getString(R.string.token_checked),
+            SemanticsProperties.StateDescription, Res.string.token_checked.localized(),
         ))
         node.assertCenterColor(INITIAL_COLOR)
 
