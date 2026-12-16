@@ -26,7 +26,6 @@ import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSUUID
 import presentation.photo.ImageSource
 import presentation.photo.PhotoAction
-import presentation.photo.PhotoNavigator
 import presentation.photo.PhotoViewModel
 import presentation.photo.PickedPhoto
 import kotlin.test.Test
@@ -134,7 +133,7 @@ class IosPhotoViewModelTest {
     private fun create(store: ViewModelStore, repository: IosReinforcementRepository, cameraAvailable: Boolean = false): PhotoViewModel {
         val factory = viewModelFactory {
             initializer {
-                PhotoViewModel(repository, IosPhotoFiles(repository, cameraAvailable), SavedStateHandle(), PhotoNavigator())
+                PhotoViewModel(repository, IosPhotoFiles(repository, cameraAvailable), SavedStateHandle())
             }
         }
         return ViewModelProvider.create(store, factory)[PhotoViewModel::class]

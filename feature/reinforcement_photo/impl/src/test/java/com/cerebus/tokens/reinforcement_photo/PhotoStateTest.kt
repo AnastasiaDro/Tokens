@@ -8,7 +8,6 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import presentation.photo.PhotoAction
 import presentation.photo.PhotoError
 import presentation.photo.PhotoSourceReadException
-import presentation.photo.PhotoNavigator
 import presentation.photo.PickedPhoto
 import com.cerebus.tokens.data.reinforcement.*
 import com.cerebus.tokens.reinforcement_photo.presentation.*
@@ -32,7 +31,7 @@ class PhotoStateTest {
         create()
     }
     private fun create() {
-        val factory = viewModelFactory { initializer { ChangePhotoViewModel(repository, files, handle, PhotoNavigator()) } }
+        val factory = viewModelFactory { initializer { ChangePhotoViewModel(repository, files, handle) } }
         vm = ViewModelProvider.create(store, factory)[ChangePhotoViewModel::class]
     }
     private fun restore() {
@@ -232,6 +231,41 @@ class PhotoStateTest {
         assertEquals(OLD_URI, repository.values.value.photoUri)
     }
 
+    @Test fun restoredCancellationDoesNotAcceptCameraResultOrRepeatCleanup() = runTest(dispatcher) {
+        runCurrent()
+        vm.onAction(PhotoAction.Choose(ImageSource.CAMERA))
+        runCurrent()
+        val previous = requireNotNull(vm.consumeLaunch())
+        assertTrue(closeRequested())
+        restore()
+        runCurrent()
+        assertTrue(vm.state.value.cancelled)
+        assertTrue(vm.state.value.closeRequested)
+        vm.onAction(PhotoAction.Choose(ImageSource.GALLERY))
+        vm.onResult(previous, PickedPhoto.Uri(CAPTURE_URI))
+        vm.onAction(PhotoAction.Close)
+        runCurrent()
+        assertNull(vm.consumeLaunch())
+        assertNull(vm.awaitingResult(ImageSource.CAMERA))
+        assertEquals(listOf(CAPTURE_URI), files.removed)
+        assertEquals(NO_OPERATIONS, repository.writeAttempts)
+    }
+
+    @Test fun restoredSuccessRequestsClosureWithoutWritingAgain() = runTest(dispatcher) {
+        runCurrent()
+        select()
+        runCurrent()
+        assertTrue(vm.state.value.saved)
+        restore()
+        assertTrue(vm.state.value.closeRequested)
+        vm.onAction(PhotoAction.Retry)
+        vm.onAction(PhotoAction.Choose(ImageSource.GALLERY))
+        runCurrent()
+        assertNull(vm.consumeLaunch())
+        assertEquals(SINGLE_OPERATION, repository.writeAttempts)
+        assertEquals(IMPORTED_URI, repository.values.value.photoUri)
+    }
+
     @Test fun unreadableSelectionKeepsCurrentPhotoAndCanBeCancelled() = runTest(dispatcher) {
         repository.values.value = ReinforcementSettings(photoUri = OLD_URI)
         files.failImport = true
@@ -257,9 +291,8 @@ class PhotoStateTest {
     }
 
     private fun closeRequested(): Boolean {
-        var closed = false
-        vm.navigator.bind { closed = true }.use { vm.onAction(PhotoAction.Close) }
-        return closed
+        vm.onAction(PhotoAction.Close)
+        return vm.state.value.closeRequested
     }
 
     private class FakeFiles : PhotoFiles {

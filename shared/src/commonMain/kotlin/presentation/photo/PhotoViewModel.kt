@@ -48,27 +48,15 @@ interface PhotoFileAdapter {
     fun releaseSource(photo: PickedPhoto)
 }
 
-class PhotoNavigator {
-    private var binding: Binding? = null
-
-    internal fun close() { binding?.close?.invoke() }
-
-    fun bind(close: () -> Unit): AutoCloseable {
-        val current = Binding(close)
-        binding = current
-        return AutoCloseable { if (binding === current) binding = null }
-    }
-
-    private class Binding(val close: () -> Unit)
-}
-
 open class PhotoViewModel(
     private val repository: ReinforcementRepository,
     private val files: PhotoFileAdapter,
     private val savedState: SavedStateHandle,
-    val navigator: PhotoNavigator,
 ) : ViewModel() {
-    private var request = savedState.get<String>(AWAITING)?.let {
+    private val restoredSaved = savedState.get<Boolean>(SAVED) == true
+    private val restoredCancelled = savedState.get<Boolean>(CANCELLED) == true
+    private var closed = restoredSaved || restoredCancelled
+    private var request = savedState.get<String>(AWAITING)?.takeUnless { closed }?.let {
         PhotoRequest(ImageSource.valueOf(it), savedState[CAPTURE])
     }
     private var selection: PickedPhoto? = savedState.get<String>(SELECTION)?.let(PickedPhoto::Uri)
@@ -76,20 +64,21 @@ open class PhotoViewModel(
     private var prepared: String? = savedState[PREPARED]
     private var restoringWrite = prepared != null
     private var uncertainWrite = restoringWrite
-    private var closed = false
     private val mutableState = MutableStateFlow(PhotoSelectionState(
         cameraAvailable = files.cameraAvailable,
-        saved = savedState[SAVED] ?: false,
+        saved = restoredSaved,
+        cancelled = restoredCancelled,
+        loading = !closed,
         writeFailure = selection != null,
         awaiting = request?.source,
-        launch = savedState.get<String>(LAUNCH)?.let(ImageSource::valueOf),
+        launch = savedState.get<String>(LAUNCH)?.takeUnless { closed }?.let(ImageSource::valueOf),
         captureUri = request?.captureUri,
     ))
     val state = mutableState.asStateFlow()
     private var observation: Job? = null
     private var saveWhenReady = false
 
-    init { observe() }
+    init { if (!closed) observe() }
 
     fun onAction(action: PhotoAction) {
         if (closed) return
@@ -287,6 +276,8 @@ open class PhotoViewModel(
     }
 
     private fun finishWrite(uri: String) {
+        closed = true
+        observation?.cancel()
         releaseSelection()
         savedState[SAVED] = true
         clearSelection()
@@ -299,7 +290,9 @@ open class PhotoViewModel(
         request?.captureUri?.let(::discardCapture)
         discardPending()
         clearWaiting()
-        navigator.close()
+        observation?.cancel()
+        savedState[CANCELLED] = true
+        updateState { copy(cancelled = true) }
     }
 
     private fun discardPending() {
@@ -345,5 +338,6 @@ open class PhotoViewModel(
         const val SOURCE = "photo.source"
         const val PREPARED = "photo.prepared"
         const val SAVED = "photo.saved"
+        const val CANCELLED = "photo.cancelled"
     }
 }

@@ -5,7 +5,6 @@ import com.cerebus.tokens.data.reinforcement.ReinforcementRepository
 import com.cerebus.tokens.reinforcement_photo.PhotoFiles
 import presentation.photo.ImageSource
 import presentation.photo.PhotoFileAdapter
-import presentation.photo.PhotoNavigator
 import presentation.photo.PhotoViewModel
 import presentation.photo.PickedPhoto
 
@@ -14,8 +13,7 @@ class ChangePhotoViewModel(
     repository: ReinforcementRepository,
     files: PhotoFiles,
     savedState: SavedStateHandle,
-    navigator: PhotoNavigator,
-) : PhotoViewModel(repository, AndroidPhotoFileAdapter(files), savedState, navigator)
+) : PhotoViewModel(repository, AndroidPhotoFileAdapter(files), savedState)
 
 private class AndroidPhotoFileAdapter(private val files: PhotoFiles) : PhotoFileAdapter {
     override val cameraAvailable = true

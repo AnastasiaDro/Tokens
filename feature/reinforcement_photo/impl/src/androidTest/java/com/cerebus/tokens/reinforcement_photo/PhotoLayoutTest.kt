@@ -37,6 +37,7 @@ import com.cerebus.tokens.data.reinforcement.ReinforcementRepository
 import com.cerebus.tokens.data.reinforcement.ReinforcementSettings
 import com.cerebus.tokens.reinforcement_photo.di.reinforcementModule
 import com.cerebus.tokens.reinforcement_photo.presentation.*
+import presentation.photo.PhotoAction
 import presentation.photo.PHOTO_CAMERA_TAG
 import presentation.photo.PHOTO_CLOSE_TAG
 import presentation.photo.PHOTO_GALLERY_TAG
@@ -54,6 +55,7 @@ import org.koin.dsl.module
 import java.io.IOException
 
 @Serializable private data object PhotoTestHome
+@Serializable private data object PhotoTestOverlay
 
 /** Real Compose Navigation + ActivityResultRegistry; external apps are intercepted. */
 class PhotoTestActivity : ComponentActivity() {
@@ -80,6 +82,7 @@ class PhotoTestActivity : ComponentActivity() {
                 NavHost(controller, startDestination = PhotoTestHome,
                     enterTransition = { EnterTransition.None }, exitTransition = { ExitTransition.None }) {
                     composable<PhotoTestHome> { }
+                    dialog<PhotoTestOverlay> { }
                     mediator.registerGraph(this, controller)
                 }
                 LaunchedEffect(controller) { if (savedInstanceState == null) mediator.open(controller) }
@@ -213,6 +216,35 @@ class PhotoLayoutTest {
             scenario.onActivity { it.completeResult(Activity.RESULT_OK, Intent().setData(SELECTED_URI.toUri())) }
             assertClosed(scenario)
             assertEquals(IMPORTED_URI, repository.settings.value.photoUri)
+        }
+    }
+
+    @Test fun pendingCloseWaitsUnderOverlayAndDoesNotAffectNextOpening() {
+        launch().use { scenario ->
+            assertActions()
+            lateinit var model: ChangePhotoViewModel
+            scenario.onActivity { activity ->
+                val nav = activity.navController
+                val entry = requireNotNull(nav.currentBackStackEntry)
+                model = ViewModelProvider.create(entry)[ChangePhotoViewModel::class]
+                nav.navigate(PhotoTestOverlay)
+            }
+            compose.waitForIdle()
+            scenario.onActivity {
+                model.onAction(PhotoAction.Close)
+                assertTrue(model.state.value.closeRequested)
+            }
+            compose.waitForIdle()
+            scenario.onActivity { activity ->
+                assertTrue(activity.navController.currentDestination?.hasRoute<PhotoTestOverlay>() == true)
+                assertTrue(activity.navController.popBackStack())
+            }
+            assertClosed(scenario)
+            scenario.onActivity { GlobalContext.get().get<ReinforcementPhotoMediator>().open(it.navController) }
+            assertActions()
+            scenario.onActivity { model.onAction(PhotoAction.Close) }
+            assertActions()
+            assertEquals(NO_WRITES, repository.writes)
         }
     }
 

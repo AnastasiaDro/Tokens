@@ -51,7 +51,9 @@ class PhotoViewModelTest {
             first.sourceUnavailable(cancelled)
             assertSame(active, first.awaitingResult(ImageSource.GALLERY))
             first.onResult(active, null)
-            first.navigator.bind { }.use { first.onAction(PhotoAction.Close) }
+            first.onAction(PhotoAction.Close)
+            assertTrue(first.state.value.closeRequested)
+            first.onResult(active, PickedPhoto.Uri(NEW_PHOTO))
             store.clear()
 
             val second = create(store, repository)
@@ -230,7 +232,7 @@ class PhotoViewModelTest {
 
     private fun create(store: ViewModelStore, repository: Repository, files: Files = Files()): PhotoViewModel {
         val factory = viewModelFactory {
-            initializer { PhotoViewModel(repository, files, SavedStateHandle(), PhotoNavigator()) }
+            initializer { PhotoViewModel(repository, files, SavedStateHandle()) }
         }
         return ViewModelProvider.create(store, factory)[PhotoViewModel::class]
     }

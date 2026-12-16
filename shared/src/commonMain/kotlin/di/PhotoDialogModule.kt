@@ -5,11 +5,9 @@ import androidx.navigation.NavBackStackEntry
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
-import presentation.photo.PhotoNavigator
 import presentation.photo.PhotoViewModel
 
 fun photoDialogModule() = module {
-    factory { PhotoNavigator() }
     viewModelOf(::PhotoViewModel)
 }
 

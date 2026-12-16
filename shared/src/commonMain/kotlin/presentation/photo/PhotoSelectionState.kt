@@ -16,12 +16,14 @@ data class PhotoSelectionState(
     val awaiting: ImageSource? = null,
     val launch: ImageSource? = null,
     val captureUri: String? = null,
+    val cancelled: Boolean = false,
 ) {
-    val cancellable get() = !loading && !saving
-    val canSelect get() = !loading && !saving && !saved && !readFailure && !writeFailure && awaiting == null
-    val canReselectAfterWriteFailure get() = !loading && !saving && !saved && !readFailure && awaiting == null
+    val closeRequested get() = saved || cancelled
+    val cancellable get() = !loading && !saving && !closeRequested
+    val canSelect get() = !loading && !saving && !closeRequested && !readFailure && !writeFailure && awaiting == null
+    val canReselectAfterWriteFailure get() = !loading && !saving && !closeRequested && !readFailure && awaiting == null
     val showSourceFailure get() = sourceFailure && !readFailure
-    val canRetry get() = !loading && !saving && !saved && awaiting == null && error != null
+    val canRetry get() = !loading && !saving && !closeRequested && awaiting == null && error != null
     val error: PhotoError?
         get() = when {
             readFailure -> PhotoError.READ
