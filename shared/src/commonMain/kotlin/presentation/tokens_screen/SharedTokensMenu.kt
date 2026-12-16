@@ -57,7 +57,7 @@ internal fun SharedTokensMenu(
                         properties = PopupProperties(focusable = true),
                     ) {
                         Surface(
-                            modifier = Modifier.width(MENU_WIDTH).testTag(popupTag),
+                            modifier = Modifier.width(MENU_WIDTH).testTag(popupTag).observeBoardInteraction(onAction),
                             shape = RoundedCornerShape(MENU_CORNER_RADIUS),
                             color = SharedTokensColors.MenuSurface,
                             shadowElevation = MENU_ELEVATION,

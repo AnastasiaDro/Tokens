@@ -38,6 +38,46 @@ class SettingsViewModelTest {
         Dispatchers.resetMain()
     }
 
+    @Test fun keepScreenOnRequiresConfirmationEvenAfterRestoringTheDialog() = runTest {
+        val observations = MutableStateFlow(readyObservation())
+        val effects = FakeEffects(observations)
+        val handle = SavedStateHandle()
+        val first = viewModel(observations, effects, handle = handle)
+        first.onAction(SettingsAction.KeepBoardScreenOnChanged(true))
+        assertTrue(first.state.value.keepScreenOnDialogOpen)
+        assertFalse(first.state.value.effects!!.keepBoardScreenOn)
+        assertEquals(NO_WRITES, effects.attempts)
+
+        store.clear()
+        val restored = viewModel(observations, effects, handle = handle)
+        assertTrue(restored.state.value.keepScreenOnDialogOpen)
+        restored.onAction(SettingsAction.DismissKeepScreenOnDialog)
+        restored.onAction(SettingsAction.ConfirmKeepScreenOn)
+        runCurrent()
+        assertFalse(restored.state.value.keepScreenOnDialogOpen)
+        assertEquals(NO_WRITES, effects.attempts)
+
+        restored.onAction(SettingsAction.KeepBoardScreenOnChanged(true))
+        effects.failWrite = true
+        restored.onAction(SettingsAction.ConfirmKeepScreenOn)
+        restored.onAction(SettingsAction.ConfirmKeepScreenOn)
+        restored.onAction(SettingsAction.DismissKeepScreenOnDialog)
+        runCurrent()
+        assertTrue(restored.state.value.keepScreenOnDialogOpen)
+        assertTrue(restored.state.value.keepScreenOnSaveFailed)
+        assertEquals(SINGLE_WRITE, effects.attempts)
+
+        effects.failWrite = false
+        restored.onAction(SettingsAction.ConfirmKeepScreenOn)
+        runCurrent()
+        assertFalse(restored.state.value.keepScreenOnDialogOpen)
+        assertTrue(restored.state.value.effects!!.keepBoardScreenOn)
+        restored.onAction(SettingsAction.KeepBoardScreenOnChanged(false))
+        runCurrent()
+        assertFalse(restored.state.value.keepScreenOnDialogOpen)
+        assertFalse(restored.state.value.effects!!.keepBoardScreenOn)
+    }
+
     @Test fun clearingOwnerCancelsObservationAndReopeningUsesFreshNavigator() = runTest {
         val observations = MutableStateFlow(readyObservation())
         val effects = FakeEffects(observations)
@@ -129,13 +169,14 @@ class SettingsViewModelTest {
     private fun kotlinx.coroutines.test.TestScope.viewModel(
         observations: MutableStateFlow<SettingsObservation>,
         effects: FakeEffects,
+        handle: SavedStateHandle = SavedStateHandle(),
         retryRead: () -> Unit = {},
     ): SettingsViewModel {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val source = SettingsSource({ observations.value }, observations, retryRead)
         val factory = viewModelFactory {
             initializer {
-                SettingsViewModel(source, SettingsWriteDelegate(effects, FakeReinforcement), RecordingSettingsNavigator(), CountDialogDelegate(SavedStateHandle()) { error("Unexpected resize") }, ColorDialogDelegate(ReadOnlyBoard, SavedStateHandle()))
+                SettingsViewModel(source, SettingsWriteDelegate(effects, FakeReinforcement), RecordingSettingsNavigator(), CountDialogDelegate(SavedStateHandle()) { error("Unexpected resize") }, ColorDialogDelegate(ReadOnlyBoard, SavedStateHandle()), handle)
             }
         }
         return ViewModelProvider.create(store, factory)[SettingsViewModel::class]

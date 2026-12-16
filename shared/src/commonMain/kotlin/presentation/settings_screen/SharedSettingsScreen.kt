@@ -72,6 +72,8 @@ fun SharedSettingsScreen(
     modifier: Modifier = Modifier,
     navigationIcon: (@Composable () -> Unit)? = null,
 ) {
+    if (state.keepScreenOnDialogOpen) SharedKeepScreenOnDialog(state, onAction)
+
     BoxWithConstraints(
         modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
             .windowInsetsPadding(WindowInsets.safeDrawing)

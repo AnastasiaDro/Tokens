@@ -51,4 +51,8 @@
     <string name="selected_color_preview">Colore selezionato</string>
     <string name="color_palette">Tavolozza dei colori</string>
     <string name="keep_board_screen_on">Mantieni lo schermo acceso durante la visualizzazione dei gettoni</string>
+    <string name="keep_screen_on_dialog_title">Mantenere acceso lo schermo dei gettoni?</string>
+    <string name="keep_screen_on_dialog_description">Lo schermo resterà acceso per %1$d minuti dopo l’ultimo tocco. Poi torneranno a valere le impostazioni del dispositivo.</string>
+    <string name="keep_screen_on_dialog_warning">Il consumo della batteria potrebbe aumentare. Ricorda di bloccare il dispositivo quando lo lasci incustodito.</string>
+    <string name="enable_keep_screen_on">Attiva</string>
 </resources>

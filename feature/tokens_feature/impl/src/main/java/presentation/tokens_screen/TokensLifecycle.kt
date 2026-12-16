@@ -43,8 +43,8 @@ internal fun TokensLifecycle(viewModel: TokensViewModel) {
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             var keepScreenOn = false
             viewModel.state.collect { state ->
-                if (keepScreenOn != state.keepBoardScreenOn) {
-                    keepScreenOn = state.keepBoardScreenOn
+                if (keepScreenOn != state.shouldKeepScreenOn) {
+                    keepScreenOn = state.shouldKeepScreenOn
                     if (keepScreenOn) window?.addFlags(FLAG_KEEP_SCREEN_ON)
                     else window?.clearFlags(FLAG_KEEP_SCREEN_ON)
                 }

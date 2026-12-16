@@ -5,6 +5,8 @@ import presentation.state.toState
 
 /** Pure state transformations; actions and side effects are handled by the ViewModel. */
 object TokensReducer {
+    fun TokensUiState.screenRetentionChanged(active: Boolean): TokensUiState = copy(shouldKeepScreenOn = active)
+
     internal fun TokensUiState.observed(source: TokensObservation): TokensUiState {
         val snapshot = source.snapshot
         return boardObserved(snapshot?.board?.toState(), snapshot?.reinforcement, source.loading, source.readFailure)

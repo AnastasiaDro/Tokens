@@ -27,7 +27,7 @@ internal class TokensMediatorImpl : TokensMediator {
                 TokensLifecycle(model)
                 TokensRoute(model) { state, onAction -> AndroidTokensContent(state, onAction) }
                 val dialog by model.countDialog.collectAsStateWithLifecycle()
-                dialog?.let { AndroidCountDialog(it) { action -> model.onAction(TokensAction.CountDialog(action)) } }
+                dialog?.let { AndroidCountDialog(it, model::onAction) { action -> model.onAction(TokensAction.CountDialog(action)) } }
             }
             composable<TokensSettings>(deepLinks = listOf(navDeepLink { uriPattern = SETTINGS_DEEP_LINK })) {
                 SettingsRoute(settingsViewModel(it))

@@ -26,6 +26,8 @@ data class SettingsUiState(
     val saving: Boolean = false,
     val readFailure: Boolean = false,
     val writeFailure: Boolean = false,
+    val keepScreenOnDialogOpen: Boolean = false,
+    val keepScreenOnSaveFailed: Boolean = false,
 ) {
     val count: Int? get() = tokens?.count
     val color: Int? get() = tokens?.color

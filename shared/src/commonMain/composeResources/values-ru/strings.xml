@@ -53,4 +53,8 @@
     <string name="selected_color_preview">Выбранный цвет</string>
     <string name="color_palette">Палитра цветов</string>
     <string name="keep_board_screen_on">Не выключать экран жетонов</string>
+    <string name="keep_screen_on_dialog_title">Не выключать экран жетонов?</string>
+    <string name="keep_screen_on_dialog_description">В течение %1$d минут после последнего касания экран не будет гаснуть. Затем снова начнут действовать настройки устройства.</string>
+    <string name="keep_screen_on_dialog_warning">Это может увеличить расход заряда батареи. Не забывайте блокировать устройство, оставляя его без присмотра.</string>
+    <string name="enable_keep_screen_on">Включить</string>
 </resources>

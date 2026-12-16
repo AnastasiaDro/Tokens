@@ -14,11 +14,12 @@ class SettingsWriteDelegate(
 
     suspend fun setAnimation(enabled: Boolean) = save { effects.setAnimation(enabled) }
     suspend fun setKeepBoardScreenOn(enabled: Boolean) = save { effects.setKeepBoardScreenOn(enabled) }
+    suspend fun confirmKeepBoardScreenOn() = save(rememberFailure = false) { effects.setKeepBoardScreenOn(true) }
     suspend fun setSound(enabled: Boolean) = save { effects.setSound(enabled) }
     suspend fun setReinforcement(enabled: Boolean) = save { reinforcement.setEnabled(enabled) }
-    suspend fun retry() = save(checkNotNull(failed))
+    suspend fun retry() = save(operation = checkNotNull(failed))
 
-    private suspend fun save(operation: suspend () -> Unit): Boolean {
+    private suspend fun save(rememberFailure: Boolean = true, operation: suspend () -> Unit): Boolean {
         failed = null
         return try {
             operation()
@@ -26,7 +27,7 @@ class SettingsWriteDelegate(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
-            failed = operation
+            if (rememberFailure) failed = operation
             false
         }
     }

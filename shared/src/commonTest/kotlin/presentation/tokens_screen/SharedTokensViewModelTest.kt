@@ -40,6 +40,42 @@ class SharedTokensViewModelTest {
     }
 
 
+    @Test fun keepScreenOnExpiresFromLastTouchAndClearsWhenBoardStops() = runTest {
+        val repository = FakeBoardRepository()
+        val disabled = observation(repository)
+        val enabled = disabled.copy(snapshot = disabled.snapshot!!.copy(effects = EffectsSettings(keepBoardScreenOn = true)))
+        val observations = MutableStateFlow(disabled)
+        val model = viewModel(repository, observations)
+        model.onStart()
+        model.onAction(TokensAction.UserInteraction)
+        assertFalse(model.state.value.shouldKeepScreenOn)
+
+        observations.value = enabled
+        runCurrent()
+        assertTrue(model.state.value.shouldKeepScreenOn)
+        val duration = KEEP_SCREEN_ON_DURATION.inWholeMilliseconds
+        val lastSecond = 1_000L
+        advanceTimeBy(duration - lastSecond)
+        model.onAction(TokensAction.UserInteraction)
+        runCurrent()
+        advanceTimeBy(duration - lastSecond)
+        assertTrue(model.state.value.shouldKeepScreenOn)
+        advanceTimeBy(lastSecond)
+        runCurrent()
+        assertFalse(model.state.value.shouldKeepScreenOn)
+
+        model.onAction(TokensAction.UserInteraction)
+        assertTrue(model.state.value.shouldKeepScreenOn)
+        model.onStop()
+        model.onAction(TokensAction.UserInteraction)
+        assertFalse(model.state.value.shouldKeepScreenOn)
+        model.onStart()
+        assertTrue(model.state.value.shouldKeepScreenOn)
+        observations.value = disabled
+        runCurrent()
+        assertFalse(model.state.value.shouldKeepScreenOn)
+    }
+
     @Test fun settingsStopsVictoryBeforeNavigationAndReturnDoesNotReplayIt() = runTest {
         val repository = FakeBoardRepository()
         val observations = MutableStateFlow(observation(repository))

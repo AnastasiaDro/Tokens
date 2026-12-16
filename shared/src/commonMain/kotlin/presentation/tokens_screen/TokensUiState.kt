@@ -15,6 +15,7 @@ data class TokensUiState(
     val readFailure: Boolean = false,
     val writeFailure: Boolean = false,
     val keepBoardScreenOn: Boolean = false,
+    val shouldKeepScreenOn: Boolean = false,
 ) {
     val error: StorageFailure?
         get() = when {

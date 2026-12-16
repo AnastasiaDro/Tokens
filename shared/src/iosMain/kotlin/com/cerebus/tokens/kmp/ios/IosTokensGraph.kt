@@ -24,7 +24,7 @@ internal fun NavGraphBuilder.iosTokensGraph(nav: NavController, lifecycle: IosBo
             Box(if (dialog == null) Modifier else Modifier.clearAndSetSemantics { }) {
                 TokensRoute(model) { state, onAction -> IosTokensScreen(state, onAction) }
             }
-            dialog?.let { IosCountDialog(it) { action -> model.onAction(TokensAction.CountDialog(action)) } }
+            dialog?.let { IosCountDialog(it, model::onAction) { action -> model.onAction(TokensAction.CountDialog(action)) } }
         }
     }
     composable<Settings> { IosSettingsRoute(settingsViewModel(it)) }

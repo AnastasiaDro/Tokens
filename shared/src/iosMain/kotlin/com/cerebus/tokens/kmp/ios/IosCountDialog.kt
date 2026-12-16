@@ -7,6 +7,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import presentation.tokens_screen.TokensAction
+import presentation.tokens_screen.observeBoardInteraction
 import presentation.tokens_screen.countDialogText
 import presentation.tokens_screen.SelectTokensNumberAction
 import presentation.tokens_screen.SharedCountDialog
@@ -15,6 +17,7 @@ import presentation.tokens_screen.SelectTokensNumberUiState
 @Composable
 internal fun IosCountDialog(
     state: SelectTokensNumberUiState,
+    onBoardAction: ((TokensAction) -> Unit)? = null,
     onAction: (SelectTokensNumberAction) -> Unit,
 ) {
     IosSettingsModal(onDismiss = { onAction(SelectTokensNumberAction.Cancel) }) {
@@ -23,7 +26,7 @@ internal fun IosCountDialog(
                 state = state,
                 onAction = onAction,
                 text = countDialogText(state),
-                modifier = Modifier.padding(horizontal = DIALOG_OUTER_PADDING),
+                modifier = Modifier.observeBoardInteraction(onBoardAction).padding(horizontal = DIALOG_OUTER_PADDING),
                 wheelTag = IOS_COUNT_WHEEL_TAG,
                 valueTag = IOS_COUNT_VALUE_TAG,
             )

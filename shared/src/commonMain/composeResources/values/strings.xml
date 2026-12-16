@@ -51,4 +51,8 @@
     <string name="selected_color_preview">Selected color</string>
     <string name="color_palette">Color palette</string>
     <string name="keep_board_screen_on">Keep tokens screen on</string>
+    <string name="keep_screen_on_dialog_title">Keep the tokens screen on?</string>
+    <string name="keep_screen_on_dialog_description">The screen will stay on for %1$d minutes after your last touch. Then your device settings will take over.</string>
+    <string name="keep_screen_on_dialog_warning">This may use more battery. Remember to lock your device when you leave it unattended.</string>
+    <string name="enable_keep_screen_on">Enable</string>
 </resources>

@@ -41,8 +41,8 @@ internal fun CoroutineScope.bindIosTokensEffects(
         viewModel.onStart()
         observation = launch {
             viewModel.state.collect { state ->
-                if (screenOn != state.keepBoardScreenOn) {
-                    screenOn = state.keepBoardScreenOn
+                if (screenOn != state.shouldKeepScreenOn) {
+                    screenOn = state.shouldKeepScreenOn
                     keepScreenOn(screenOn)
                 }
                 val transition = state.effects.soundTransition(lastCelebration)

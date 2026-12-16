@@ -3,6 +3,9 @@ package presentation
 import tokens.shared.generated.resources.Res
 import tokens.shared.generated.resources.board_menu
 import tokens.shared.generated.resources.cancel
+import tokens.shared.generated.resources.close
+import tokens.shared.generated.resources.enable_keep_screen_on
+import tokens.shared.generated.resources.keep_board_screen_on
 import tokens.shared.generated.resources.confirm_ok
 import tokens.shared.generated.resources.save_error
 import tokens.shared.generated.resources.select
@@ -10,6 +13,7 @@ import tokens.shared.generated.resources.settings_title
 import presentation.settings_screen.SETTINGS_CHANGE_COUNT_TAG
 import android.content.Intent
 import android.os.Bundle
+import android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import androidx.compose.ui.test.assertIsDisplayed
@@ -139,6 +143,40 @@ class SettingsFlowTest {
         Intent(InstrumentationRegistry.getInstrumentation().context, SettingsTestActivity::class.java)
             .putExtra(SettingsTestActivity.EXTRA_START_BOARD, startBoard),
     )
+
+    @Test fun keepScreenOnDialogClosesAndOnlyEnablesTheBoardAfterConfirmation() {
+        launch(startBoard = true).use { scenario ->
+            fun assertWindowState(expected: Boolean) {
+                compose.waitForIdle()
+                scenario.onActivity { assertEquals(expected, (it.window.attributes.flags and FLAG_KEEP_SCREEN_ON) != 0) }
+            }
+            fun openSettings() {
+                compose.onNodeWithContentDescription(Res.string.board_menu.localized()).performClick()
+                compose.onNodeWithText(Res.string.settings_title.localized()).performClick()
+            }
+            fun toggle() {
+                compose.onNodeWithText(Res.string.keep_board_screen_on.localized()).performScrollTo().performClick()
+            }
+
+            assertWindowState(false)
+            openSettings()
+            toggle()
+            compose.onNodeWithContentDescription(Res.string.close.localized()).performClick()
+            toggle()
+            compose.onNodeWithText(Res.string.cancel.localized()).performClick()
+            toggle()
+            compose.onNodeWithText(Res.string.enable_keep_screen_on.localized()).assertIsDisplayed().performClick()
+            assertWindowState(false)
+            scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            assertWindowState(true)
+            openSettings()
+            assertWindowState(false)
+            toggle()
+            compose.onNodeWithText(Res.string.enable_keep_screen_on.localized()).assertDoesNotExist()
+            scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            assertWindowState(false)
+        }
+    }
 
     private fun openCount() {
         compose.onNodeWithTag(SETTINGS_CHANGE_COUNT_TAG).performScrollTo().performClick()

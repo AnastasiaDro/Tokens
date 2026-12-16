@@ -55,7 +55,7 @@ fun SharedTokensScreen(
     val android = appearance == TokensScreenAppearance.Android
     val enabled = !state.loading && state.board != null && !state.readFailure
     val showPhoto = state.reinforcement?.enabled == true
-    Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Box(modifier.fillMaxSize().observeBoardInteraction(onAction).background(MaterialTheme.colorScheme.background)) {
         BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(safeDrawingInsets)) {
             val windowWidth = maxWidth
             val landscape = windowWidth > maxHeight

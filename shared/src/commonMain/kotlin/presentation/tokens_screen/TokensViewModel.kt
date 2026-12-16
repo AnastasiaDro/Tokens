@@ -16,6 +16,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import presentation.tokens_screen.TokensReducer.effectsChanged
 import presentation.tokens_screen.TokensReducer.observed
+import presentation.tokens_screen.TokensReducer.screenRetentionChanged
+import kotlin.time.Duration.Companion.minutes
 import presentation.tokens_screen.TokensReducer.writeFailed
 import presentation.tokens_screen.TokensReducer.writeStarted
 import presentation.tokens_screen.TokensReducer.writeSucceeded
@@ -32,6 +34,7 @@ class TokensViewModel(
     val countDialog = countDialogDelegate.state
     private var retryWriteAfterRead = false
     private var timer: Job? = null
+    private var keepScreenOnTimer: Job? = null
     private var foreground = false
     private var visit = INITIAL_GENERATION
     private var celebrationId = WinEffectsState.NO_CELEBRATION_ID
@@ -43,8 +46,9 @@ class TokensViewModel(
     init { viewModelScope.launch { source.observations.collect(::onSnapshot) } }
 
     fun onAction(action: TokensAction) {
-        if (countDialog.value != null && action !is TokensAction.CountDialog) return
+        if (countDialog.value != null && action !is TokensAction.CountDialog && action != TokensAction.UserInteraction) return
         when (action) {
+            TokensAction.UserInteraction -> restartKeepScreenOn()
             is TokensAction.CountDialog -> countDialogDelegate.onAction(viewModelScope, action.action,
                 serializeWrite = { operation -> writes.withLock { operation() } })
             is TokensAction.TokenClicked -> if (canUseBoard() && state.value.board?.tokens?.any { it.id == action.id } == true) toggleToken(action.id)
@@ -69,7 +73,11 @@ class TokensViewModel(
         if (observed.readFailure ||
             (celebrationRevision != null && celebrationRevision != observed.snapshot?.board?.revision)) stopWinEffects()
         snapshot = observed.snapshot
+        val wasEnabled = state.value.keepBoardScreenOn
         updateState { observed(observed) }
+        if (wasEnabled != state.value.keepBoardScreenOn) {
+            if (state.value.keepBoardScreenOn) restartKeepScreenOn() else stopKeepScreenOn()
+        }
         if (observed.ready && retryWriteAfterRead) {
             retryWriteAfterRead = false
             retryFailedWrite()
@@ -95,12 +103,33 @@ class TokensViewModel(
         action()
     }
 
-    fun onStart() { foreground = true }
+    fun onStart() {
+        if (foreground) return
+        foreground = true
+        restartKeepScreenOn()
+    }
     fun onStop() {
         if (!foreground) return
         foreground = false
+        stopKeepScreenOn()
         visit += GENERATION_STEP
         stopWinEffects()
+    }
+
+    private fun restartKeepScreenOn() {
+        if (!foreground || !state.value.keepBoardScreenOn) return
+        keepScreenOnTimer?.cancel()
+        updateState { screenRetentionChanged(true) }
+        keepScreenOnTimer = viewModelScope.launch {
+            delay(KEEP_SCREEN_ON_DURATION)
+            stopKeepScreenOn()
+        }
+    }
+
+    private fun stopKeepScreenOn() {
+        keepScreenOnTimer?.cancel()
+        keepScreenOnTimer = null
+        updateState { screenRetentionChanged(false) }
     }
 
     private fun toggleToken(id: String) {
@@ -163,3 +192,5 @@ class TokensViewModel(
         const val GENERATION_STEP = 1L
     }
 }
+
+internal val KEEP_SCREEN_ON_DURATION = 8.minutes

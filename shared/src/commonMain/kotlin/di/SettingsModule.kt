@@ -26,7 +26,7 @@ fun settingsModule() = module {
         val handle = get<SavedStateHandle>()
         val tokens = get<TokenBoardRepository>()
         SettingsViewModel(get(), get(), get { params }, CountDialogDelegate(handle, tokens::resize),
-            ColorDialogDelegate(tokens, handle))
+            ColorDialogDelegate(tokens, handle), handle)
     }
 }
 
