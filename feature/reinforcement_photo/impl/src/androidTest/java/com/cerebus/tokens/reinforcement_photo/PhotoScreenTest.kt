@@ -91,6 +91,25 @@ class PhotoScreenTest {
         compose.onNodeWithTag(PHOTO_GALLERY_TAG).performScrollTo().assertIsEnabled()
     }
 
+    @Test fun compactIosLayoutAlignsSourceButtonsWithDifferentLabels() {
+        compose.setContent {
+            TokensTheme {
+                Box(Modifier.size(COMPACT_WIDTH_DP.dp, COMPACT_HEIGHT_DP.dp)) {
+                    SharedPhotoDialog(
+                        PhotoSelectionState(loading = false),
+                        {},
+                        PhotoDialogText("Фото", "Из галереи", "Сделать фото", "Закрыть", "Retry read", "Retry save", "Error"),
+                        PhotoDialogAppearance.Ios,
+                    ) { _, modifier -> Box(modifier) }
+                }
+            }
+        }
+        val gallery = compose.onNodeWithTag(PHOTO_GALLERY_TAG).performScrollTo().fetchSemanticsNode().boundsInRoot
+        val camera = compose.onNodeWithTag(PHOTO_CAMERA_TAG).performScrollTo().fetchSemanticsNode().boundsInRoot
+        assertEquals(gallery.left, camera.left)
+        assertEquals(gallery.right, camera.right)
+    }
+
     @Test fun compactIosLayoutSeparatesSourceMessageAndPreviousWriteRetry() {
         val state = mutableStateOf(PhotoSelectionState(loading = false, writeFailure = true, sourceFailure = true))
         val source = "Choose a photo again"

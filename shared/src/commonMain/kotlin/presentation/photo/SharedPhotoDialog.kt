@@ -110,7 +110,7 @@ fun SharedPhotoDialog(
                             Modifier.weight(FULL_WEIGHT).verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(spacing),
                         ) {
-                            PhotoActions(state, onAction, text, canReplaceAfterFailure = true, fullWidth = false)
+                            PhotoActions(state, onAction, text, canReplaceAfterFailure = true)
                         }
                     }
                 } else {
@@ -124,7 +124,7 @@ fun SharedPhotoDialog(
                     ) {
                         if (ios) FramedPreview(state.photoUri, Modifier.size(IOS_PREVIEW_SIZE), preview)
                         else preview(state.photoUri, Modifier.size(ANDROID_PREVIEW_SIZE))
-                        PhotoActions(state, onAction, text, canReplaceAfterFailure = ios, fullWidth = true)
+                        PhotoActions(state, onAction, text, canReplaceAfterFailure = ios)
                     }
                 }
             }
@@ -145,7 +145,6 @@ private fun PhotoActions(
     onAction: (PhotoAction) -> Unit,
     text: PhotoDialogText,
     canReplaceAfterFailure: Boolean,
-    fullWidth: Boolean,
 ) {
     val errors = state.error to state.showSourceFailure
     var idleErrors by remember { mutableStateOf(errors) }
@@ -168,19 +167,18 @@ private fun PhotoActions(
             })
         }
     }
-    val width = if (fullWidth) Modifier.fillMaxWidth() else Modifier
     val enabled = state.canSelect || (canReplaceAfterFailure && state.canReselectAfterWriteFailure)
     Button(
         onClick = { onAction(PhotoAction.Choose(ImageSource.GALLERY)) },
         enabled = enabled,
-        modifier = width.testTag(PHOTO_GALLERY_TAG),
+        modifier = Modifier.fillMaxWidth().testTag(PHOTO_GALLERY_TAG),
     ) {
         Text(text.gallery)
     }
     Button(
         onClick = { onAction(PhotoAction.Choose(ImageSource.CAMERA)) },
         enabled = enabled && state.cameraAvailable,
-        modifier = width.testTag(PHOTO_CAMERA_TAG),
+        modifier = Modifier.fillMaxWidth().testTag(PHOTO_CAMERA_TAG),
     ) {
         Text(text.camera)
     }
