@@ -46,7 +46,7 @@ class PhotoPreviewTest {
         val file = image()
         val uri = mutableStateOf<String?>(null)
         try {
-            compose.setContent { TokensTheme { PhotoPreview(uri.value, DESCRIPTION, Modifier.size(PREVIEW_SIZE.dp)) } }
+            compose.setContent { TokensTheme { PhotoPreview(uri.value, DESCRIPTION, LOADING, UNAVAILABLE, Modifier.size(PREVIEW_SIZE.dp)) } }
             compose.onNodeWithContentDescription(DESCRIPTION).assertIsDisplayed()
             compose.runOnIdle { uri.value = Uri.fromFile(file).toString() }
             compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithTag(PHOTO_READY_TAG).fetchSemanticsNodes().isNotEmpty() }
@@ -54,7 +54,7 @@ class PhotoPreviewTest {
             compose.runOnIdle { uri.value = "content://missing.provider/another-photo" }
             compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithTag(PHOTO_UNAVAILABLE_TAG).fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithTag(PHOTO_READY_TAG).assertDoesNotExist()
-            compose.onNodeWithText(compose.activity.getString(R.string.photo_unavailable)).assertIsDisplayed()
+            compose.onNodeWithText(UNAVAILABLE).assertIsDisplayed()
             compose.runOnIdle { uri.value = null }
             compose.onNodeWithTag(PHOTO_UNAVAILABLE_TAG).assertDoesNotExist()
             compose.onNodeWithContentDescription(DESCRIPTION).assertIsDisplayed()
@@ -65,12 +65,12 @@ class PhotoPreviewTest {
         DeniedPhotoProvider.readAttempted.set(false)
         DeniedPhotoProvider.readOnMain.set(true)
         compose.setContent { TokensTheme {
-            PhotoPreview(DeniedPhotoProvider.URI, DESCRIPTION, Modifier.size(PREVIEW_SIZE.dp))
+            PhotoPreview(DeniedPhotoProvider.URI, DESCRIPTION, LOADING, UNAVAILABLE, Modifier.size(PREVIEW_SIZE.dp))
         } }
         compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithTag(PHOTO_UNAVAILABLE_TAG).fetchSemanticsNodes().isNotEmpty() }
         assertTrue(DeniedPhotoProvider.readAttempted.get())
         assertFalse(DeniedPhotoProvider.readOnMain.get())
-        compose.onNodeWithText(compose.activity.getString(R.string.photo_unavailable)).assertIsDisplayed()
+        compose.onNodeWithText(UNAVAILABLE).assertIsDisplayed()
     }
 
     private fun image(): File {
@@ -86,6 +86,8 @@ class PhotoPreviewTest {
         const val IMAGE_QUALITY = 100
         const val PREVIEW_SIZE = 150
         const val TIMEOUT_MS = 5_000L
+        const val LOADING = "Loading photo"
+        const val UNAVAILABLE = "The photo is unavailable. Select it again."
         const val DESCRIPTION = "Reinforcement photo"
     }
 }

@@ -17,7 +17,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.core.net.toUri
@@ -28,7 +27,13 @@ import kotlin.math.roundToInt
 
 /** A bounded local-image preview. It never changes the saved URI or loads network resources. */
 @Composable
-fun PhotoPreview(uri: String?, contentDescription: String, modifier: Modifier = Modifier) {
+fun PhotoPreview(
+    uri: String?,
+    contentDescription: String,
+    loadingText: String,
+    unavailableText: String,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current.applicationContext
     // Reset immediately on a new URI: do not flash the previous photo while the next one loads.
     key(uri, context) {
@@ -42,12 +47,12 @@ fun PhotoPreview(uri: String?, contentDescription: String, modifier: Modifier = 
                 PhotoPreviewState.Unavailable -> Column(horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.testTag(PHOTO_UNAVAILABLE_TAG)) {
                     Icon(painterResource(R.drawable.baseline_add_a_photo_24), contentDescription)
-                    Text(stringResource(R.string.photo_unavailable), style = MaterialTheme.typography.labelLarge,
+                    Text(unavailableText, style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center,
                         maxLines = ERROR_MAX_LINES, overflow = TextOverflow.Ellipsis)
                 }
                 PhotoPreviewState.Empty -> Icon(painterResource(R.drawable.baseline_add_a_photo_24), contentDescription)
-                PhotoPreviewState.Loading -> Text(stringResource(R.string.photo_loading), textAlign = TextAlign.Center)
+                PhotoPreviewState.Loading -> Text(loadingText, textAlign = TextAlign.Center)
             }
         }
     }

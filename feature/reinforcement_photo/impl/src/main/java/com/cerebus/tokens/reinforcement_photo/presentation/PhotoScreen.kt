@@ -13,6 +13,7 @@ import presentation.photo.PhotoDialogAppearance
 import presentation.photo.PhotoSelectionState
 import presentation.photo.SharedPhotoDialog
 import presentation.photo.photoDialogText
+import presentation.photo.photoPreviewText
 
 @Composable
 internal fun PhotoScreen(
@@ -32,6 +33,7 @@ internal fun PhotoScreen(
             Icon(painterResource(R.drawable.ic_close), close, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         },
     ) { uri, position ->
-        PhotoPreview(uri, text.title, position)
+        val preview = photoPreviewText()
+        PhotoPreview(uri, text.title, preview.loading, preview.unavailable, position)
     }
 }

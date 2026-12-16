@@ -68,7 +68,9 @@ import platform.ImageIO.kCGImageSourceCreateThumbnailWithTransform
 import platform.ImageIO.kCGImageSourceShouldCache
 import platform.ImageIO.kCGImageSourceThumbnailMaxPixelSize
 import tokens.shared.generated.resources.Res
-import tokens.shared.generated.resources.photo_unavailable
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import presentation.photo.photoPreviewText
 import tokens.shared.generated.resources.reinforcement_photo
 import kotlin.math.ceil
 import org.jetbrains.skia.Image as SkiaImage
@@ -76,6 +78,7 @@ import org.jetbrains.skia.Image as SkiaImage
 @Composable
 internal fun IosPhotoPreview(path: String?, modifier: Modifier = Modifier) {
     val photoDescription = stringResource(Res.string.reinforcement_photo)
+    val text = photoPreviewText()
     key(path) {
         BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
             // Compose constraints are already in physical pixels.
@@ -95,14 +98,18 @@ internal fun IosPhotoPreview(path: String?, modifier: Modifier = Modifier) {
             when (val photo = state) {
                 is PhotoPreviewState.Ready -> Image(photo.bitmap, photoDescription,
                     Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                PhotoPreviewState.Unavailable -> Text(stringResource(Res.string.photo_unavailable),
-                    style = MaterialTheme.typography.labelLarge)
-                PhotoPreviewState.Empty, PhotoPreviewState.Loading -> Text("＋",
+                PhotoPreviewState.Unavailable -> Text(text.unavailable,
+                    style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,
+                    maxLines = ERROR_MAX_LINES, overflow = TextOverflow.Ellipsis)
+                PhotoPreviewState.Loading -> Text(text.loading, textAlign = TextAlign.Center)
+                PhotoPreviewState.Empty -> Text("＋",
                     style = MaterialTheme.typography.labelLarge)
             }
         }
     }
 }
+
+private const val ERROR_MAX_LINES = 3
 
 private sealed interface PhotoPreviewState {
     data object Empty : PhotoPreviewState

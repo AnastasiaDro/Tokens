@@ -46,7 +46,8 @@
     <string name="photo_source_failure">Could not open the source or read the photo. Choose a photo again.</string>
     <string name="from_gallery">From gallery</string>
     <string name="take_photo">Take photo</string>
-    <string name="photo_unavailable">Photo unavailable</string>
+    <string name="photo_loading">Loading photo…</string>
+    <string name="photo_unavailable">Photo unavailable. Please select it again.</string>
     <string name="selected_color_preview">Selected color</string>
     <string name="color_palette">Color palette</string>
     <string name="keep_board_screen_on">Keep tokens screen on</string>

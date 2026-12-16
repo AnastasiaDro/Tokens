@@ -46,7 +46,8 @@
     <string name="photo_source_failure">Impossibile aprire la sorgente o leggere la foto. Scegli di nuovo una foto.</string>
     <string name="from_gallery">Dalla galleria</string>
     <string name="take_photo">Scatta una foto</string>
-    <string name="photo_unavailable">Foto non disponibile</string>
+    <string name="photo_loading">Caricamento della foto…</string>
+    <string name="photo_unavailable">Foto non disponibile. Selezionala di nuovo.</string>
     <string name="selected_color_preview">Colore selezionato</string>
     <string name="color_palette">Tavolozza dei colori</string>
     <string name="keep_board_screen_on">Mantieni lo schermo acceso durante la visualizzazione dei gettoni</string>

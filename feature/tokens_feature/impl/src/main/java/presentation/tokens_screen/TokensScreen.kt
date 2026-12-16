@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import com.cerebus.tokens.core.ui.PhotoPreview
 import com.cerebus.tokens.core.ui.theme.TokensDimensions
 import com.cerebus.tokens.feature.tokens_feature.R
+import presentation.photo.photoPreviewText
 
 @Composable
 internal fun AndroidTokensContent(
@@ -61,7 +62,8 @@ internal fun TokensScreen(
         photoPreview = { uri, onClick, position ->
             Card(onClick = onClick, modifier = position.testTag(REINFORCEMENT_TAG)
                 .semantics { contentDescription = text.photo }) {
-                PhotoPreview(uri, text.photo, Modifier.fillMaxSize())
+                val preview = photoPreviewText()
+                PhotoPreview(uri, text.photo, preview.loading, preview.unavailable, Modifier.fillMaxSize())
             }
         },
     )

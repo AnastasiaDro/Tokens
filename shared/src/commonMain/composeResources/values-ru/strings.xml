@@ -48,7 +48,8 @@
     <string name="photo_source_failure">Не удалось открыть источник или прочитать фото. Выберите фото ещё раз.</string>
     <string name="from_gallery">Из галереи</string>
     <string name="take_photo">Сделать фото</string>
-    <string name="photo_unavailable">Фото недоступно</string>
+    <string name="photo_loading">Загрузка фото…</string>
+    <string name="photo_unavailable">Фото недоступно. Выберите его заново.</string>
     <string name="selected_color_preview">Выбранный цвет</string>
     <string name="color_palette">Палитра цветов</string>
     <string name="keep_board_screen_on">Не выключать экран жетонов</string>
