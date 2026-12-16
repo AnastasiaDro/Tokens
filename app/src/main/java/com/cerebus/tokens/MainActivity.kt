@@ -1,5 +1,6 @@
 package com.cerebus.tokens
 
+import android.content.Intent
 import navigation.AppNavigationHost
 import android.os.Bundle
 import android.graphics.Color
@@ -21,6 +22,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.core.app.MultiWindowModeChangedInfo
 import androidx.core.util.Consumer
 import androidx.navigation.FloatingWindow
+import androidx.navigation.NavDeepLinkRequest
 import androidx.navigation.NavHostController
 import androidx.navigation.NavGraph
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -33,11 +35,13 @@ import com.cerebus.tokens.feature.tokens_feature.api.TokensMediator
 import com.cerebus.tokens.feature.tokens_feature.api.TokensSettings
 import com.cerebus.tokens.reinforcement_photo.api.ReinforcementPhotoMediator
 import com.cerebus.tokens.kmp.ui.TokensSharedApp
+import kotlinx.coroutines.channels.Channel
 import org.koin.android.ext.android.inject
 
 class MainActivity : ComponentActivity() {
     private val tokensMediator: TokensMediator by inject()
     private val photoMediator: ReinforcementPhotoMediator by inject()
+    private val newDeepLinks = Channel<NavDeepLinkRequest>(Channel.UNLIMITED)
     internal lateinit var navController: NavHostController
         private set
 
@@ -57,11 +61,28 @@ class MainActivity : ComponentActivity() {
                             tokensMediator.registerGraph(this, controller)
                             photoMediator.registerGraph(this, controller)
                         }
+                        LaunchedEffect(controller) {
+                            for (request in newDeepLinks) {
+                                // Keep the existing entry on repeat delivery and preserve the stack for Back.
+                                if (controller.graph.hasDeepLink(request) &&
+                                    controller.currentDestination?.hasDeepLink(request) != true
+                                ) {
+                                    controller.navigate(request)
+                                }
+                            }
+                        }
                         TokensOrientationEffect(controller)
                     }
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.action != Intent.ACTION_VIEW) return
+        val uri = intent.data ?: return
+        newDeepLinks.trySend(NavDeepLinkRequest.Builder.fromUri(uri).build())
     }
 
     @Composable

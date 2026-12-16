@@ -1,8 +1,10 @@
 package com.cerebus.tokens
 
 import android.content.Intent
+import android.view.KeyEvent
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.core.net.toUri
+import androidx.core.util.Consumer
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -16,6 +18,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.core.context.GlobalContext
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 @RunWith(AndroidJUnit4::class)
 class FeatureNavigationTest {
@@ -155,7 +159,65 @@ class FeatureNavigationTest {
         }
     }
 
+    @Test fun runningActivityOpensDeepLinksOnceAndBackReturnsToTheSameEntries() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            compose.waitForIdle()
+            lateinit var boardEntryId: String
+            scenario.onActivity { boardEntryId = requireNotNull(it.navController.currentBackStackEntry).id }
+
+            deliverDeepLink(scenario, SETTINGS_DEEP_LINK)
+            lateinit var settingsEntryId: String
+            scenario.onActivity {
+                assertTrue(it.navController.currentDestination?.hasRoute<TokensSettings>() == true)
+                settingsEntryId = requireNotNull(it.navController.currentBackStackEntry).id
+            }
+            deliverDeepLink(scenario, SETTINGS_DEEP_LINK)
+            scenario.onActivity { assertEquals(settingsEntryId, it.navController.currentBackStackEntry?.id) }
+
+            deliverDeepLink(scenario, PHOTO_DEEP_LINK)
+            lateinit var photoEntryId: String
+            scenario.onActivity {
+                assertTrue(it.navController.currentDestination?.hasRoute<PhotoDestination>() == true)
+                photoEntryId = requireNotNull(it.navController.currentBackStackEntry).id
+            }
+            deliverDeepLink(scenario, PHOTO_DEEP_LINK)
+            scenario.onActivity { assertEquals(photoEntryId, it.navController.currentBackStackEntry?.id) }
+
+            scenario.recreate()
+            compose.waitForIdle()
+            scenario.onActivity { assertEquals(photoEntryId, it.navController.currentBackStackEntry?.id) }
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+            compose.waitForIdle()
+            scenario.onActivity { assertEquals(settingsEntryId, it.navController.currentBackStackEntry?.id) }
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+            compose.waitForIdle()
+            scenario.onActivity { assertEquals(boardEntryId, it.navController.currentBackStackEntry?.id) }
+        }
+    }
+
+    private fun deliverDeepLink(scenario: ActivityScenario<MainActivity>, uri: String) {
+        val delivered = CountDownLatch(1)
+        val listener = Consumer<Intent> { if (it.dataString == uri) delivered.countDown() }
+        scenario.onActivity { activity ->
+            activity.addOnNewIntentListener(listener)
+            activity.startActivity(Intent(Intent.ACTION_VIEW, uri.toUri(), activity, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            })
+        }
+        try {
+            assertTrue(
+                "Intent was not delivered to the running MainActivity",
+                delivered.await(INTENT_TIMEOUT_SECONDS, TimeUnit.SECONDS),
+            )
+            compose.waitForIdle()
+        } finally {
+            scenario.onActivity { it.removeOnNewIntentListener(listener) }
+        }
+    }
+
     private companion object {
+        const val INTENT_TIMEOUT_SECONDS = 5L
         const val SETTINGS_DEEP_LINK = "android-app://com.cerebus.tokens.tokens/settings"
         const val PHOTO_DEEP_LINK = "android-app://com.cerebus.tokens.reinforcement_photo.presentation.dialog"
     }
