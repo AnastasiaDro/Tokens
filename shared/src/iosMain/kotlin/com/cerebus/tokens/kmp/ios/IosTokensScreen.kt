@@ -17,35 +17,21 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import org.jetbrains.compose.resources.stringResource
 import presentation.tokens_screen.MENU_TOUCH_TARGET
 import presentation.tokens_screen.SharedTokensScreen
 import presentation.tokens_screen.TokensAction
 import presentation.tokens_screen.TokensScreenAppearance
-import presentation.tokens_screen.TokensScreenText
+import presentation.tokens_screen.tokensScreenText
 import presentation.tokens_screen.TokensUiState
-import tokens.shared.generated.resources.*
 
 @Composable
 internal fun IosTokensScreen(state: TokensUiState, onAction: (TokensAction) -> Unit) {
-    val menuDescription = stringResource(Res.string.board_menu)
-    val photoDescription = stringResource(Res.string.reinforcement_photo)
+    val text = tokensScreenText()
     Box(Modifier.fillMaxSize()) {
         SharedTokensScreen(
             state = state,
             onAction = onAction,
-            text = TokensScreenText(
-                loading = stringResource(Res.string.tokens_loading),
-                readRetry = stringResource(Res.string.tokens_read_retry),
-                writeRetry = stringResource(Res.string.save_retry),
-                token = stringResource(Res.string.token_description),
-                checked = stringResource(Res.string.token_checked),
-                unchecked = stringResource(Res.string.token_unchecked),
-                selectCount = stringResource(Res.string.tokens_count),
-                clear = stringResource(Res.string.clear_tokens),
-                settings = stringResource(Res.string.settings_title),
-                photo = photoDescription,
-            ),
+            text = text,
             appearance = TokensScreenAppearance.Ios,
             baseColor = Color(BASE_COLOR_ARGB),
             tokenDiameter = TOKEN_DIAMETER,
@@ -57,7 +43,7 @@ internal fun IosTokensScreen(state: TokensUiState, onAction: (TokensAction) -> U
                     color = MaterialTheme.colorScheme.background,
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(MENU_TOUCH_TARGET).testTag(IOS_MENU_BUTTON_TAG)
-                        .semantics { contentDescription = menuDescription },
+                        .semantics { contentDescription = text.menu },
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text("⋮", fontSize = MENU_ICON_SIZE, lineHeight = MENU_ICON_SIZE)
@@ -68,7 +54,7 @@ internal fun IosTokensScreen(state: TokensUiState, onAction: (TokensAction) -> U
                 Surface(
                     onClick = onClick,
                     modifier = position.testTag(IOS_REINFORCEMENT_TAG)
-                        .semantics { contentDescription = photoDescription },
+                        .semantics { contentDescription = text.photo },
                     shape = RoundedCornerShape(PHOTO_CORNER_RADIUS),
                     color = MaterialTheme.colorScheme.surfaceVariant,
                 ) {

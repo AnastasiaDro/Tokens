@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -32,6 +33,7 @@ data class TokensScreenText(
     val clear: String,
     val settings: String,
     val photo: String,
+    val menu: String,
 )
 
 enum class TokensScreenAppearance { Android, Ios }
@@ -74,7 +76,8 @@ fun SharedTokensScreen(
                     TextButton(
                         onClick = { onAction(TokensAction.RetryClicked) },
                         enabled = state.error != null && !state.saving,
-                        modifier = statusModifier.heightIn(max = statusMaxHeight).verticalScroll(rememberScrollState()),
+                        modifier = statusModifier.heightIn(max = statusMaxHeight).verticalScroll(rememberScrollState())
+                            .testTag(BOARD_STORAGE_STATUS_TAG),
                     ) {
                         Text(when (state.error) {
                             StorageFailure.READ -> text.readRetry
@@ -208,3 +211,5 @@ private const val NO_SIZE = 0
 private const val BOARD_WEIGHT = 1f
 private const val CENTER_DIVISOR = 2
 private const val STATUS_HEIGHT_DIVISOR = 4
+
+const val BOARD_STORAGE_STATUS_TAG = "board-storage-status"

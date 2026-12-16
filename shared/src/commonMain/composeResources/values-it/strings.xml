@@ -27,6 +27,7 @@
         <item quantity="one">%1$d anno</item>
         <item quantity="other">%1$d anni</item>
     </plurals>
+    <string name="confirm_ok">OK</string>
     <string name="cancel">Annulla</string>
     <string name="close">Chiudi</string>
     <string name="save_error">Impossibile salvare. Riprova.</string>

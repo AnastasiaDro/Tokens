@@ -29,6 +29,7 @@
         <item quantity="many">%1$d лет</item>
         <item quantity="other">%1$d года</item>
     </plurals>
+    <string name="confirm_ok">OK</string>
     <string name="cancel">Отмена</string>
     <string name="close">Закрыть</string>
     <string name="save_error">Не удалось сохранить. Попробуйте ещё раз.</string>

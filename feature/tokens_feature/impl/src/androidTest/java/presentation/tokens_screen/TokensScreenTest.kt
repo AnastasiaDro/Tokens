@@ -37,7 +37,6 @@ import org.junit.runner.RunWith
 import presentation.state.BoardState
 import presentation.state.TokenShape
 import presentation.state.TokenState
-import com.cerebus.tokens.core.ui.R as CoreR
 
 @RunWith(AndroidJUnit4::class)
 class TokensScreenTest {
@@ -113,14 +112,14 @@ class TokensScreenTest {
         compose.setContent { TokensTheme {
             TokensScreen(state.value, { actions += it })
         } }
-        compose.onNodeWithText(context.getString(CoreR.string.storage_loading)).assertIsDisplayed()
+        compose.onNodeWithTag(BOARD_STORAGE_STATUS_TAG).assertIsDisplayed()
         openMenu()
         compose.onNodeWithText(context.getString(R.string.changeChips)).assertIsNotEnabled()
         compose.onNodeWithText(context.getString(R.string.clearChecked)).assertIsNotEnabled()
         compose.onNodeWithText(context.getString(R.string.settings)).performClick()
         compose.runOnIdle { state.value = ready().copy(readFailure = true, writeFailure = true) }
         compose.onNodeWithTag(tokenTag(tokens().first().id)).assertIsNotEnabled()
-        compose.onNodeWithText(context.getString(CoreR.string.storage_read_error)).performClick()
+        compose.onNodeWithTag(BOARD_STORAGE_STATUS_TAG).performClick()
         compose.runOnIdle { assertEquals(listOf(TokensAction.SettingsClicked, TokensAction.RetryClicked), actions) }
     }
 

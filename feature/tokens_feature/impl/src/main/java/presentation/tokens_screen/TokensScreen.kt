@@ -11,14 +11,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.cerebus.tokens.core.ui.PhotoPreview
 import com.cerebus.tokens.core.ui.theme.TokensDimensions
 import com.cerebus.tokens.feature.tokens_feature.R
-import com.cerebus.tokens.core.ui.R as CoreR
 
 @Composable
 internal fun AndroidTokensContent(
@@ -38,23 +36,11 @@ internal fun TokensScreen(
     modifier: Modifier = Modifier,
     safeDrawingInsets: WindowInsets = WindowInsets.safeDrawing,
 ) {
-    val menuDescription = stringResource(R.string.tokens_menu)
-    val photoDescription = stringResource(R.string.reinforcement_image)
+    val text = tokensScreenText()
     SharedTokensScreen(
         state = state,
         onAction = onAction,
-        text = TokensScreenText(
-            loading = stringResource(CoreR.string.storage_loading),
-            readRetry = stringResource(CoreR.string.storage_read_error),
-            writeRetry = stringResource(CoreR.string.storage_write_error),
-            token = stringResource(R.string.token_description),
-            checked = stringResource(R.string.token_checked),
-            unchecked = stringResource(R.string.token_unchecked),
-            selectCount = stringResource(R.string.changeChips),
-            clear = stringResource(R.string.clearChecked),
-            settings = stringResource(R.string.settings),
-            photo = photoDescription,
-        ),
+        text = text,
         appearance = TokensScreenAppearance.Android,
         baseColor = colorResource(R.color.baseColor),
         tokenDiameter = dimensionResource(R.dimen.token_width),
@@ -63,7 +49,7 @@ internal fun TokensScreen(
         safeDrawingInsets = safeDrawingInsets,
         menuButton = { openMenu ->
             IconButton(onClick = openMenu, modifier = Modifier.size(TokensDimensions.MinimumTouchTarget)
-                .semantics { contentDescription = menuDescription }) {
+                .semantics { contentDescription = text.menu }) {
                 Icon(
                     painter = painterResource(R.drawable.ic_more_vert),
                     contentDescription = null,
@@ -74,8 +60,8 @@ internal fun TokensScreen(
         },
         photoPreview = { uri, onClick, position ->
             Card(onClick = onClick, modifier = position.testTag(REINFORCEMENT_TAG)
-                .semantics { contentDescription = photoDescription }) {
-                PhotoPreview(uri, photoDescription, Modifier.fillMaxSize())
+                .semantics { contentDescription = text.photo }) {
+                PhotoPreview(uri, text.photo, Modifier.fillMaxSize())
             }
         },
     )

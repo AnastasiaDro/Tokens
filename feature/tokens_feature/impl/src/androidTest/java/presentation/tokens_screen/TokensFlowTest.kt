@@ -164,10 +164,10 @@ class TokensFlowTest {
             click(FIRST_ID)
             compose.runOnIdle { board.failWrite = true }
             click(LAST_ID)
-            compose.onNodeWithText(context.getString(CoreR.string.storage_write_error)).assertIsDisplayed()
+            compose.onNodeWithTag(BOARD_STORAGE_STATUS_TAG).assertIsDisplayed()
             compose.onNodeWithTag(tokenTag(LAST_ID)).assertIsOff()
             compose.runOnIdle { assertTrue(sound.plays.isEmpty()); board.failWrite = false }
-            compose.onNodeWithText(context.getString(CoreR.string.storage_write_error)).performClick()
+            compose.onNodeWithTag(BOARD_STORAGE_STATUS_TAG).performClick()
             compose.onNodeWithTag(tokenTag(LAST_ID)).assertIsOn()
             compose.runOnIdle { assertEquals(listOf(Unit), sound.plays) }
         }

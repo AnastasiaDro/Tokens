@@ -9,7 +9,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.dimensionResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.cerebus.tokens.core.ui.theme.TokensDimensions
 import com.cerebus.tokens.core.ui.theme.TokensTheme
@@ -24,15 +23,16 @@ internal fun Token(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
+    val text = tokensScreenText()
     SharedToken(
         state = state,
         onClick = onClick,
         baseColor = colorResource(R.color.baseColor),
         diameter = dimensionResource(R.dimen.token_width),
         minimumTouchTarget = TokensDimensions.MinimumTouchTarget,
-        description = stringResource(R.string.token_description),
-        checkedDescription = stringResource(R.string.token_checked),
-        uncheckedDescription = stringResource(R.string.token_unchecked),
+        description = text.token,
+        checkedDescription = text.checked,
+        uncheckedDescription = text.unchecked,
         modifier = modifier,
         enabled = enabled,
     )
