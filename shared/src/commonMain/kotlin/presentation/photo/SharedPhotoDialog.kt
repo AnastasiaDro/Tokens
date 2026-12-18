@@ -1,7 +1,6 @@
 package presentation.photo
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,7 +13,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -30,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import tokens.shared.generated.resources.Res
@@ -66,83 +63,52 @@ fun photoDialogText(): PhotoDialogText = PhotoDialogText(
     previousWriteRetry = stringResource(Res.string.photo_previous_write_retry),
 )
 
-enum class PhotoDialogAppearance { Android, Ios }
-
 @Composable
 fun SharedPhotoDialog(
     state: PhotoSelectionState,
     onAction: (PhotoAction) -> Unit,
     text: PhotoDialogText,
-    appearance: PhotoDialogAppearance,
     modifier: Modifier = Modifier,
-    closeIcon: @Composable () -> Unit = {},
+    canReplaceAfterFailure: Boolean = false,
     preview: @Composable (String?, Modifier) -> Unit,
 ) {
-    val ios = appearance == PhotoDialogAppearance.Ios
-    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
-        val panel = Modifier.widthIn(max = DIALOG_WIDTH).fillMaxWidth()
-        Surface(
-            modifier = if (ios) panel.heightIn(max = maxHeight * DIALOG_HEIGHT_FRACTION)
-                .testTag(IOS_PHOTO_DIALOG_TAG) else panel,
-            shape = if (ios) RoundedCornerShape(DIALOG_CORNER_RADIUS) else MaterialTheme.shapes.medium,
-            color = if (ios) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.surface,
-        ) {
-            Column(if (ios) Modifier.padding(IOS_PADDING) else Modifier) {
-                val close = { onAction(PhotoAction.Close) }
-                if (ios) {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(text.title, Modifier.weight(FULL_WEIGHT), style = MaterialTheme.typography.titleMedium)
-                        TextButton(onClick = close, enabled = state.cancellable, modifier = Modifier.testTag(PHOTO_CLOSE_TAG)) {
-                            Text(text.close)
-                        }
-                    }
-                } else {
-                    Box(Modifier.fillMaxWidth().heightIn(min = CLOSE_TARGET).padding(horizontal = ANDROID_SPACING)) {
-                        Text(
-                            text.title,
-                            Modifier.align(Alignment.Center).padding(horizontal = CLOSE_TARGET),
-                            textAlign = TextAlign.Center,
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        IconButton(
-                            onClick = close,
-                            enabled = state.cancellable,
-                            modifier = Modifier.align(Alignment.CenterEnd).size(CLOSE_TARGET).testTag(PHOTO_CLOSE_TAG),
-                            content = closeIcon,
-                        )
-                    }
-                }
-
-                val spacing = if (ios) IOS_SPACING else ANDROID_SPACING
-                BoxWithConstraints(
-                    Modifier.weight(FULL_WEIGHT, fill = false).fillMaxWidth().then(
-                        if (ios) Modifier else Modifier.padding(
-                            start = ANDROID_PADDING, top = ANDROID_SPACING,
-                            end = ANDROID_PADDING, bottom = ANDROID_PADDING,
-                        ),
-                    ),
+    Surface(
+        modifier = modifier.widthIn(max = DIALOG_WIDTH).fillMaxWidth(),
+        shape = RoundedCornerShape(DIALOG_CORNER_RADIUS),
+        color = MaterialTheme.colorScheme.background,
+    ) {
+        Column(Modifier.padding(DIALOG_PADDING)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(text.title, Modifier.weight(FULL_WEIGHT), style = MaterialTheme.typography.titleMedium)
+                TextButton(
+                    onClick = { onAction(PhotoAction.Close) },
+                    enabled = state.cancellable,
+                    modifier = Modifier.heightIn(min = CLOSE_TARGET).testTag(PHOTO_CLOSE_TAG),
                 ) {
-                    val previewSize = minOf(
-                        MAX_PREVIEW_SIZE, maxHeight, (maxWidth - spacing).coerceAtLeast(MIN_PREVIEW_SIZE) * PREVIEW_WIDTH_FRACTION,
-                    )
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(spacing),
-                        verticalAlignment = Alignment.CenterVertically,
+                    Text(text.close)
+                }
+            }
+
+            BoxWithConstraints(Modifier.weight(FULL_WEIGHT, fill = false).fillMaxWidth()) {
+                val previewSize = minOf(
+                    MAX_PREVIEW_SIZE, maxHeight,
+                    (maxWidth - CONTENT_SPACING).coerceAtLeast(MIN_PREVIEW_SIZE) * PREVIEW_WIDTH_FRACTION,
+                )
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(CONTENT_SPACING),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    FramedPreview(state.photoUri, Modifier.size(previewSize), preview)
+                    Column(
+                        Modifier.weight(FULL_WEIGHT).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(CONTENT_SPACING),
                     ) {
-                        val previewModifier = Modifier.size(previewSize)
-                        if (ios) FramedPreview(state.photoUri, previewModifier, preview)
-                        else preview(state.photoUri, previewModifier)
-                        Column(
-                            Modifier.weight(FULL_WEIGHT).verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(spacing),
-                        ) {
-                            PhotoActions(state, onAction, text, canReplaceAfterFailure = ios)
-                        }
+                        PhotoActions(state, onAction, text, canReplaceAfterFailure)
                     }
                 }
             }
@@ -207,18 +173,14 @@ const val PHOTO_GALLERY_TAG = "photo-gallery"
 const val PHOTO_CLOSE_TAG = "photo-close"
 const val PHOTO_RETRY_TAG = "photo-retry"
 const val PHOTO_SOURCE_FAILURE_TAG = "photo-source-failure"
-internal const val IOS_PHOTO_DIALOG_TAG = "ios-photo-dialog"
 private val DIALOG_WIDTH = 416.dp
 private val DIALOG_CORNER_RADIUS = 16.dp
-private val IOS_PADDING = 16.dp
-private val IOS_SPACING = 12.dp
-private val ANDROID_PADDING = 12.dp
-private val ANDROID_SPACING = 8.dp
+private val DIALOG_PADDING = 16.dp
+private val CONTENT_SPACING = 12.dp
 private val MIN_PREVIEW_SIZE = 0.dp
 private val MAX_PREVIEW_SIZE = 180.dp
 private val PREVIEW_CORNER_RADIUS = 12.dp
 private val CLOSE_TARGET = 48.dp
-private const val DIALOG_HEIGHT_FRACTION = 0.9f
 private const val PREVIEW_WIDTH_FRACTION = 0.5f
 private const val FULL_WEIGHT = 1f
 private const val HIDDEN = 0f

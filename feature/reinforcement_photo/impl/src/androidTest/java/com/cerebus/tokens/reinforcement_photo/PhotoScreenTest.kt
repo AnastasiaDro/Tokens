@@ -1,8 +1,11 @@
 package com.cerebus.tokens.reinforcement_photo
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.testTag
 import androidx.activity.ComponentActivity
@@ -10,13 +13,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import com.cerebus.tokens.core.ui.theme.TokensTheme
 import com.cerebus.tokens.core.ui.theme.TokensDimensions
 import com.cerebus.tokens.reinforcement_photo.presentation.PhotoScreen
 import presentation.photo.ImageSource
 import presentation.photo.PhotoAction
-import presentation.photo.PhotoDialogAppearance
 import presentation.photo.PhotoDialogText
 import presentation.photo.PhotoSelectionState
 import presentation.photo.SharedPhotoDialog
@@ -33,16 +34,13 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class PhotoScreenTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
-    private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
     @Test fun shortPhotoWindowShowsCloseAndBothSourceActionsWithoutScrolling() {
         compose.setContent { TokensTheme {
             Box(Modifier.size(COMPACT_WIDTH_DP.dp, COMPACT_HEIGHT_DP.dp)) { PhotoScreen(PhotoSelectionState(loading = false), {}) }
         } }
         compose.onNodeWithTag(PHOTO_CLOSE_TAG).assertIsDisplayed().assertIsEnabled()
-            .assertWidthIsEqualTo(TokensDimensions.MinimumTouchTarget)
             .assertHeightIsEqualTo(TokensDimensions.MinimumTouchTarget)
-        compose.onNodeWithContentDescription(context.getString(R.string.close_photo_dialog)).assertIsDisplayed()
         listOf(PHOTO_CAMERA_TAG, PHOTO_GALLERY_TAG).forEach {
             val action = compose.onNodeWithTag(it).assertIsDisplayed().assertIsEnabled()
             val node = action.fetchSemanticsNode()
@@ -95,7 +93,7 @@ class PhotoScreenTest {
         compose.onNodeWithTag(PHOTO_GALLERY_TAG).performScrollTo().assertIsEnabled()
     }
 
-    @Test fun iosLayoutKeepsLargePreviewLeftOfAlignedSourceButtons() {
+    @Test fun sharedLayoutRoundsLargePreviewAndPlacesSourceButtonsOnTheRight() {
         compose.setContent {
             TokensTheme {
                 Box(Modifier.size(COMPACT_WIDTH_DP.dp, PREVIEW_TEST_HEIGHT_DP.dp)) {
@@ -103,8 +101,7 @@ class PhotoScreenTest {
                         PhotoSelectionState(loading = false),
                         {},
                         PhotoDialogText("Фото", "Из галереи", "Сделать фото", "Закрыть", "Retry read", "Retry save", "Error"),
-                        PhotoDialogAppearance.Ios,
-                    ) { _, modifier -> Box(modifier.testTag(PREVIEW_TAG)) }
+                    ) { _, modifier -> Box(modifier.testTag(PREVIEW_TAG).background(Color.Red)) }
                 }
             }
         }
@@ -117,9 +114,12 @@ class PhotoScreenTest {
         assertTrue(gallery.bottom <= camera.top)
         assertEquals(gallery.left, camera.left)
         assertEquals(gallery.right, camera.right)
+        val pixels = preview.captureToImage().toPixelMap()
+        assertEquals(Color.Red, pixels[pixels.width / 2, pixels.height / 2])
+        assertNotEquals(Color.Red, pixels[0, 0])
     }
 
-    @Test fun compactIosLayoutSeparatesSourceMessageAndPreviousWriteRetry() {
+    @Test fun compactLayoutSeparatesSourceMessageAndPreviousWriteRetry() {
         val state = mutableStateOf(PhotoSelectionState(loading = false, writeFailure = true, sourceFailure = true))
         val source = "Choose a photo again"
         val retry = "Retry saving the previous selection"
@@ -131,7 +131,7 @@ class PhotoScreenTest {
                         state.value,
                         { actions += it },
                         PhotoDialogText("Photo", "Gallery", "Camera", "Close", "Retry read", "Retry save", source, retry),
-                        PhotoDialogAppearance.Ios,
+                        canReplaceAfterFailure = true,
                     ) { _, modifier -> Box(modifier) }
                 }
             }
