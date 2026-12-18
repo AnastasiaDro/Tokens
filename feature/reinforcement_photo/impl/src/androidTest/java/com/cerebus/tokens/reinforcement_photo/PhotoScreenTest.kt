@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.testTag
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.*
@@ -34,16 +35,18 @@ class PhotoScreenTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
-    @Test fun shortPhotoWindowKeepsCloseVisibleAndScrollsToSourceActions() {
+    @Test fun shortPhotoWindowShowsCloseAndBothSourceActionsWithoutScrolling() {
         compose.setContent { TokensTheme {
-            Box(Modifier.size(320.dp, 200.dp)) { PhotoScreen(PhotoSelectionState(loading = false), {}) }
+            Box(Modifier.size(COMPACT_WIDTH_DP.dp, COMPACT_HEIGHT_DP.dp)) { PhotoScreen(PhotoSelectionState(loading = false), {}) }
         } }
         compose.onNodeWithTag(PHOTO_CLOSE_TAG).assertIsDisplayed().assertIsEnabled()
             .assertWidthIsEqualTo(TokensDimensions.MinimumTouchTarget)
             .assertHeightIsEqualTo(TokensDimensions.MinimumTouchTarget)
         compose.onNodeWithContentDescription(context.getString(R.string.close_photo_dialog)).assertIsDisplayed()
         listOf(PHOTO_CAMERA_TAG, PHOTO_GALLERY_TAG).forEach {
-            compose.onNodeWithTag(it).performScrollTo().assertIsDisplayed().assertIsEnabled()
+            val action = compose.onNodeWithTag(it).assertIsDisplayed().assertIsEnabled()
+            val node = action.fetchSemanticsNode()
+            assertEquals(node.size.height.toFloat(), node.boundsInRoot.height, 0f)
         }
     }
 
@@ -92,21 +95,26 @@ class PhotoScreenTest {
         compose.onNodeWithTag(PHOTO_GALLERY_TAG).performScrollTo().assertIsEnabled()
     }
 
-    @Test fun compactIosLayoutAlignsSourceButtonsWithDifferentLabels() {
+    @Test fun iosLayoutKeepsLargePreviewLeftOfAlignedSourceButtons() {
         compose.setContent {
             TokensTheme {
-                Box(Modifier.size(COMPACT_WIDTH_DP.dp, COMPACT_HEIGHT_DP.dp)) {
+                Box(Modifier.size(COMPACT_WIDTH_DP.dp, PREVIEW_TEST_HEIGHT_DP.dp)) {
                     SharedPhotoDialog(
                         PhotoSelectionState(loading = false),
                         {},
                         PhotoDialogText("Фото", "Из галереи", "Сделать фото", "Закрыть", "Retry read", "Retry save", "Error"),
                         PhotoDialogAppearance.Ios,
-                    ) { _, modifier -> Box(modifier) }
+                    ) { _, modifier -> Box(modifier.testTag(PREVIEW_TAG)) }
                 }
             }
         }
-        val gallery = compose.onNodeWithTag(PHOTO_GALLERY_TAG).performScrollTo().fetchSemanticsNode().boundsInRoot
-        val camera = compose.onNodeWithTag(PHOTO_CAMERA_TAG).performScrollTo().fetchSemanticsNode().boundsInRoot
+        val gallery = compose.onNodeWithTag(PHOTO_GALLERY_TAG).fetchSemanticsNode().boundsInRoot
+        val camera = compose.onNodeWithTag(PHOTO_CAMERA_TAG).fetchSemanticsNode().boundsInRoot
+        val preview = compose.onNodeWithTag(PREVIEW_TAG).assertIsDisplayed()
+        val previewBounds = preview.getUnclippedBoundsInRoot()
+        assertTrue(previewBounds.right - previewBounds.left > PREVIOUS_IOS_PREVIEW_DP.dp)
+        assertTrue(preview.fetchSemanticsNode().boundsInRoot.right < gallery.left)
+        assertTrue(gallery.bottom <= camera.top)
         assertEquals(gallery.left, camera.left)
         assertEquals(gallery.right, camera.right)
     }
@@ -144,6 +152,9 @@ class PhotoScreenTest {
     }
 
     private companion object {
+        const val PREVIEW_TAG = "test-photo-preview"
+        const val PREVIEW_TEST_HEIGHT_DP = 260
+        const val PREVIOUS_IOS_PREVIEW_DP = 120
         const val COMPACT_WIDTH_DP = 320
         const val COMPACT_HEIGHT_DP = 200
     }

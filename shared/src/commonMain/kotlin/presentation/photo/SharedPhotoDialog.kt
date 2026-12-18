@@ -80,9 +80,7 @@ fun SharedPhotoDialog(
 ) {
     val ios = appearance == PhotoDialogAppearance.Ios
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
-        val compact = ios && maxHeight < COMPACT_HEIGHT_THRESHOLD
-        val width = if (compact) COMPACT_DIALOG_WIDTH else DIALOG_WIDTH
-        val panel = Modifier.widthIn(max = width).fillMaxWidth()
+        val panel = Modifier.widthIn(max = DIALOG_WIDTH).fillMaxWidth()
         Surface(
             modifier = if (ios) panel.heightIn(max = maxHeight * DIALOG_HEIGHT_FRACTION)
                 .testTag(IOS_PHOTO_DIALOG_TAG) else panel,
@@ -119,34 +117,32 @@ fun SharedPhotoDialog(
                     }
                 }
 
-                val scroll = Modifier.weight(FULL_WEIGHT, fill = false).verticalScroll(rememberScrollState())
                 val spacing = if (ios) IOS_SPACING else ANDROID_SPACING
-                if (compact) {
+                BoxWithConstraints(
+                    Modifier.weight(FULL_WEIGHT, fill = false).fillMaxWidth().then(
+                        if (ios) Modifier else Modifier.padding(
+                            start = ANDROID_PADDING, top = ANDROID_SPACING,
+                            end = ANDROID_PADDING, bottom = ANDROID_PADDING,
+                        ),
+                    ),
+                ) {
+                    val previewSize = minOf(
+                        MAX_PREVIEW_SIZE, maxHeight, (maxWidth - spacing).coerceAtLeast(MIN_PREVIEW_SIZE) * PREVIEW_WIDTH_FRACTION,
+                    )
                     Row(
-                        Modifier.weight(FULL_WEIGHT, fill = false).fillMaxWidth(),
+                        Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(spacing),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        FramedPreview(state.photoUri, Modifier.size(COMPACT_PREVIEW_SIZE), preview)
+                        val previewModifier = Modifier.size(previewSize)
+                        if (ios) FramedPreview(state.photoUri, previewModifier, preview)
+                        else preview(state.photoUri, previewModifier)
                         Column(
                             Modifier.weight(FULL_WEIGHT).verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(spacing),
                         ) {
-                            PhotoActions(state, onAction, text, canReplaceAfterFailure = true)
+                            PhotoActions(state, onAction, text, canReplaceAfterFailure = ios)
                         }
-                    }
-                } else {
-                    Column(
-                        if (ios) scroll.fillMaxWidth() else scroll.padding(
-                            start = ANDROID_PADDING, top = ANDROID_SPACING,
-                            end = ANDROID_PADDING, bottom = ANDROID_PADDING,
-                        ),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(spacing),
-                    ) {
-                        if (ios) FramedPreview(state.photoUri, Modifier.size(IOS_PREVIEW_SIZE), preview)
-                        else preview(state.photoUri, Modifier.size(ANDROID_PREVIEW_SIZE))
-                        PhotoActions(state, onAction, text, canReplaceAfterFailure = ios)
                     }
                 }
             }
@@ -212,19 +208,17 @@ const val PHOTO_CLOSE_TAG = "photo-close"
 const val PHOTO_RETRY_TAG = "photo-retry"
 const val PHOTO_SOURCE_FAILURE_TAG = "photo-source-failure"
 internal const val IOS_PHOTO_DIALOG_TAG = "ios-photo-dialog"
-private val DIALOG_WIDTH = 360.dp
-private val COMPACT_DIALOG_WIDTH = 300.dp
+private val DIALOG_WIDTH = 416.dp
 private val DIALOG_CORNER_RADIUS = 16.dp
 private val IOS_PADDING = 16.dp
 private val IOS_SPACING = 12.dp
 private val ANDROID_PADDING = 12.dp
 private val ANDROID_SPACING = 8.dp
-private val IOS_PREVIEW_SIZE = 120.dp
-private val ANDROID_PREVIEW_SIZE = 150.dp
-private val COMPACT_PREVIEW_SIZE = 80.dp
-private val COMPACT_HEIGHT_THRESHOLD = 480.dp
+private val MIN_PREVIEW_SIZE = 0.dp
+private val MAX_PREVIEW_SIZE = 180.dp
 private val PREVIEW_CORNER_RADIUS = 12.dp
 private val CLOSE_TARGET = 48.dp
 private const val DIALOG_HEIGHT_FRACTION = 0.9f
+private const val PREVIEW_WIDTH_FRACTION = 0.5f
 private const val FULL_WEIGHT = 1f
 private const val HIDDEN = 0f
